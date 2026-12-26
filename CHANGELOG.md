@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.6 — grupo, fila e seleção entre contas (specs 010 e 011)
+
+- Convite de grupo para amigos online, válido por 30 segundos, com direito de recusar. O grupo tem líder, e cada um define as
+  próprias funções.
+- Fila comum: grupos do mesmo modo caem na mesma partida. Após 8 segundos, participantes "Simulado" completam os lugares.
+- Aceite individual, com a contagem de quem já aceitou. Se alguém recusa ou some, só o grupo dessa pessoa sai da fila.
+- Banimentos e seleção compartilhados. Banimento oculto e intenção de escolha nunca chegam ao adversário.
+- Cada conta só escolhe campeões e visuais da própria mochila.
+- A intenção de escolha dos aliados aparece no time; a conversa da equipe mostra quem escreveu.
+- Carregamento com runas e feitiços dos dez jogadores, o que conclui a spec 004.
+- Uma partida tem um só resultado, visto por cada conta a partir do próprio time.
+- Nomes que começam com "Simulado" são reservados. Sai a mensagem automática "Boa sorte, time!".
+
 ## v0.5 — amigos, presença e conversas (spec 009)
 
 - Pedido de amizade pelo nome da conta, com aceitar, recusar, cancelar e desfazer.

@@ -68,7 +68,7 @@ function Loading({ match }: { match: Match }) {
   const team = (ally: boolean) => (
     <ul className="team" aria-label={ally ? 'Seu time' : 'Adversários'}>
       {match.players.filter(p => p.ally === ally).map((p, i) => (
-        <Banner key={i} champion={p.champion} skin={p.skin} side={ally ? 'ally' : 'foe'} title={skinName(p.champion, p.skin)} detail={p.name} me={p.me} />
+        <Banner key={i} champion={p.champion} skin={p.skin} side={ally ? 'ally' : 'foe'} title={skinName(p.champion, p.skin)} detail={p.name} me={p.me} spells={p.spells} note={`Runas: ${p.runePage}`} />
       ))}
     </ul>
   )

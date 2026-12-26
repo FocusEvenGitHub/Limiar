@@ -12,7 +12,8 @@ World ──Signal──▶┤
 |---|---|
 | `core` | `crates/client/src/core.rs`: tipos e erros compartilhados |
 | — | `world.rs`: contas abertas, prazos e banco; todo comando passa por ele, um de cada vez |
-| — | `seat.rs`: uma conta aberta, com fase, `epoch`, `seq` e canal próprios |
+| — | `seat.rs`: a conexão de uma conta aberta, com `epoch`, `seq` e canal próprios |
+| — | `play.rs`: grupos, convites, fila e partidas; calcula a fase que cada conta vê |
 | — | `account.rs`: nome, senha (Argon2id) e bloqueio de tentativas |
 | — | `bots.rs`: participantes simulados, que não são contas |
 | `gameflow` | `gameflow.rs`: máquina de estados |

@@ -17,6 +17,8 @@ export function Social({ compact }: { compact: boolean }) {
   const open = compact ? peek : saved
   const friends = contacts.filter(f => f.relation === 'friend')
   const requests = contacts.filter(f => f.relation !== 'friend')
+  // Só quem lidera um grupo com vaga convida.
+  const group = phase.name === 'lobby' && phase.members.length < phase.limit && phase.members.some(m => m.me && m.leader) ? phase : null
   const friend = friends.find(f => f.id === chat)
   const news = contacts.reduce((sum, f) => sum + f.unread + (f.relation === 'incoming' ? 1 : 0), 0)
   // Com o painel fechado a conversa não está à vista: o que chegar conta como não lido.
@@ -42,6 +44,9 @@ export function Social({ compact }: { compact: boolean }) {
               <li key={f.id} data-presence={f.presence}>
                 <Avatar name={f.name} />
                 <span>{f.name}<small>{PRESENCE[f.presence]}</small></span>
+                {group && f.presence === 'online' && (group.invited.includes(f.id)
+                  ? <small>Convite enviado</small>
+                  : <button className="answer" aria-label={`Convidar ${f.name}`} title="Convidar para o grupo" onClick={() => void act({ type: 'invite', friend: f.id })}><Icon name="invite" /></button>)}
                 {f.unread > 0 && <b className="badge">{f.unread}</b>}
                 <button
                   className="friend" aria-pressed={chat === f.id} aria-label={`Conversar com ${f.name}, ${PRESENCE[f.presence]}${f.unread ? `, ${f.unread} não lidas` : ''}`}
@@ -115,7 +120,7 @@ export function Conversation({ id, to, empty = 'Nenhuma mensagem ainda.' }: { id
   return (
     <>
       <ol aria-live="polite">
-        {thread.map(m => <li key={m.id} data-mine={m.mine}>{m.text}</li>)}
+        {thread.map(m => <li key={m.id} data-mine={m.mine}>{!m.mine && m.sender && <small>{m.sender}: </small>}{m.text}</li>)}
         {!thread.length && <li className="empty">{empty}</li>}
         <li ref={end} className="end" aria-hidden />
       </ol>

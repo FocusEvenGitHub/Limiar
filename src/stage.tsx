@@ -8,7 +8,7 @@ function subject(phase: Phase | undefined, home: string): string | null {
   switch (phase?.name) {
     case 'championSelect': {
       const me = phase.slots[phase.me]
-      const id = me?.champion ?? phase.hover
+      const id = me?.champion ?? me?.hover
       return id ? `${id}:${me?.champion ? me.skin : 0}` : home
     }
     case 'loading':

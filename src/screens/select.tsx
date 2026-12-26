@@ -4,8 +4,9 @@ import { Banner } from '../banner'
 import { ROLE, matches } from '../format'
 import { Icon, type IconName } from '../icons'
 import { TeamChat } from '../social'
-import { act, champion, skinName, useStore } from '../store'
+import { act, champion, skinName, useLoad, useStore } from '../store'
 import { TimeBar, Timer } from '../timer'
+import { get } from '../transport'
 import type { ChampionSelect } from '../types'
 
 const TAGS: [string, string, IconName][] = [
@@ -16,7 +17,7 @@ const TAGS: [string, string, IconName][] = [
 export function Select({ select: s }: { select: ChampionSelect }) {
   const me = s.slots[s.me]!
   const locked = champion(me.champion)
-  const hover = champion(s.hover)
+  const hover = champion(me.hover)
   const banning = s.step === 'ban'
   const myTurn = banning ? !s.myBan : s.step === 'pick' && s.active === s.me
   const picking = s.step === 'pick' && s.active !== null ? s.slots[s.active] : undefined
@@ -80,9 +81,9 @@ function Team({ select: s, from, label }: { select: ChampionSelect; from: number
         const active = s.active === cell
         return (
           <Banner
-            key={cell} side={from ? 'foe' : 'ally'} champion={slot.champion} skin={slot.skin} active={active} me={s.me === cell}
+            key={cell} side={from ? 'foe' : 'ally'} champion={slot.champion ?? (s.step === 'pick' ? slot.hover : null)} intent={!slot.champion} skin={slot.skin} active={active} me={s.me === cell}
             role={slot.role}
-            spells={s.me === cell ? s.spells : undefined} title={champion(slot.champion)?.name ?? (active ? 'Escolhendo…' : ROLE[slot.role])} detail={slot.name}
+            spells={s.me === cell ? s.spells : undefined} title={champion(slot.champion)?.name ?? (s.step === 'pick' && slot.hover ? `${champion(slot.hover)?.name}?` : active ? 'Escolhendo…' : ROLE[slot.role])} detail={slot.name}
           />
         )
       })}
@@ -92,10 +93,12 @@ function Team({ select: s, from, label }: { select: ChampionSelect; from: number
 
 function Picker({ select: s }: { select: ChampionSelect }) {
   const champions = useStore(state => state.catalog.champions)
+  const owned = useLoad(() => get('collection'))
+  const me = s.slots[s.me]!
   const [query, setQuery] = useState('')
   const [tag, setTag] = useState('')
   const taken = new Set([...s.bans, s.myBan, ...s.slots.map(slot => slot.champion)])
-  const found = champions.filter(c => (!tag || c.tags.includes(tag)) && matches(c.name, query))
+  const found = champions.filter(c => (s.step === 'ban' || owned?.champions.includes(c.id)) && (!tag || c.tags.includes(tag)) && matches(c.name, query))
   return (
     <div className="picker">
       <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar campeão" aria-label="Buscar campeão" />
@@ -107,13 +110,13 @@ function Picker({ select: s }: { select: ChampionSelect }) {
       <ul className="grid">
         {found.map(c => (
           <li key={c.id}>
-            <button disabled={taken.has(c.id)} aria-pressed={s.hover === c.id} onClick={() => void act({ type: 'hover', champion: c.id })}>
+            <button disabled={taken.has(c.id)} aria-pressed={me.hover === c.id} onClick={() => void act({ type: 'hover', champion: c.id })}>
               <Art kind="tiles" id={c.id} /><span>{c.name}</span>
             </button>
           </li>
         ))}
       </ul>
-      {!found.length && <p className="muted">Nenhum campeão encontrado. Tente outro nome ou classe.</p>}
+      {!found.length && owned && <p className="muted">{s.step === 'ban' ? 'Nenhum campeão encontrado.' : 'Nenhum campeão seu com esse nome ou classe.'} Tente outra busca.</p>}
     </div>
   )
 }
@@ -127,7 +130,8 @@ function Loadout({ select: s }: { select: ChampionSelect }) {
     const swapped = other === id ? s.spells[index] : other
     void act({ type: 'setSpells', spells: index === 0 ? [id, swapped] : [swapped, id] })
   }
-  const skins = champion(me.champion)?.skins ?? []
+  const owned = useLoad(() => get('collection'))
+  const skins = champion(me.champion)?.skins.filter(skin => !skin.num || owned?.skins.includes(`${me.champion}:${skin.num}`)) ?? []
   const index = skins.findIndex(skin => skin.num === me.skin)
   const wear = (skin?: { num: number }) => { if (skin) void act({ type: 'setSkin', skin: skin.num }) }
   const current = useRef<HTMLLIElement>(null)

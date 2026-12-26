@@ -4,15 +4,15 @@ Diário para retomar o trabalho. O plano está no [ROADMAP.md](ROADMAP.md) e o d
 
 ## Última atividade concluída
 
-Spec 009: amigos, presença e conversas entre contas.
+Specs 010 e 011: grupo, fila, aceite e seleção entre contas.
 
 ## Em execução
 
-- Spec 010: grupo, convite, fila e aceite entre contas (cópia de trabalho em `.worktrees/core`).
+- Spec 012: resultado coerente, ranking e histórico (cópia de trabalho em `.worktrees/core`).
 
 ## Próximas tarefas
 
-1. Specs 011 e 012, nesta ordem.
+1. Configurações, performance e estabilidade: medir de novo e compilar a versão final.
 
 ## Bloqueios
 
@@ -30,6 +30,7 @@ Spec 009: amigos, presença e conversas entre contas.
 | 2026-12-26, spec 006 | 29 | 5 | 9 |
 | 2026-12-26, specs 007 e 008 | 36 | 5 | 9 |
 | 2026-12-26, spec 009 | 38 | 5 | 10 |
+| 2026-12-26, specs 010 e 011 | 44 | 5 | 11 |
 
 ## Commits e PRs
 
@@ -39,11 +40,12 @@ Spec 009: amigos, presença e conversas entre contas.
 - PR #5 (spec 006): empilhado sobre o PR #4.
 - PR #6 (specs 007 e 008): empilhado sobre o PR #5.
 - PR #7 (spec 009): empilhado sobre o PR #6.
+- PR #8 (specs 010 e 011): empilhado sobre o PR #7.
 
 ## Decisões tomadas autonomamente
 
 - ADRs 0007 a 0010 aceitas: projeto independente, um mundo local com uma janela por conta, senha própria com Argon2id e
   participantes simulados identificados.
 - Os nomes RP e IP ficam, como o Henry pediu, sempre marcados como fictícios.
-- Conversas entre amigos serão gravadas (até 200 mensagens por conversa); a da equipe fica em memória.
+- Conversas entre amigos são gravadas (até 200 mensagens por conversa); a da equipe fica em memória.
 - Valores da economia: os propostos na spec 007.

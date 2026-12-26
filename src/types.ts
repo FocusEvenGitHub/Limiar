@@ -3,28 +3,27 @@ export type Mode = 'draft' | 'rankedSolo' | 'rankedFlex' | 'aram'
 export type Role = 'top' | 'jungle' | 'mid' | 'bottom' | 'support' | 'fill'
 export type Presence = 'online' | 'inParty' | 'inGame' | 'offline'
 
-export interface Member { id: string; name: string; me: boolean }
-export interface Lobby { mode: Mode; modeLabel: string; limit: number; members: Member[]; roles: [Role, Role]; notice: string | null }
-export interface Queue { modeLabel: string; startedAt: number; estimateSecs: number; members: Member[]; limit: number }
-export interface ReadyCheck { modeLabel: string; startedAt: number; endsAt: number; accepted: boolean }
-export interface Slot { name: string; role: Role; champion: string | null; skin: number }
+export interface Member { id: string; name: string; me: boolean; leader: boolean; roles: [Role, Role] }
+export interface Lobby { mode: Mode; modeLabel: string; limit: number; members: Member[]; invited: string[]; notice: string | null }
+export interface Queue { modeLabel: string; startedAt: number; estimateSecs: number; members: Member[]; limit: number; notice: string | null }
+export interface ReadyCheck { modeLabel: string; startedAt: number; endsAt: number; accepted: boolean; ready: number }
+export interface Invite { party: string; from: string; modeLabel: string; endsAt: number }
+export interface Slot { name: string; role: Role; champion: string | null; hover: string | null; skin: number }
 export interface ChampionSelect {
   step: 'ban' | 'pick' | 'final'
   startedAt: number
   endsAt: number
   slots: Slot[]
   me: number
-  turn: number
   active: number | null
   bans: (string | null)[]
   myBan: string | null
-  hover: string | null
   spells: [string, string]
   runePage: string
   runePages: string[]
   chat: string
 }
-export interface Player { name: string; champion: string; skin: number; ally: boolean; me: boolean }
+export interface Player { name: string; champion: string; skin: number; ally: boolean; me: boolean; spells: string[]; runePage: string }
 export interface Match { startedAt: number; endsAt: number; mode: string; chat: string; players: Player[] }
 export interface PlayerResult extends Player { kills: number; deaths: number; assists: number; damage: number; gold: number; cs: number }
 export interface Reward { ip: number; rp: number; xp: number; levelUp: number | null }
@@ -40,7 +39,7 @@ export type Phase =
   | ({ name: 'postGame' } & MatchResult)
 
 export interface Friend { id: string; name: string; relation: 'friend' | 'incoming' | 'outgoing'; presence: Presence; unread: number }
-export interface Message { id: number; friendId: string; mine: boolean; text: string; sentAt: number }
+export interface Message { id: number; friendId: string; mine: boolean; sender: string | null; text: string; sentAt: number }
 export interface Account { id: number; name: string }
 export interface View {
   account: Account | null
@@ -48,6 +47,7 @@ export interface View {
   connection: 'connecting' | 'connected' | 'reconnecting' | 'incompatible'
   phase: Phase
   friends: Friend[]
+  invites: Invite[]
   chat: string | null
   messages: Message[]
   diagnostics: { applied: number; stale: number; unknown: number; resyncs: number }
@@ -68,6 +68,8 @@ export interface News { kind: string; title: string; text: string; page: 'clash'
 export type Command =
   | { type: 'createLobby'; mode: Mode }
   | { type: 'kick'; member: string }
+  | { type: 'invite'; friend: string }
+  | { type: 'answerInvite'; party: string; accept: boolean }
   | { type: 'setRoles'; roles: [Role, Role] }
   | { type: 'hover' | 'ban' | 'pick'; champion: string }
   | { type: 'setSpells'; spells: [string, string] }

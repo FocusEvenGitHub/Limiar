@@ -2,10 +2,10 @@
 
 ## Metadata
 
-- Status: Draft
+- Status: Implemented
 - Created: 2026-12-26
 - Owner: Henry
-- Related branch: `feat/011-shared-champion-select`
+- Related branch: `feat/010-shared-match`
 - Depends on: specs 008 e 010
 
 ## Problem
@@ -39,12 +39,26 @@ Sem migração.
 
 ## Acceptance criteria
 
-- [ ] AC1. Duas contas em times opostos: a visão serializada de uma não contém intenção nem banimento oculto da outra.
-- [ ] AC2. Campeão ou visual que a conta não tem é recusado no Rust, mesmo com comando direto.
-- [ ] AC3. Dois pedidos para o mesmo campeão: um vence, o outro recebe erro.
-- [ ] AC4. Tempo esgotado cancela para todos, conforme a regra 8, e não gera histórico nem recompensa.
-- [ ] AC5. Queda e volta durante a seleção mostram o estado atual da mesma partida.
+- [x] AC1. Duas contas em times opostos: a visão serializada de uma não contém intenção nem banimento oculto da outra.
+- [x] AC2. Campeão ou visual que a conta não tem é recusado no Rust, mesmo com comando direto.
+- [x] AC3. Dois pedidos para o mesmo campeão: um vence, o outro recebe erro.
+- [x] AC4. Tempo esgotado cancela para todos, conforme a regra 8, e não gera histórico nem recompensa.
+- [x] AC5. Queda e volta durante a seleção mostram o estado atual da mesma partida.
 
 ## Non-goals
 
 Troca de campeões ou de posição, espectadores e penalidade por abandono.
+
+## Implementation log
+
+- Mesma branch e mesmo PR da spec 010.
+- Em vez de `Slot.simulated`, os simulados se chamam "Simulado N" e nenhuma conta nova pode usar esse começo de nome.
+- O campeão marcado durante os banimentos é o alvo do banimento e não passa para a fase de escolha.
+- O visual do adversário só aparece no carregamento.
+- Fechar a janela durante o carregamento não cancela: a partida termina e entra no histórico da conta.
+
+## Validation evidence
+
+- AC1, AC3, AC4 e AC5: `opponents_share_the_draft_without_seeing_secrets`.
+- AC2: `full_cycle_reaches_history_and_returns_home`.
+- Resultado comum: `a_party_plays_together_and_a_closed_window_still_gets_the_result`.
