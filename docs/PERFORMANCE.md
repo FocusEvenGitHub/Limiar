@@ -14,6 +14,19 @@ Imagem de fundo já em cache.
 | Instalador Windows | 3,9 MB |
 | JavaScript inicial | 76 KB gzip |
 
+Spec 004, etapa 1, medida logo depois da versão anterior na mesma máquina (2026-12-26):
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Primeira tela, mediana de 5 | 598 ms | 588 ms |
+| CPU parado na Home, 15 s | 0,33% | 0,27% |
+| Memória na Home (PSS) | 360 MB | 369 MB |
+| JavaScript inicial, gzip | 77,0 KB | 78,3 KB |
+| CSS, gzip | 9,6 KB | 10,5 KB |
+| Fontes | 183 KB | 84 KB |
+
+Uma rodada por versão: diferenças pequenas podem ser variação da medição.
+
 Quase toda a memória é do motor web, e não do Rust: usar Tauri reduz o tamanho do app, mas não elimina esse custo.
 O Windows usa outro motor (WebView2), então **estes números não valem para ele**.
 

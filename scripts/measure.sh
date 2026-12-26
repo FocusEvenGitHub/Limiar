@@ -2,8 +2,8 @@
 # Mede inicialização, memória e CPU do executável Linux. Uso: docker compose exec -T dev scripts/measure.sh
 # A janela roda num display virtual, sem GPU: serve para comparar versões, não para prever o Windows.
 set -euo pipefail
-# Sessão D-Bus própria: sem ela, cada abertura deixa um dbus-daemon órfão.
-[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ] || exec dbus-run-session -- "$0" "$@"
+# Sem sessão D-Bus: senão cada abertura deixa um dbus-daemon órfão.
+export DBUS_SESSION_BUS_ADDRESS=disabled:
 bin=${1:-target/release/limiar}
 runs=${RUNS:-5} idle=${IDLE:-15}
 export XDG_DATA_HOME=$(mktemp -d) XDG_CACHE_HOME=${XDG_CACHE_HOME:-/cache/home/.cache} DISPLAY=:98
