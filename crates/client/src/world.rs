@@ -10,8 +10,10 @@ use tokio::{
 
 use crate::{
     account::{Account, AccountId, Attempts, Password, display_name, name_key},
+    bots::PREFIX,
     collection::Collection,
     core::{AppError, Command, Fault, MatchResult, Result, Signal, Snapshot},
+    play::{Finished, Play},
     progress::Progress,
     seat::Seat,
     social::{Friend, Message, Presence, Relation, validate_message},
@@ -23,14 +25,12 @@ pub struct World {
     storage: Storage,
     state: Mutex<State>,
     changed: Arc<Notify>,
-    seed: u64,
-    speed: u32,
 }
 
-#[derive(Default)]
 struct State {
     /// Contas abertas; cada uma em uma janela.
     seats: HashMap<AccountId, Seat>,
+    play: Play,
     attempts: Attempts,
 }
 
@@ -38,8 +38,9 @@ impl World {
     /// Precisa rodar dentro de um runtime Tokio. `speed` acelera só as esperas que não dependem do jogador.
     pub fn start(storage: Storage, seed: u64, speed: u32) -> Arc<Self> {
         let changed = Arc::new(Notify::new());
-        let world =
-            Arc::new(Self { storage, state: Mutex::default(), changed: changed.clone(), seed, speed });
+        let state =
+            State { seats: HashMap::new(), play: Play::new(seed, speed), attempts: Attempts::default() };
+        let world = Arc::new(Self { storage, state: Mutex::new(state), changed: changed.clone() });
         tokio::spawn(keep_time(Arc::downgrade(&world), changed));
         world
     }
@@ -51,6 +52,9 @@ impl World {
     pub async fn sign_up(&self, name: &str, password: Password) -> Result<Account> {
         let name = display_name(name)?;
         password.validate()?;
+        if name_key(&name).starts_with(&name_key(PREFIX)) {
+            return Err(AppError::invalid("Esse nome é reservado aos participantes simulados."));
+        }
         let hash = blocking(move || password.hash()).await??;
         self.storage.create_account(&name, &name_key(&name), &hash)
     }
@@ -79,8 +83,11 @@ impl World {
         }
         let mut state = self.state();
         self.storage.delete_account(account.id)?;
+        state.play.close(account);
+        state.play.forget(account.id);
         state.seats.remove(&account.id);
         self.sync(&mut state);
+        self.changed.notify_one();
         Ok(())
     }
 
@@ -96,17 +103,19 @@ impl World {
         }
         let id = account.id;
         let friends = self.friends(&state, id)?;
-        let (seat, signals) =
-            Seat::open(account, friends, self.seed.wrapping_add((id as u64) << 32), self.speed);
+        // Quem fechou a janela durante o carregamento ainda encontra a partida.
+        let (seat, signals) = Seat::open(account, state.play.phase(id), vec![], friends);
         state.seats.insert(id, seat);
         self.sync(&mut state);
         Ok(signals)
     }
 
-    /// Desliga a conta da janela: grupo, fila e seleção dela terminam aqui.
+    /// Desliga a conta da janela: ela sai do grupo, da fila e da seleção.
     pub fn close(&self, id: AccountId) {
         let mut state = self.state();
-        state.seats.remove(&id);
+        if let Some(seat) = state.seats.remove(&id) {
+            state.play.close(&seat.account);
+        }
         self.sync(&mut state);
         self.changed.notify_one();
     }
@@ -130,8 +139,13 @@ impl World {
             .collect())
     }
 
-    /// Leva a cada janela o que mudou em amizades, presença e mensagens não lidas.
+    /// Leva a cada janela o que mudou: fase, convites, amizades, presença e mensagens não lidas.
     fn sync(&self, state: &mut State) {
+        let State { seats, play, .. } = state;
+        for (&id, seat) in seats {
+            seat.set_phase(play.phase(id));
+            seat.set_invites(play.invites(id));
+        }
         let ids: Vec<_> = state.seats.keys().copied().collect();
         for id in ids {
             match self.friends(state, id) {
@@ -155,7 +169,16 @@ impl World {
             friend.parse().map_err(|_| AppError::invalid("Esta conversa não está disponível."))
         };
         match command {
-            Command::SendMessage { friend, text } if seat.team_chat() != Some(&friend) => {
+            Command::SendMessage { friend, text } if seat.team_chat() == Some(&friend) => {
+                seat.online()?;
+                let (text, sender) = (validate_message(&text)?.to_owned(), seat.account.name.clone());
+                for id in state.play.team(me) {
+                    if let Some(seat) = state.seats.get_mut(&id) {
+                        seat.say(friend.clone(), &sender, id == me, text.clone());
+                    }
+                }
+            }
+            Command::SendMessage { friend, text } => {
                 seat.online()?;
                 let other = id(&friend)?;
                 let mine = me.to_string();
@@ -183,7 +206,9 @@ impl World {
             }
             Command::RemoveFriend { friend } => {
                 seat.online()?;
-                self.storage.remove_friend(me, id(&friend)?)?;
+                let other = id(&friend)?;
+                self.storage.remove_friend(me, other)?;
+                state.play.uninvite(me, other);
             }
             Command::OpenChat { friend } => {
                 let messages = match &friend {
@@ -194,9 +219,30 @@ impl World {
                     seat.open_chat(friend, messages);
                 }
             }
-            other => return Ok(Some(other)),
+            Command::Invite { friend } if !seat.can_invite(&friend) => {
+                return Err(AppError::invalid("Só amigos online podem ser convidados."));
+            }
+            other => {
+                seat.online()?;
+                return Ok(Some(other));
+            }
         }
         Ok(None)
+    }
+
+    /// Campeão e visual da escolha precisam estar na mochila da conta.
+    fn check_owned(&self, play: &Play, me: AccountId, command: &Command) -> Result<()> {
+        let item = match command {
+            Command::Pick { champion } => Some((champion.clone(), 0)),
+            Command::SetSkin { skin } => play.champion(me).map(|champion| (champion, *skin)),
+            _ => None,
+        };
+        match item {
+            Some(item) if !self.storage.owned(me)?.contains(&item) => {
+                Err(AppError::invalid("Sua conta não tem este campeão ou visual."))
+            }
+            _ => Ok(()),
+        }
     }
 
     fn seat<T>(&self, id: AccountId, act: impl FnOnce(&mut Seat) -> Result<T>) -> Result<T> {
@@ -218,7 +264,9 @@ impl World {
         }
         let mut state = self.state();
         if let Some(command) = self.social(&mut state, id, command)? {
-            state.seats.get_mut(&id).ok_or_else(AppError::unauthenticated)?.execute(command)?;
+            self.check_owned(&state.play, id, &command)?;
+            let account = state.seats.get(&id).ok_or_else(AppError::unauthenticated)?.account.clone();
+            state.play.execute(&account, command)?;
         }
         self.sync(&mut state);
         self.changed.notify_one();
@@ -274,20 +322,22 @@ impl World {
     }
 
     fn due(&self) -> Option<Instant> {
-        self.state().seats.values().filter_map(Seat::due).min()
+        let state = self.state();
+        state.seats.values().filter_map(Seat::due).chain(state.play.due()).min()
     }
 
     fn wake(&self) {
         let now = Instant::now();
         let mut state = self.state();
-        for (&id, seat) in &mut state.seats {
-            if let Some(result) = seat.wake(now) {
-                // Só aparece depois de gravado. Sem recompensa, a tela avisa que a partida não foi registrada.
-                let saved = self.storage.finish_match(id, result.clone()).unwrap_or_else(|e| {
-                    eprintln!("partida não gravada: {e}");
-                    result
-                });
-                seat.show(saved);
+        state.seats.values_mut().for_each(|seat| seat.wake(now));
+        for Finished { account, mode, result } in state.play.wake(now) {
+            // Só aparece depois de gravado. Sem recompensa, a tela avisa que a partida não foi registrada.
+            let saved = self.storage.finish_match(account, result.clone()).unwrap_or_else(|e| {
+                eprintln!("partida não gravada: {e}");
+                result
+            });
+            if state.seats.contains_key(&account) {
+                state.play.show(account, mode, saved);
             }
         }
         self.sync(&mut state);

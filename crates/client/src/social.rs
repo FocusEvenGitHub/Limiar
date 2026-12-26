@@ -44,6 +44,8 @@ pub struct Message {
     pub id: u64,
     pub friend_id: String,
     pub mine: bool,
+    /// Quem escreveu, na conversa da equipe.
+    pub sender: Option<String>,
     pub text: String,
     pub sent_at: u64,
 }

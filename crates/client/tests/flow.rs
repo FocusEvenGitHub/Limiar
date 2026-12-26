@@ -1,8 +1,8 @@
 use limiar_client::{
-    champion_select::Step,
+    champion_select::{ChampionSelect, Step},
     core::{AppError, Command, Connection, Fault, Phase},
     gameflow::View,
-    matchmaking::Mode,
+    matchmaking::{Lobby, Mode, ReadyCheck, Role},
     session::{Request, Session},
     social::{Presence, Relation},
     storage::Storage,
@@ -65,6 +65,37 @@ impl App {
         self.send(Command::StartQueue).await.unwrap();
         self.until(|v| matches!(v.phase, Phase::ReadyCheck(_))).await;
     }
+    fn id(&self) -> String {
+        self.view.borrow().account.as_ref().unwrap().id.to_string()
+    }
+    async fn befriend(&mut self, other: &mut App) {
+        let name = other.view.borrow().account.as_ref().unwrap().name.clone();
+        self.send(Command::RequestFriend { name }).await.unwrap();
+        other.send(Command::AnswerFriend { friend: self.id(), accept: true }).await.unwrap();
+        self.until(|v| v.friends.iter().any(|f| f.presence == Presence::Online)).await;
+    }
+    /// Convida e entra no grupo.
+    async fn join(&mut self, other: &mut App) {
+        self.send(Command::Invite { friend: other.id() }).await.unwrap();
+        let party = other.until(|v| !v.invites.is_empty()).await.invites[0].party.clone();
+        other.send(Command::AnswerInvite { party, accept: true }).await.unwrap();
+        self.until(|v| matches!(&v.phase, Phase::Lobby(l) if l.members.len() == 2)).await;
+    }
+    async fn ready(&mut self) -> ReadyCheck {
+        let view = self.until(|v| matches!(v.phase, Phase::ReadyCheck(_))).await;
+        let Phase::ReadyCheck(check) = view.phase else { unreachable!() };
+        check
+    }
+    async fn lobby(&mut self, check: impl Fn(&Lobby) -> bool) -> Lobby {
+        let view = self.until(|v| matches!(&v.phase, Phase::Lobby(l) if check(l))).await;
+        let Phase::Lobby(lobby) = view.phase else { unreachable!() };
+        lobby
+    }
+    async fn select(&mut self, check: impl Fn(&ChampionSelect) -> bool) -> ChampionSelect {
+        let view = self.until(|v| matches!(&v.phase, Phase::ChampionSelect(s) if check(s))).await;
+        let Phase::ChampionSelect(select) = view.phase else { unreachable!() };
+        select
+    }
     async fn until_my_pick(&mut self) {
         self.until(|v| matches!(&v.phase, Phase::ChampionSelect(s) if s.step == Step::Pick && s.my_turn()))
             .await;
@@ -86,15 +117,22 @@ async fn full_cycle_reaches_history_and_returns_home() {
     app.send(Command::Ban { champion: champion("Zed") }).await.unwrap();
     app.until_my_pick().await;
     assert!(app.send(Command::Pick { champion: champion("Zed") }).await.is_err(), "banido");
-    assert!(app.send(Command::Pick { champion: champion("Inexistente") }).await.is_err());
-    app.send(Command::Pick { champion: champion("Teemo") }).await.unwrap();
+    for missing in ["Inexistente", "Teemo"] {
+        let error = app.send(Command::Pick { champion: champion(missing) }).await.unwrap_err();
+        assert!(error.contains("não tem este campeão"), "{missing}: {error}");
+    }
+    app.send(Command::Pick { champion: champion("Ahri") }).await.unwrap();
     let view = app.until(|v| matches!(&v.phase, Phase::ChampionSelect(s) if !s.chat.is_empty())).await;
     let Phase::ChampionSelect(select) = view.phase else { unreachable!() };
     assert_eq!((select.bans.len(), select.bans[select.me].as_deref()), (10, Some("Zed")));
     let chat = select.chat;
     app.send(Command::SendMessage { friend: chat.clone(), text: "gl".into() }).await.unwrap();
     app.until(|v| matches!(&v.phase, Phase::ChampionSelect(s) if s.step == Step::Final)).await;
+    assert!(app.send(Command::SetSkin { skin: 1 }).await.is_err(), "visual que a conta não tem");
+    app.ask(json!({ "type": "command", "command": { "type": "buy", "champion": "Ahri", "skin": 1, "currency": "rp" } })).await.unwrap();
     app.send(Command::SetSkin { skin: 1 }).await.unwrap();
+    let spells = ["SummonerFlash", "SummonerHeal"].map(String::from);
+    app.send(Command::SetSpells { spells: spells.clone() }).await.unwrap();
     app.until(|v| matches!(v.phase, Phase::Loading(_))).await;
     app.view.changed().await.unwrap();
     let view = app.view.borrow().clone();
@@ -103,7 +141,9 @@ async fn full_cycle_reaches_history_and_returns_home() {
     assert!(app.send(late).await.is_err(), "o chat da equipe termina com o carregamento");
     let Phase::PostGame(result) = view.phase else { unreachable!() };
     let me = result.players.iter().find(|p| p.player.me).unwrap();
-    assert_eq!((me.player.champion.as_str(), me.player.skin), ("Teemo", 1));
+    assert_eq!((me.player.champion.as_str(), me.player.skin), ("Ahri", 1));
+    assert_eq!((&me.player.spells[..], me.player.rune_page.as_str()), (&spells[..], "Conquistador"));
+    assert!(result.players.iter().filter(|p| !p.player.me).all(|p| p.player.name.starts_with("Simulado ")));
     let history = app.get("history").await;
     assert_eq!(history[0]["id"], result.id);
     app.send(Command::ReturnHome).await.unwrap();
@@ -144,7 +184,7 @@ async fn drop_during_loading_shows_the_result_and_saves_it_once() {
     app.queue().await;
     app.send(Command::AcceptMatch).await.unwrap();
     app.until_my_pick().await;
-    app.send(Command::Pick { champion: champion("Teemo") }).await.unwrap();
+    app.send(Command::Pick { champion: champion("Ahri") }).await.unwrap();
     app.until(|v| matches!(v.phase, Phase::Loading(_))).await;
     // Carregamento de 6 s; a conexão cai no terceiro segundo e volta no sétimo.
     tokio::time::sleep(Duration::from_secs(3)).await;
@@ -257,7 +297,7 @@ async fn account_survives_a_restart() {
         app.queue().await;
         app.send(Command::AcceptMatch).await.unwrap();
         app.until_my_pick().await;
-        app.send(Command::Pick { champion: champion("Teemo") }).await.unwrap();
+        app.send(Command::Pick { champion: champion("Ahri") }).await.unwrap();
         app.until(|v| matches!(v.phase, Phase::PostGame(_))).await;
         let buy = json!({ "type": "buy", "champion": "Teemo", "skin": 0, "currency": "rp" });
         app.ask(json!({ "type": "command", "command": buy })).await.unwrap();
@@ -399,4 +439,208 @@ async fn protected_requests_need_an_account() {
     ] {
         assert_eq!(app.ask(request.clone()).await.unwrap_err().code, "unauthenticated", "{request}");
     }
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_party_needs_consent_and_obeys_its_leader() {
+    let world = world();
+    let mut ana = App::enter(&world, "signUp", "Ana").await;
+    let mut bia = App::enter(&world, "signUp", "Bia").await;
+    let reserved = json!({ "type": "signUp", "name": "simulado 3", "password": PASSWORD });
+    assert!(App::window(&world).ask(reserved).await.is_err());
+    ana.send(Command::CreateLobby { mode: Mode::Draft }).await.unwrap();
+    assert!(ana.send(Command::Invite { friend: bia.id() }).await.is_err(), "só amigos");
+    ana.send(Command::LeaveLobby).await.unwrap();
+    ana.befriend(&mut bia).await;
+    ana.send(Command::CreateLobby { mode: Mode::Draft }).await.unwrap();
+
+    // Recusar, deixar vencer e aceitar depois do prazo não colocam ninguém no grupo.
+    ana.send(Command::Invite { friend: bia.id() }).await.unwrap();
+    let party = bia.until(|v| !v.invites.is_empty()).await.invites[0].party.clone();
+    ana.lobby(|l| l.invited == [bia.id()]).await;
+    bia.send(Command::AnswerInvite { party: party.clone(), accept: false }).await.unwrap();
+    ana.lobby(|l| l.invited.is_empty()).await;
+    ana.send(Command::Invite { friend: bia.id() }).await.unwrap();
+    bia.until(|v| !v.invites.is_empty()).await;
+    tokio::time::sleep(Duration::from_secs(31)).await;
+    bia.until(|v| v.invites.is_empty()).await;
+    assert!(bia.send(Command::AnswerInvite { party, accept: true }).await.is_err());
+    assert_eq!(bia.view.borrow().phase, Phase::Home);
+
+    ana.join(&mut bia).await;
+    bia.send(Command::SetRoles { roles: [Role::Support, Role::Top] }).await.unwrap();
+    ana.lobby(|l| l.members[1].roles[0] == Role::Support && l.members[0].leader).await;
+    for command in [
+        Command::StartQueue,
+        Command::CreateLobby { mode: Mode::Aram },
+        Command::Kick { member: ana.id() },
+        Command::Invite { friend: ana.id() },
+    ] {
+        assert!(bia.send(command).await.is_err());
+    }
+    ana.send(Command::CreateLobby { mode: Mode::RankedSolo }).await.unwrap();
+    bia.lobby(|l| l.mode == Mode::RankedSolo && l.members.len() == 2).await;
+    // Na fila, sair tira o grupo inteiro; a liderança passa adiante.
+    ana.send(Command::StartQueue).await.unwrap();
+    bia.until(|v| matches!(v.phase, Phase::Matchmaking(_))).await;
+    assert!(bia.send(Command::CancelQueue).await.is_err());
+    drop(ana);
+    let lobby = bia.lobby(|l| l.members.len() == 1).await;
+    assert!(lobby.members[0].leader && lobby.notice.unwrap().starts_with("Ana saiu"));
+    bia.send(Command::StartQueue).await.unwrap();
+}
+
+#[tokio::test(start_paused = true)]
+async fn groups_meet_in_the_same_match_only_in_the_same_mode() {
+    let world = world();
+    let mut ana = App::enter(&world, "signUp", "Ana").await;
+    let mut bia = App::enter(&world, "signUp", "Bia").await;
+    let mut caio = App::enter(&world, "signUp", "Caio").await;
+    let start = tokio::time::Instant::now();
+    for (app, mode) in [(&ana, Mode::Draft), (&bia, Mode::Draft), (&caio, Mode::Aram)] {
+        app.send(Command::CreateLobby { mode }).await.unwrap();
+        app.send(Command::StartQueue).await.unwrap();
+    }
+    assert_eq!((ana.ready().await.ready, bia.ready().await.ready, caio.ready().await.ready), (8, 8, 9));
+    assert!(start.elapsed() <= Duration::from_secs(9));
+    ana.send(Command::AcceptMatch).await.unwrap();
+    bia.until(|v| matches!(&v.phase, Phase::ReadyCheck(r) if r.ready == 9 && !r.accepted)).await;
+    // Bia recusa: volta ao lobby. Ana continua na fila, com o tempo que já tinha, e encontra outra partida.
+    bia.send(Command::DeclineMatch).await.unwrap();
+    bia.lobby(|_| true).await;
+    let view = ana.until(|v| matches!(v.phase, Phase::Matchmaking(_))).await;
+    let Phase::Matchmaking(queue) = view.phase else { unreachable!() };
+    assert!(queue.notice.is_some());
+    assert_eq!(ana.ready().await.ready, 9);
+}
+
+#[tokio::test(start_paused = true)]
+async fn opponents_share_the_draft_without_seeing_secrets() {
+    let world = world();
+    let mut ana = App::enter(&world, "signUp", "Ana").await;
+    let mut bia = App::enter(&world, "signUp", "Bia").await;
+    for app in [&mut ana, &mut bia] {
+        app.send(Command::CreateLobby { mode: Mode::RankedFlex }).await.unwrap();
+        app.send(Command::StartQueue).await.unwrap();
+    }
+    for app in [&mut ana, &mut bia] {
+        app.ready().await;
+        app.send(Command::AcceptMatch).await.unwrap();
+    }
+    let (a, b) = (ana.select(|_| true).await, bia.select(|_| true).await);
+    assert_eq!((a.slots[a.me].name.as_str(), b.slots[b.me].name.as_str()), ("Ana", "Bia"));
+    assert!(a.me < 5 && b.me < 5 && a.slots[5 + b.me].name == "Bia" && a.chat != b.chat);
+    ana.send(Command::Hover { champion: champion("Zed") }).await.unwrap();
+    ana.select(|s| s.slots[s.me].hover.as_deref() == Some("Zed")).await;
+    let bia_sees = |bia: &App| serde_json::to_string(&bia.view.borrow().phase).unwrap();
+    assert!(!bia_sees(&bia).contains("Zed"));
+    ana.send(Command::Ban { champion: champion("Zed") }).await.unwrap();
+    // O banimento oculto não vaza nem por erro: a outra conta pode banir o mesmo.
+    assert!(!bia_sees(&bia).contains("Zed"));
+    bia.send(Command::Ban { champion: champion("Zed") }).await.unwrap();
+    let a = ana.select(|s| s.step == Step::Pick).await;
+    assert_eq!(a.bans.iter().flatten().filter(|id| *id == "Zed").count(), 2);
+    let secret = Command::SendMessage { friend: a.chat, text: "plano secreto".into() };
+    ana.send(secret).await.unwrap();
+    ana.until(|v| v.messages.iter().any(|m| m.sender.as_deref() == Some("Ana"))).await;
+
+    // Quem escolhe primeiro fica com o campeão.
+    ana.until_my_pick().await;
+    let free = |s: &ChampionSelect, id: &str| !s.bans.iter().flatten().any(|b| b == id);
+    let pick =
+        ["Ahri", "Orianna", "Syndra", "Garen"].into_iter().find(|id| free(&ana_select(&ana), id)).unwrap();
+    ana.send(Command::Pick { champion: champion(pick) }).await.unwrap();
+    bia.until_my_pick().await;
+    assert!(bia.view.borrow().messages.is_empty());
+    assert!(bia.send(Command::Pick { champion: champion(pick) }).await.is_err());
+
+    // Queda e volta mostram a mesma partida. Sem escolher, ela é cancelada para todos.
+    ana.fault(Fault::Disconnect).await;
+    ana.until(|v| v.connection == Connection::Reconnecting).await;
+    ana.until(|v| v.connection == Connection::Connected).await;
+    let again = ana_select(&ana);
+    assert_eq!(again.slots[again.me].champion.as_deref(), Some(pick));
+    bia.lobby(|l| l.notice.is_some()).await;
+    ana.until(|v| matches!(v.phase, Phase::Matchmaking(_) | Phase::ReadyCheck(_))).await;
+    for app in [&ana, &bia] {
+        assert_eq!(app.get("history").await, json!([]));
+        assert_eq!(app.get("wallet").await["ip"], 1500);
+    }
+}
+
+fn ana_select(app: &App) -> ChampionSelect {
+    let Phase::ChampionSelect(select) = app.view.borrow().phase.clone() else { panic!("fora da seleção") };
+    select
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_party_plays_together_and_a_closed_window_still_gets_the_result() {
+    let world = world();
+    let mut ana = App::enter(&world, "signUp", "Ana").await;
+    let mut bia = App::enter(&world, "signUp", "Bia").await;
+    let mut caio = App::enter(&world, "signUp", "Caio").await;
+    ana.befriend(&mut bia).await;
+    ana.send(Command::CreateLobby { mode: Mode::Draft }).await.unwrap();
+    caio.send(Command::CreateLobby { mode: Mode::Draft }).await.unwrap();
+    ana.join(&mut bia).await;
+    ana.send(Command::StartQueue).await.unwrap();
+    caio.send(Command::StartQueue).await.unwrap();
+    for app in [&mut ana, &mut bia, &mut caio] {
+        app.ready().await;
+        app.send(Command::AcceptMatch).await.unwrap();
+    }
+    let chat = ana.select(|_| true).await.chat;
+    ana.send(Command::SendMessage { friend: chat, text: "oi, time".into() }).await.unwrap();
+    bia.until(|v| v.messages.iter().any(|m| !m.mine && m.sender.as_deref() == Some("Ana"))).await;
+    let mut waiting = vec![&mut ana, &mut bia, &mut caio];
+    while !waiting.is_empty() {
+        for app in &mut waiting {
+            let select = app.select(|_| true).await;
+            if select.step == Step::Pick && select.my_turn() {
+                let taken = |id: &&str| {
+                    select
+                        .bans
+                        .iter()
+                        .flatten()
+                        .chain(select.slots.iter().filter_map(|s| s.champion.as_ref()))
+                        .any(|t| t == id)
+                };
+                let id = limiar_client::store::starters().find(|id| !taken(id)).unwrap();
+                app.send(Command::Pick { champion: champion(id) }).await.unwrap();
+                app.select(|s| s.slots[s.me].champion.is_some()).await;
+            }
+        }
+        waiting.retain(|app| {
+            let select = ana_select(app);
+            select.slots[select.me].champion.is_none()
+        });
+        tokio::time::sleep(Duration::from_millis(200)).await;
+    }
+    for app in [&mut ana, &mut bia, &mut caio] {
+        app.until(|v| matches!(v.phase, Phase::Loading(_))).await;
+    }
+    // Bia fecha no carregamento: a partida segue e entra no histórico dela.
+    drop(bia);
+    let result = |v: View| match v.phase {
+        Phase::PostGame(result) => result,
+        _ => unreachable!(),
+    };
+    let a = result(ana.until(|v| matches!(v.phase, Phase::PostGame(_))).await);
+    let c = result(caio.until(|v| matches!(v.phase, Phase::PostGame(_))).await);
+    let mut bia = App::enter(&world, "signIn", "Bia").await;
+    let b = bia.get("history").await;
+    assert_eq!((b[0]["id"].as_str(), &a.id), (Some(c.id.as_str()), &c.id));
+    assert!(b[0]["win"] == a.win && a.win != c.win);
+    // O mesmo placar, visto do outro lado.
+    let line = |r: &limiar_client::core::MatchResult, i: usize| {
+        (r.players[i].player.name.clone(), r.players[i].kills, r.players[i].damage)
+    };
+    assert!((0..10).all(|i| line(&a, i) == line(&c, (i + 5) % 10)));
+    assert!(bia.get("wallet").await["ip"].as_u64().unwrap() > 1500);
+
+    // De volta ao grupo: quem lidera espera os outros saírem do resultado.
+    assert_eq!(bia.until(|_| true).await.phase, Phase::Home);
+    ana.send(Command::PlayAgain).await.unwrap();
+    ana.join(&mut bia).await;
+    ana.send(Command::StartQueue).await.unwrap();
 }

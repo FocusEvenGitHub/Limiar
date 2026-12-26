@@ -4,6 +4,7 @@ use serde::Serialize;
 use crate::{
     account::Account,
     core::{Connection, Envelope, Event, PROTOCOL, Phase, Snapshot},
+    matchmaking::Invite,
     social::{Friend, Message, push_message},
 };
 
@@ -16,6 +17,8 @@ pub struct View {
     pub connection: Connection,
     pub phase: Phase,
     pub friends: Vec<Friend>,
+    /// Convites recebidos que ainda valem.
+    pub invites: Vec<Invite>,
     /// Amigo com a conversa aberta. `messages` só tem essa conversa e a da equipe.
     pub chat: Option<String>,
     pub messages: Vec<Message>,
@@ -53,6 +56,7 @@ impl Machine {
                 connection: Connection::Connecting,
                 phase: Phase::Home,
                 friends: Vec::new(),
+                invites: Vec::new(),
                 chat: None,
                 messages: Vec::new(),
                 diagnostics: Diagnostics::default(),
@@ -86,6 +90,7 @@ impl Machine {
                 self.view.phase = phase;
             }
             Event::Friends { friends } => self.view.friends = friends,
+            Event::Invites { invites } => self.view.invites = invites,
             Event::Message { message } => push_message(&mut self.view.messages, message),
             Event::Chat { chat, messages } => {
                 self.view.chat = chat;
@@ -117,6 +122,7 @@ impl Machine {
         self.view.connection = Connection::Connected;
         self.view.phase = snapshot.phase;
         self.view.friends = snapshot.friends;
+        self.view.invites = snapshot.invites;
         self.view.chat = snapshot.chat;
         self.view.messages = snapshot.messages;
         self.view.diagnostics.resyncs += 1;
@@ -128,7 +134,7 @@ fn can_follow(from: &Phase, to: &Phase) -> bool {
     matches!(
         (from, to),
         (Home, Home | Lobby(_))
-            | (Lobby(_), Lobby(_) | Home | Matchmaking(_))
+            | (Lobby(_), Lobby(_) | Home | Matchmaking(_) | ReadyCheck(_))
             | (Matchmaking(_), Matchmaking(_) | Lobby(_) | Home | ReadyCheck(_))
             | (ReadyCheck(_), ReadyCheck(_) | Matchmaking(_) | Lobby(_) | Home | ChampionSelect(_))
             | (ChampionSelect(_), ChampionSelect(_) | Matchmaking(_) | Lobby(_) | Home | Loading(_))
@@ -153,6 +159,7 @@ mod tests {
             estimate_secs: 1,
             members: vec![],
             limit: 5,
+            notice: None,
         })
     }
     fn result() -> Phase {
@@ -167,7 +174,16 @@ mod tests {
         })
     }
     fn snapshot(epoch: u64, seq: u64, phase: Phase) -> Snapshot {
-        Snapshot { protocol: PROTOCOL, epoch, seq, phase, friends: vec![], chat: None, messages: vec![] }
+        Snapshot {
+            protocol: PROTOCOL,
+            epoch,
+            seq,
+            phase,
+            friends: vec![],
+            invites: vec![],
+            chat: None,
+            messages: vec![],
+        }
     }
     fn at(epoch: u64, seq: u64, event: Event) -> Envelope {
         Envelope { epoch, seq, event }

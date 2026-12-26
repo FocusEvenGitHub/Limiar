@@ -2,10 +2,10 @@
 
 ## Metadata
 
-- Status: Draft
+- Status: Implemented
 - Created: 2026-12-26
 - Owner: Henry
-- Related branch: `feat/010-shared-lobby-and-queue`
+- Related branch: `feat/010-shared-match`
 - Depends on: spec 009; [ADR 0010](../docs/adr/0010-participantes-simulados.md) aceita
 
 ## Problem
@@ -42,13 +42,29 @@ Sem migração: grupo, convite e fila ficam em memória, como diz a ADR 0008.
 
 ## Acceptance criteria
 
-- [ ] AC1. Duas contas entram no mesmo grupo por convite e veem as mudanças uma da outra.
-- [ ] AC2. Comando de líder enviado por outro membro é recusado no Rust.
-- [ ] AC3. Dois grupos do mesmo modo caem na mesma partida; de modos diferentes, não.
-- [ ] AC4. Sozinha, uma conta encontra partida em até 9 segundos, com nove simulados identificados.
-- [ ] AC5. Recusa de uma pessoa: o grupo dela volta ao lobby, e o outro continua na fila.
-- [ ] AC6. Convite vencido não coloca ninguém no grupo.
+- [x] AC1. Duas contas entram no mesmo grupo por convite e veem as mudanças uma da outra.
+- [x] AC2. Comando de líder enviado por outro membro é recusado no Rust.
+- [x] AC3. Dois grupos do mesmo modo caem na mesma partida; de modos diferentes, não.
+- [x] AC4. Sozinha, uma conta encontra partida em até 9 segundos, com nove simulados identificados.
+- [x] AC5. Recusa de uma pessoa: o grupo dela volta ao lobby, e o outro continua na fila.
+- [x] AC6. Convite vencido não coloca ninguém no grupo.
 
 ## Non-goals
 
 Emparelhar por habilidade, penalidade por recusa e grupos abertos.
+
+## Implementation log
+
+- 010 e 011 saíram juntas, na branch `feat/010-shared-match`: um aceite comum seguido de seleções separadas não faria sentido.
+- `play.rs` guarda grupos, convites, fila e partidas. Cada janela recebe o que `Play::phase` calcula para a conta dela; `seat.rs`
+  ficou só com a conexão e as conversas.
+- Os dois primeiros grupos ficam em times opostos. Todas as combinações de até dez grupos são tentadas antes de usar simulados.
+- Regra 9: quem volta à fila mantém o tempo mostrado, mas ganha 8 segundos novos antes dos simulados. Sem isso, outra partida
+  apareceria no mesmo instante, sem a pessoa entender o que houve.
+- `Lobby.leader` virou `Member.leader`. Quem ainda vê o resultado impede o líder de iniciar a fila; o líder pode remover a pessoa.
+
+## Validation evidence
+
+- AC1, AC2 e AC6: `a_party_needs_consent_and_obeys_its_leader`.
+- AC3, AC4 e AC5: `groups_meet_in_the_same_match_only_in_the_same_mode`, `groups_are_never_split`.
+- Ponta a ponta: "grupo por convite, mesma partida e seleção compartilhada".

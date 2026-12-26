@@ -9,6 +9,7 @@ const view = (): View => ({
   connection: 'connected',
   phase: { name: 'home' },
   friends: [{ id: 'f1', name: 'Marola', relation: 'friend', presence: 'online', unread: 0 }],
+  invites: [],
   chat: null,
   messages: [],
   diagnostics: { applied: 0, stale: 0, unknown: 0, resyncs: 0 },
@@ -23,7 +24,7 @@ test('share mantém a identidade do que não mudou', () => {
 })
 
 test('share troca o estado quando a fase muda', () => {
-  const next: View = { ...view(), phase: { name: 'matchmaking', modeLabel: 'x', startedAt: 1, estimateSecs: 2, members: [], limit: 5 } }
+  const next: View = { ...view(), phase: { name: 'matchmaking', modeLabel: 'x', startedAt: 1, estimateSecs: 2, members: [], limit: 5, notice: null } }
   expect(share(view(), next).phase).toBe(next.phase)
 })
 

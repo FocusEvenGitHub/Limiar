@@ -4,7 +4,7 @@ use std::time::SystemTime;
 
 use crate::{
     champion_select::ChampionSelect,
-    matchmaking::{Lobby, Mode, Queue, ReadyCheck, Role},
+    matchmaking::{Invite, Lobby, Mode, Queue, ReadyCheck, Role},
     progress::Reward,
     social::{Friend, Message},
     store::Currency,
@@ -78,6 +78,11 @@ pub struct Player {
     pub skin: u32,
     pub ally: bool,
     pub me: bool,
+    /// Vazios em partidas antigas.
+    #[serde(default)]
+    pub spells: Vec<String>,
+    #[serde(default)]
+    pub rune_page: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -124,6 +129,9 @@ pub enum Event {
     Friends {
         friends: Vec<Friend>,
     },
+    Invites {
+        invites: Vec<Invite>,
+    },
     Message {
         message: Message,
     },
@@ -160,6 +168,7 @@ pub struct Snapshot {
     pub seq: u64,
     pub phase: Phase,
     pub friends: Vec<Friend>,
+    pub invites: Vec<Invite>,
     pub chat: Option<String>,
     pub messages: Vec<Message>,
 }
@@ -172,6 +181,14 @@ pub enum Command {
         mode: Mode,
     },
     LeaveLobby,
+    /// Só amigos online.
+    Invite {
+        friend: String,
+    },
+    AnswerInvite {
+        party: String,
+        accept: bool,
+    },
     Kick {
         member: String,
     },
