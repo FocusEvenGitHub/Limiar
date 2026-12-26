@@ -33,6 +33,8 @@ pub(crate) struct Seat {
     phase: Phase,
     lobby: Option<Lobby>,
     friends: Vec<Friend>,
+    /// Amigo com a conversa aberta.
+    chat: Option<String>,
     messages: Vec<Message>,
     next_message: u64,
     deadline: Option<Instant>,
@@ -43,7 +45,12 @@ pub(crate) struct Seat {
 
 impl Seat {
     /// `speed` acelera apenas as esperas que não dependem do jogador.
-    pub fn open(account: Account, seed: u64, speed: u32) -> (Self, mpsc::Receiver<Signal>) {
+    pub fn open(
+        account: Account,
+        friends: Vec<Friend>,
+        seed: u64,
+        speed: u32,
+    ) -> (Self, mpsc::Receiver<Signal>) {
         let (tx, rx) = mpsc::channel(256);
         let _ = tx.try_send(Signal::Connected);
         let seat = Self {
@@ -55,15 +62,10 @@ impl Seat {
             seq: 0,
             phase: Phase::Home,
             lobby: None,
-            friends: bots::friends(),
-            messages: vec![Message {
-                id: 1,
-                friend_id: "f1".into(),
-                mine: false,
-                text: "Bora uma hoje?".into(),
-                sent_at: now_ms(),
-            }],
-            next_message: 2,
+            friends,
+            chat: None,
+            messages: vec![],
+            next_message: 1,
             deadline: None,
             reconnect_at: None,
             speed: speed.max(1),
@@ -82,6 +84,7 @@ impl Seat {
             seq: self.seq,
             phase: self.phase.clone(),
             friends: self.friends.clone(),
+            chat: self.chat.clone(),
             messages: self.messages.clone(),
         })
     }
@@ -152,12 +155,47 @@ impl Seat {
     fn say(&mut self, chat: String, mine: bool, text: String) {
         let message = Message { id: self.next_message, friend_id: chat, mine, text, sent_at: now_ms() };
         self.next_message += 1;
+        self.receive(message);
+    }
+
+    /// O que os amigos veem.
+    pub fn presence(&self) -> Presence {
+        match self.phase {
+            Phase::Home => Presence::Online,
+            Phase::Lobby(_) | Phase::Matchmaking(_) | Phase::ReadyCheck(_) => Presence::InParty,
+            Phase::ChampionSelect(_) | Phase::Loading(_) | Phase::PostGame(_) => Presence::InGame,
+        }
+    }
+
+    pub fn chat(&self) -> Option<&str> {
+        self.chat.as_deref()
+    }
+
+    /// Atualiza a lista, se mudou.
+    pub fn set_friends(&mut self, friends: Vec<Friend>) {
+        if self.friends != friends {
+            self.friends = friends.clone();
+            self.emit(Event::Friends { friends });
+        }
+    }
+
+    /// Troca a conversa aberta, sem mexer na da equipe.
+    pub fn open_chat(&mut self, chat: Option<String>, conversation: Vec<Message>) {
+        let team = self.team_chat().map(str::to_owned);
+        self.messages.retain(|m| Some(&m.friend_id) == team.as_ref());
+        self.messages.extend(conversation);
+        self.chat = chat;
+        self.emit(Event::Chat { chat: self.chat.clone(), messages: self.messages.clone() });
+    }
+
+    /// Mensagem da conversa aberta, já gravada.
+    pub fn receive(&mut self, message: Message) {
         push_message(&mut self.messages, message.clone());
         self.emit(Event::Message { message });
     }
 
     /// Conversa da equipe, enquanto ela existe.
-    fn team_chat(&self) -> Option<&str> {
+    pub fn team_chat(&self) -> Option<&str> {
         match &self.phase {
             Phase::ChampionSelect(s) => Some(&s.chat),
             Phase::Loading(m) => Some(&m.chat),
@@ -369,7 +407,7 @@ impl Seat {
         match command {
             Command::SendMessage { friend, text } => {
                 let text = validate_message(&text)?.to_owned();
-                if self.team_chat() != Some(&friend) && !self.friends.iter().any(|f| f.id == friend) {
+                if self.team_chat() != Some(&friend) {
                     return Err(AppError::invalid("Esta conversa não está disponível."));
                 }
                 self.say(friend, true, text);
@@ -401,22 +439,6 @@ impl Seat {
                 self.go(Phase::Home, None);
             }
             (Phase::PostGame(_), Command::PlayAgain) => self.enter_lobby(None),
-            (Phase::Lobby(mut lobby), Command::Invite { friend }) => {
-                let friend = self
-                    .friends
-                    .iter()
-                    .find(|f| f.id == friend && f.presence == Presence::Online)
-                    .ok_or_else(|| AppError::invalid("Só amigos online podem ser convidados."))?;
-                if lobby.members.iter().any(|m| m.id == friend.id) {
-                    return Err(AppError::invalid("Este amigo já está no grupo."));
-                }
-                if lobby.members.len() >= lobby.limit {
-                    return Err(AppError::invalid("O grupo está cheio para este modo."));
-                }
-                lobby.members.push(Member { id: friend.id.clone(), name: friend.name.clone(), me: false });
-                self.lobby = Some(lobby);
-                self.enter_lobby(None);
-            }
             (Phase::Lobby(mut lobby), Command::Kick { member }) => {
                 lobby.members.retain(|m| m.me || m.id != member);
                 self.lobby = Some(lobby);

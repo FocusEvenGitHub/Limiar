@@ -13,7 +13,7 @@ export const MODES: { mode: Mode; name: string; detail: string }[] = [
 ]
 
 export const ROLE: Record<Role, string> = { top: 'Topo', jungle: 'Selva', mid: 'Meio', bottom: 'Atirador', support: 'Suporte', fill: 'Qualquer' }
-export const PRESENCE: Record<Presence, string> = { online: 'Online', away: 'Ausente', inGame: 'Em partida', offline: 'Offline' }
+export const PRESENCE: Record<Presence, string> = { online: 'Online', inParty: 'Em um grupo', inGame: 'Em partida', offline: 'Offline' }
 
 const plain = (text: string) => text.normalize('NFD').replace(/[^a-zA-Z0-9]/g, '').toLowerCase()
 /** Ignora acentos, espaços e apóstrofos: "kaisa" encontra "Kai'Sa". */

@@ -1,7 +1,7 @@
 // Espelho dos tipos de `crates/client`. Os testes de ponta a ponta usam o núcleo real e acusam divergências.
 export type Mode = 'draft' | 'rankedSolo' | 'rankedFlex' | 'aram'
 export type Role = 'top' | 'jungle' | 'mid' | 'bottom' | 'support' | 'fill'
-export type Presence = 'online' | 'away' | 'inGame' | 'offline'
+export type Presence = 'online' | 'inParty' | 'inGame' | 'offline'
 
 export interface Member { id: string; name: string; me: boolean }
 export interface Lobby { mode: Mode; modeLabel: string; limit: number; members: Member[]; roles: [Role, Role]; notice: string | null }
@@ -39,7 +39,7 @@ export type Phase =
   | ({ name: 'loading' } & Match)
   | ({ name: 'postGame' } & MatchResult)
 
-export interface Friend { id: string; name: string; presence: Presence }
+export interface Friend { id: string; name: string; relation: 'friend' | 'incoming' | 'outgoing'; presence: Presence; unread: number }
 export interface Message { id: number; friendId: string; mine: boolean; text: string; sentAt: number }
 export interface Account { id: number; name: string }
 export interface View {
@@ -48,6 +48,7 @@ export interface View {
   connection: 'connecting' | 'connected' | 'reconnecting' | 'incompatible'
   phase: Phase
   friends: Friend[]
+  chat: string | null
   messages: Message[]
   diagnostics: { applied: number; stale: number; unknown: number; resyncs: number }
 }
@@ -66,7 +67,6 @@ export interface News { kind: string; title: string; text: string; page: 'clash'
 
 export type Command =
   | { type: 'createLobby'; mode: Mode }
-  | { type: 'invite'; friend: string }
   | { type: 'kick'; member: string }
   | { type: 'setRoles'; roles: [Role, Role] }
   | { type: 'hover' | 'ban' | 'pick'; champion: string }
@@ -75,6 +75,10 @@ export type Command =
   | { type: 'setSkin'; skin: number }
   | { type: 'buy'; champion: string; skin: number; currency: Currency }
   | { type: 'sendMessage'; friend: string; text: string }
+  | { type: 'requestFriend'; name: string }
+  | { type: 'answerFriend'; friend: string; accept: boolean }
+  | { type: 'removeFriend'; friend: string }
+  | { type: 'openChat'; friend: string | null }
   | { type: 'leaveLobby' | 'startQueue' | 'cancelQueue' | 'acceptMatch' | 'declineMatch' | 'returnHome' | 'playAgain' }
 
 export type Fault = 'disconnect' | 'outOfOrder' | 'duplicate' | 'unknownEvent' | 'toggleVersion'

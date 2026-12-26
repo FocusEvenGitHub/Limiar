@@ -4,6 +4,7 @@ use limiar_client::{
     gameflow::View,
     matchmaking::Mode,
     session::{Request, Session},
+    social::{Presence, Relation},
     storage::Storage,
     world::World,
 };
@@ -170,7 +171,7 @@ async fn faulty_streams_keep_the_state_coherent() {
     app.until(|v| v.diagnostics.stale == 2).await;
     app.fault(Fault::UnknownEvent).await;
     let view = app.until(|v| v.diagnostics.unknown == 1).await;
-    assert_eq!(view.friends.len(), 6);
+    assert!(view.friends.is_empty());
 
     app.fault(Fault::ToggleVersion).await;
     app.until(|v| v.connection == Connection::Incompatible).await;
@@ -181,19 +182,65 @@ async fn faulty_streams_keep_the_state_coherent() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn chat_and_party_validate_input() {
-    let mut app = App::new().await;
-    let say = |text: String| Command::SendMessage { friend: "f1".into(), text };
-    assert!(app.send(say("   ".into())).await.is_err());
-    assert!(app.send(say("a".repeat(501))).await.is_err());
-    app.send(say(" oi ".into())).await.unwrap();
-    app.until(|v| v.messages.last().is_some_and(|m| m.text == "oi" && m.mine)).await;
+async fn friends_talk_across_windows_and_restarts() {
+    let dir = std::env::temp_dir().join(format!("limiar-amigos-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("limiar.db");
+    let open = || World::start(Storage::open(&path).unwrap(), 7, 1);
+    let id = |app: &App| app.view.borrow().account.as_ref().unwrap().id.to_string();
+    let say = |friend: &str, text: &str| Command::SendMessage { friend: friend.into(), text: text.into() };
+    let (ana_id, bia_id);
+    {
+        let world = open();
+        let mut ana = App::enter(&world, "signUp", "Ana").await;
+        let mut bia = App::enter(&world, "signUp", "Bia").await;
+        (ana_id, bia_id) = (id(&ana), id(&bia));
+        for name in ["Ninguem", "ana", "!"] {
+            assert!(ana.send(Command::RequestFriend { name: name.into() }).await.is_err(), "{name}");
+        }
+        assert!(ana.send(say(&bia_id, "oi")).await.is_err(), "só amigos conversam");
+        ana.send(Command::RequestFriend { name: " BIA ".into() }).await.unwrap();
+        // O pedido aparece sem recarregar e não revela presença.
+        let view = bia.until(|v| v.friends.len() == 1).await;
+        assert_eq!(
+            (view.friends[0].relation, view.friends[0].presence),
+            (Relation::Incoming, Presence::Offline)
+        );
+        bia.send(Command::AnswerFriend { friend: ana_id.clone(), accept: true }).await.unwrap();
+        ana.until(|v| v.friends.first().is_some_and(|f| f.presence == Presence::Online)).await;
 
-    app.send(Command::CreateLobby { mode: Mode::RankedSolo }).await.unwrap();
-    app.send(Command::Invite { friend: "f1".into() }).await.unwrap();
-    assert!(app.send(Command::Invite { friend: "f1".into() }).await.is_err(), "repetido");
-    assert!(app.send(Command::Invite { friend: "f2".into() }).await.is_err(), "grupo cheio");
-    assert!(app.send(Command::Invite { friend: "f6".into() }).await.is_err(), "offline");
+        // Conversa fechada: conta como não lida. Aberta: chega na hora e já lida.
+        assert!(ana.send(say(&bia_id, "   ")).await.is_err());
+        assert!(ana.send(say(&bia_id, &"a".repeat(501))).await.is_err());
+        ana.send(Command::OpenChat { friend: Some(bia_id.clone()) }).await.unwrap();
+        ana.send(say(&bia_id, " oi ")).await.unwrap();
+        ana.until(|v| v.messages.last().is_some_and(|m| m.text == "oi" && m.mine)).await;
+        bia.until(|v| v.friends[0].unread == 1 && v.messages.is_empty()).await;
+        bia.send(Command::OpenChat { friend: Some(ana_id.clone()) }).await.unwrap();
+        bia.until(|v| v.friends[0].unread == 0 && v.messages.len() == 1).await;
+        ana.send(say(&bia_id, "bora?")).await.unwrap();
+        let view = bia.until(|v| v.messages.len() == 2).await;
+        assert!(view.friends[0].unread == 0 && !view.messages[1].mine);
+
+        // Presença acompanha a fase e a janela.
+        ana.send(Command::CreateLobby { mode: Mode::Draft }).await.unwrap();
+        bia.until(|v| v.friends[0].presence == Presence::InParty).await;
+        drop(bia);
+        ana.until(|v| v.friends[0].presence == Presence::Offline).await;
+        ana.send(say(&bia_id, "até mais")).await.unwrap();
+    }
+    let world = open();
+    let mut bia = App::enter(&world, "signIn", "Bia").await;
+    assert_eq!(bia.view.borrow().friends[0].unread, 1);
+    let mut ana = App::enter(&world, "signIn", "Ana").await;
+    ana.send(Command::OpenChat { friend: Some(bia_id) }).await.unwrap();
+    ana.until(|v| v.messages.len() == 3).await;
+    // Desfazer fecha a conversa e apaga tudo dos dois lados.
+    bia.send(Command::RemoveFriend { friend: ana_id }).await.unwrap();
+    bia.until(|v| v.friends.is_empty()).await;
+    ana.until(|v| v.friends.is_empty() && v.chat.is_none() && v.messages.is_empty()).await;
+    drop((ana, bia, world));
+    std::fs::remove_dir_all(dir).unwrap();
 }
 
 #[tokio::test(start_paused = true)]
@@ -241,7 +288,7 @@ async fn account_survives_a_restart() {
 #[tokio::test(start_paused = true)]
 async fn two_accounts_are_isolated_and_each_has_one_window() {
     let world = world();
-    let mut ana = App::enter(&world, "signUp", "Ana").await;
+    let ana = App::enter(&world, "signUp", "Ana").await;
     let bia = App::enter(&world, "signUp", "Bia").await;
     let mut settings = ana.get("settings").await;
     settings["backdrop"] = json!("Ahri:1");
@@ -250,15 +297,13 @@ async fn two_accounts_are_isolated_and_each_has_one_window() {
 
     // Fase, loja e conversa de uma não aparecem na outra.
     ana.send(Command::CreateLobby { mode: Mode::Aram }).await.unwrap();
-    ana.send(Command::SendMessage { friend: "f1".into(), text: "segredo".into() }).await.unwrap();
-    ana.until(|v| v.messages.iter().any(|m| m.text == "segredo")).await;
     let buy = json!({ "type": "buy", "champion": "Teemo", "skin": 0, "currency": "rp" });
     ana.ask(json!({ "type": "command", "command": buy })).await.unwrap();
     let has = |c: Value| c["champions"].as_array().unwrap().contains(&json!("Teemo"));
     assert!(has(ana.get("collection").await) && !has(bia.get("collection").await));
     assert_eq!(bia.get("wallet").await["rp"], 1000);
     let view = bia.view.borrow().clone();
-    assert!(view.phase == Phase::Home && view.messages.iter().all(|m| m.text != "segredo"));
+    assert!(view.phase == Phase::Home && view.friends.is_empty());
 
     let sign_in = || json!({ "type": "signIn", "name": "Ana", "password": PASSWORD });
     let other = App::window(&world);

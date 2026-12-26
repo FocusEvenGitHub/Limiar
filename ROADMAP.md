@@ -47,7 +47,7 @@ Cada versão só começa depois da aprovação da anterior. Cada spec tem um PR.
 
 ## v0.5 — Social
 
-- [ ] Amigos, presença e chat entre contas ([spec 009](specs/009-friends-and-chat.md)).
+- [x] Amigos, presença e chat entre contas ([spec 009](specs/009-friends-and-chat.md)).
 - **Aceite:** duas janelas, com contas diferentes, conversam em tempo real e reencontram a conversa após reinício.
 
 ## v0.6 — Partida entre contas

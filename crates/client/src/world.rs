@@ -14,7 +14,8 @@ use crate::{
     core::{AppError, Command, Fault, MatchResult, Result, Signal, Snapshot},
     progress::Progress,
     seat::Seat,
-    storage::{Settings, Storage, Wallet},
+    social::{Friend, Message, Presence, Relation, validate_message},
+    storage::{Contact, Settings, Storage, Wallet},
     store::{Offer, offers, price},
 };
 
@@ -79,6 +80,7 @@ impl World {
         let mut state = self.state();
         self.storage.delete_account(account.id)?;
         state.seats.remove(&account.id);
+        self.sync(&mut state);
         Ok(())
     }
 
@@ -93,15 +95,108 @@ impl World {
             return Err(AppError::invalid("Esta conta não existe mais."));
         }
         let id = account.id;
-        let (seat, signals) = Seat::open(account, self.seed.wrapping_add((id as u64) << 32), self.speed);
+        let friends = self.friends(&state, id)?;
+        let (seat, signals) =
+            Seat::open(account, friends, self.seed.wrapping_add((id as u64) << 32), self.speed);
         state.seats.insert(id, seat);
+        self.sync(&mut state);
         Ok(signals)
     }
 
     /// Desliga a conta da janela: grupo, fila e seleção dela terminam aqui.
     pub fn close(&self, id: AccountId) {
-        self.state().seats.remove(&id);
+        let mut state = self.state();
+        state.seats.remove(&id);
+        self.sync(&mut state);
         self.changed.notify_one();
+    }
+
+    /// Lista de uma conta, com a presença de cada amigo.
+    fn friends(&self, state: &State, id: AccountId) -> Result<Vec<Friend>> {
+        let contacts = self.storage.contacts(id)?;
+        let presence = |c: &Contact| match c.relation {
+            Relation::Friend => state.seats.get(&c.account.id).map_or(Presence::Offline, Seat::presence),
+            _ => Presence::Offline,
+        };
+        Ok(contacts
+            .into_iter()
+            .map(|c| Friend {
+                presence: presence(&c),
+                id: c.account.id.to_string(),
+                name: c.account.name,
+                relation: c.relation,
+                unread: c.unread,
+            })
+            .collect())
+    }
+
+    /// Leva a cada janela o que mudou em amizades, presença e mensagens não lidas.
+    fn sync(&self, state: &mut State) {
+        let ids: Vec<_> = state.seats.keys().copied().collect();
+        for id in ids {
+            match self.friends(state, id) {
+                Ok(friends) => {
+                    let Some(seat) = state.seats.get_mut(&id) else { continue };
+                    let talks = |chat| friends.iter().any(|f| f.id == chat && f.relation == Relation::Friend);
+                    if seat.chat().is_some_and(|chat| !talks(chat)) {
+                        seat.open_chat(None, vec![]);
+                    }
+                    seat.set_friends(friends);
+                }
+                Err(e) => eprintln!("lista de amigos não atualizada: {e}"),
+            }
+        }
+    }
+
+    /// Amizades e conversas entre contas. Devolve o comando quando ele não é daqui.
+    fn social(&self, state: &mut State, me: AccountId, command: Command) -> Result<Option<Command>> {
+        let seat = state.seats.get(&me).ok_or_else(AppError::unauthenticated)?;
+        let id = |friend: &str| {
+            friend.parse().map_err(|_| AppError::invalid("Esta conversa não está disponível."))
+        };
+        match command {
+            Command::SendMessage { friend, text } if seat.team_chat() != Some(&friend) => {
+                seat.online()?;
+                let other = id(&friend)?;
+                let mine = me.to_string();
+                let seen = state.seats.get(&other).is_some_and(|s| s.chat() == Some(&mine));
+                let sent = self.storage.send_message(me, other, validate_message(&text)?, seen)?;
+                if let Some(seat) = state.seats.get_mut(&other).filter(|_| seen) {
+                    seat.receive(Message { friend_id: mine, mine: false, ..sent.clone() });
+                }
+                if let Some(seat) = state.seats.get_mut(&me).filter(|s| s.chat() == Some(&friend)) {
+                    seat.receive(sent);
+                }
+            }
+            Command::RequestFriend { name } => {
+                seat.online()?;
+                let found = display_name(&name).ok().map(|name| self.storage.account(&name_key(&name)));
+                let (other, _) = found
+                    .transpose()?
+                    .flatten()
+                    .ok_or_else(|| AppError::invalid("Não há conta com esse nome neste computador."))?;
+                self.storage.request_friend(me, other.id)?;
+            }
+            Command::AnswerFriend { friend, accept } => {
+                seat.online()?;
+                self.storage.answer_friend(me, id(&friend)?, accept)?;
+            }
+            Command::RemoveFriend { friend } => {
+                seat.online()?;
+                self.storage.remove_friend(me, id(&friend)?)?;
+            }
+            Command::OpenChat { friend } => {
+                let messages = match &friend {
+                    Some(friend) => self.storage.read_chat(me, id(friend)?)?,
+                    None => vec![],
+                };
+                if let Some(seat) = state.seats.get_mut(&me) {
+                    seat.open_chat(friend, messages);
+                }
+            }
+            other => return Ok(Some(other)),
+        }
+        Ok(None)
     }
 
     fn seat<T>(&self, id: AccountId, act: impl FnOnce(&mut Seat) -> Result<T>) -> Result<T> {
@@ -121,9 +216,13 @@ impl World {
                 self.storage.buy(id, &champion, skin, currency, price)
             });
         }
-        let result = self.seat(id, |s| s.execute(command));
+        let mut state = self.state();
+        if let Some(command) = self.social(&mut state, id, command)? {
+            state.seats.get_mut(&id).ok_or_else(AppError::unauthenticated)?.execute(command)?;
+        }
+        self.sync(&mut state);
         self.changed.notify_one();
-        result
+        Ok(())
     }
 
     pub fn simulate(&self, id: AccountId, fault: Fault) -> Result<()> {
@@ -180,7 +279,8 @@ impl World {
 
     fn wake(&self) {
         let now = Instant::now();
-        for (&id, seat) in &mut self.state().seats {
+        let mut state = self.state();
+        for (&id, seat) in &mut state.seats {
             if let Some(result) = seat.wake(now) {
                 // Só aparece depois de gravado. Sem recompensa, a tela avisa que a partida não foi registrada.
                 let saved = self.storage.finish_match(id, result.clone()).unwrap_or_else(|e| {
@@ -190,6 +290,7 @@ impl World {
                 seat.show(saved);
             }
         }
+        self.sync(&mut state);
     }
 }
 

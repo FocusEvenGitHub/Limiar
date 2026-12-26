@@ -408,7 +408,7 @@ input[type=checkbox] { accent-color: var(--ember); width: 1.1em; height: 1.1em; 
 .social li small { display: block; color: var(--muted); font-weight: 400; }
 .social li small::before { content: ''; display: inline-block; width: .55rem; height: .55rem; margin-right: .35rem; border-radius: 50%; background: var(--line); }
 .social [data-presence=online] small::before { background: var(--ok); }
-.social [data-presence=away] small::before { background: var(--warn); }
+.social [data-presence=inParty] small::before { background: var(--warn); }
 .social [data-presence=inGame] small::before { background: var(--ember); }
 .social [data-presence=offline] .avatar { opacity: .5; }
 .social li button { padding: .3rem; color: var(--edge); }
@@ -416,7 +416,16 @@ input[type=checkbox] { accent-color: var(--ember); width: 1.1em; height: 1.1em; 
 .social li button:disabled { opacity: .35; }
 .social li .icon { width: 1.5rem; height: 1.5rem; }
 .friend::after { content: ''; position: absolute; inset: 0; } /* a linha inteira abre a conversa */
-.invite { z-index: 1; }
+.answer { z-index: 1; }
+.badge { min-width: 1.35rem; padding: 0 .35rem; border-radius: 1rem; background: var(--ember); color: var(--ember-ink); font-size: .8rem; line-height: 1.35rem; text-align: center; font-variant-numeric: tabular-nums; }
+.social-empty { padding: 0 1rem 1rem; color: var(--muted); }
+.add-friend { display: grid; grid-template-columns: 1fr auto; gap: .3rem .8rem; padding: .8rem 1rem 0; }
+.add-friend input { min-width: 0; }
+.add-friend .form-error { grid-column: 1 / -1; }
+.add-friend .form-error:empty { display: none; }
+.confirm { margin: 0 -.9rem; padding: .5rem 1rem; background: var(--raised); font-size: .9rem; }
+.confirm button { margin-left: .8rem; }
+.chat header button:first-of-type { margin-left: auto; margin-right: .8rem; }
 .chat { height: 30vh; display: flex; flex-direction: column; padding: 0 .9rem .7rem; }
 .team-chat { width: 25.6vw; height: auto; flex: 1 1 0; min-height: 0; background: color-mix(in srgb, var(--ink) 80%, black); }
 .chat header { display: flex; align-items: center; justify-content: space-between; margin: 0 -.9rem; padding: .3rem 1rem; background: color-mix(in srgb, var(--ember) 32%, var(--ink)); }

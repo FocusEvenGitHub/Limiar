@@ -5,7 +5,7 @@
 - Não lê o lockfile, não abre conexão com o cliente da Riot e não pede a conta da Riot.
 - Rede: apenas `https://ddragon.leagueoflegends.com`, por GET, a partir do Rust. O tipo e o nome da imagem são validados
   antes de formar a URL.
-- Disco: contas (nome e hash da senha), configurações, partidas simuladas, extrato de moedas fictícias, itens e cache de imagens, nas pastas de dados e cache do usuário. Chat só em memória.
+- Disco: contas (nome e hash da senha), configurações, partidas simuladas, extrato de moedas fictícias, itens e cache de imagens, nas pastas de dados e cache do usuário. Conversas entre amigos, sem criptografia; a da equipe, só em memória.
 - WebView: CSP restrita, sem scripts externos; a única permissão do Tauri concedida é a de eventos.
 - `unsafe` proibido em todo o workspace.
 
@@ -33,7 +33,8 @@ O tempo esgotado na seleção **não** confirma o campeão pré-selecionado. Há
 - Cada sessão recebe só o que a sua conta pode ver. Intenção de escolha e banimento oculto não saem para o adversário.
 - Dinheiro fictício tem o mesmo cuidado de dinheiro: transação única, extrato e repetição sem efeito.
 - Toda tabela nova com dono usa `account_id … ON DELETE CASCADE`; o teste de exclusão a encontra sozinho.
-- **Chat:** hoje fica só em memória. A spec 009 propõe gravar a conversa entre amigos; a regra muda apenas se for aprovada.
+- **Chat:** a conversa entre amigos é gravada sem criptografia, até 200 mensagens, e a tela informa isso. Quem tem acesso ao
+  arquivo do banco consegue lê-la. Desfazer a amizade ou excluir uma das contas apaga a conversa. A da equipe nunca vai ao disco.
 
 ## Limitações conhecidas
 

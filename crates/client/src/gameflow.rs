@@ -16,6 +16,8 @@ pub struct View {
     pub connection: Connection,
     pub phase: Phase,
     pub friends: Vec<Friend>,
+    /// Amigo com a conversa aberta. `messages` só tem essa conversa e a da equipe.
+    pub chat: Option<String>,
     pub messages: Vec<Message>,
     pub diagnostics: Diagnostics,
 }
@@ -51,6 +53,7 @@ impl Machine {
                 connection: Connection::Connecting,
                 phase: Phase::Home,
                 friends: Vec::new(),
+                chat: None,
                 messages: Vec::new(),
                 diagnostics: Diagnostics::default(),
             },
@@ -84,6 +87,10 @@ impl Machine {
             }
             Event::Friends { friends } => self.view.friends = friends,
             Event::Message { message } => push_message(&mut self.view.messages, message),
+            Event::Chat { chat, messages } => {
+                self.view.chat = chat;
+                self.view.messages = messages;
+            }
             Event::Unknown => {
                 self.seq = envelope.seq;
                 self.view.diagnostics.unknown += 1;
@@ -110,6 +117,7 @@ impl Machine {
         self.view.connection = Connection::Connected;
         self.view.phase = snapshot.phase;
         self.view.friends = snapshot.friends;
+        self.view.chat = snapshot.chat;
         self.view.messages = snapshot.messages;
         self.view.diagnostics.resyncs += 1;
     }
@@ -132,7 +140,11 @@ fn can_follow(from: &Phase, to: &Phase) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{core::MatchResult, matchmaking::Queue, social::Presence};
+    use crate::{
+        core::MatchResult,
+        matchmaking::Queue,
+        social::{Presence, Relation},
+    };
 
     fn queue() -> Phase {
         Phase::Matchmaking(Queue {
@@ -155,14 +167,20 @@ mod tests {
         })
     }
     fn snapshot(epoch: u64, seq: u64, phase: Phase) -> Snapshot {
-        Snapshot { protocol: PROTOCOL, epoch, seq, phase, friends: vec![], messages: vec![] }
+        Snapshot { protocol: PROTOCOL, epoch, seq, phase, friends: vec![], chat: None, messages: vec![] }
     }
     fn at(epoch: u64, seq: u64, event: Event) -> Envelope {
         Envelope { epoch, seq, event }
     }
     fn friends(name: &str) -> Event {
         Event::Friends {
-            friends: vec![Friend { id: "f".into(), name: name.into(), presence: Presence::Online }],
+            friends: vec![Friend {
+                id: "f".into(),
+                name: name.into(),
+                relation: Relation::Friend,
+                presence: Presence::Online,
+                unread: 0,
+            }],
         }
     }
     fn machine() -> Machine {

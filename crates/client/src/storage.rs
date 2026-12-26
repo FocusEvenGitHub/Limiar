@@ -1,4 +1,4 @@
-//! SQLite local: contas, ajustes, histórico, extrato e itens. Da senha, só o hash. Nunca guarda chat.
+//! SQLite local: contas, ajustes, histórico, extrato, itens, amizades e conversas entre amigos. Da senha, só o hash.
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -11,6 +11,7 @@ use crate::{
     account::{Account, AccountId},
     core::{AppError, MatchResult, Result, now_ms},
     progress::{Progress, RP_PER_LEVEL, START_IP, START_RP, reward},
+    social::{CHAT_CAPACITY, FRIEND_LIMIT, Message, REQUEST_LIMIT, Relation},
     store::{Currency, Owned, starters},
 };
 
@@ -57,6 +58,22 @@ const MIGRATIONS: &[&str] = &[
         account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
         champion TEXT NOT NULL, skin INTEGER NOT NULL, acquired_at INTEGER NOT NULL,
         PRIMARY KEY (account_id, champion, skin));
+",
+    // Um par de contas tem uma única linha, seja pedido ou amizade.
+    "
+    CREATE TABLE friendships (
+        low INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+        high INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+        requested_by INTEGER NOT NULL, accepted_at INTEGER,
+        PRIMARY KEY (low, high), CHECK (low < high));
+    CREATE INDEX friendships_high ON friendships (high);
+    CREATE TABLE messages (
+        id INTEGER PRIMARY KEY,
+        sender INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+        recipient INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+        text TEXT NOT NULL, sent_at INTEGER NOT NULL, read_at INTEGER);
+    CREATE INDEX messages_pair ON messages (min(sender, recipient), max(sender, recipient), id);
+    CREATE INDEX messages_unread ON messages (recipient, sender) WHERE read_at IS NULL;
 ",
 ];
 
@@ -312,6 +329,158 @@ impl Storage {
         Ok(Wallet { ip: balance(&db, account, "ip")?, rp: balance(&db, account, "rp")?, entries })
     }
 
+    pub fn contacts(&self, me: AccountId) -> Result<Vec<Contact>> {
+        let db = self.db();
+        let mut query = db
+            .prepare(
+                "SELECT a.id, a.name, f.requested_by, f.accepted_at IS NOT NULL,
+                     (SELECT COUNT(*) FROM messages m
+                      WHERE m.recipient = ?1 AND m.sender = a.id AND m.read_at IS NULL)
+                 FROM friendships f JOIN accounts a ON a.id = CASE f.low WHEN ?1 THEN f.high ELSE f.low END
+                 WHERE f.low = ?1 OR f.high = ?1 ORDER BY a.name_key",
+            )
+            .map_err(AppError::storage)?;
+        query
+            .query_map([me], |r| {
+                Ok(Contact {
+                    account: Account { id: r.get(0)?, name: r.get(1)? },
+                    relation: relation_of(me, r.get(2)?, r.get(3)?),
+                    unread: r.get(4)?,
+                })
+            })
+            .and_then(Iterator::collect)
+            .map_err(AppError::storage)
+    }
+
+    /// Repetir não cria outro pedido; pedir a quem já pediu aceita na hora.
+    pub fn request_friend(&self, me: AccountId, other: AccountId) -> Result<()> {
+        if me == other {
+            return Err(AppError::invalid("Essa conta é a sua."));
+        }
+        let mut db = self.db();
+        let tx = db.transaction().map_err(AppError::storage)?;
+        match relation(&tx, me, other)? {
+            Some(Relation::Friend) => return Err(AppError::invalid("Vocês já são amigos.")),
+            Some(Relation::Outgoing) => return Ok(()),
+            Some(Relation::Incoming) => accept(&tx, me, other)?,
+            None => {
+                let pending: u32 = tx
+                    .query_row(
+                        "SELECT COUNT(*) FROM friendships
+                         WHERE ?1 IN (low, high) AND requested_by = ?1 AND accepted_at IS NULL",
+                        [me],
+                        |r| r.get(0),
+                    )
+                    .map_err(AppError::storage)?;
+                if pending >= REQUEST_LIMIT {
+                    return Err(AppError::invalid("Você já tem 20 pedidos sem resposta."));
+                }
+                let (low, high) = pair(me, other);
+                tx.execute(
+                    "INSERT INTO friendships (low, high, requested_by) VALUES (?1, ?2, ?3)",
+                    [low, high, me],
+                )
+                .map_err(AppError::storage)?;
+            }
+        }
+        tx.commit().map_err(AppError::storage)
+    }
+
+    pub fn answer_friend(&self, me: AccountId, other: AccountId, yes: bool) -> Result<()> {
+        let mut db = self.db();
+        let tx = db.transaction().map_err(AppError::storage)?;
+        if relation(&tx, me, other)? != Some(Relation::Incoming) {
+            return Err(AppError::invalid("Este pedido não existe mais."));
+        }
+        if yes {
+            accept(&tx, me, other)?;
+        } else {
+            let (low, high) = pair(me, other);
+            tx.execute("DELETE FROM friendships WHERE low = ?1 AND high = ?2", [low, high])
+                .map_err(AppError::storage)?;
+        }
+        tx.commit().map_err(AppError::storage)
+    }
+
+    /// Desfaz a amizade, ou o pedido enviado, e apaga a conversa dos dois lados.
+    pub fn remove_friend(&self, me: AccountId, other: AccountId) -> Result<()> {
+        let mut db = self.db();
+        let tx = db.transaction().map_err(AppError::storage)?;
+        let (low, high) = pair(me, other);
+        tx.execute("DELETE FROM friendships WHERE low = ?1 AND high = ?2", [low, high])
+            .map_err(AppError::storage)?;
+        tx.execute(
+            "DELETE FROM messages WHERE min(sender, recipient) = ?1 AND max(sender, recipient) = ?2",
+            [low, high],
+        )
+        .map_err(AppError::storage)?;
+        tx.commit().map_err(AppError::storage)
+    }
+
+    /// Grava a mensagem, como quem envia a vê. `read`: a outra pessoa está com a conversa aberta.
+    pub fn send_message(&self, me: AccountId, other: AccountId, text: &str, read: bool) -> Result<Message> {
+        let mut db = self.db();
+        let tx = db.transaction().map_err(AppError::storage)?;
+        if relation(&tx, me, other)? != Some(Relation::Friend) {
+            return Err(AppError::invalid("Só amigos podem conversar."));
+        }
+        let now = now_ms();
+        tx.execute(
+            "INSERT INTO messages (sender, recipient, text, sent_at, read_at) VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![me, other, text, now as i64, read.then_some(now as i64)],
+        )
+        .map_err(AppError::storage)?;
+        let id = tx.last_insert_rowid();
+        let (low, high) = pair(me, other);
+        tx.execute(
+            "DELETE FROM messages WHERE min(sender, recipient) = ?1 AND max(sender, recipient) = ?2 AND id <=
+             (SELECT id FROM messages WHERE min(sender, recipient) = ?1 AND max(sender, recipient) = ?2
+              ORDER BY id DESC LIMIT 1 OFFSET ?3)",
+            params![low, high, CHAT_CAPACITY as i64],
+        )
+        .map_err(AppError::storage)?;
+        tx.commit().map_err(AppError::storage)?;
+        Ok(Message {
+            id: id as u64,
+            friend_id: other.to_string(),
+            mine: true,
+            text: text.into(),
+            sent_at: now,
+        })
+    }
+
+    /// Abre a conversa: devolve as mensagens e marca as recebidas como lidas.
+    pub fn read_chat(&self, me: AccountId, other: AccountId) -> Result<Vec<Message>> {
+        let db = self.db();
+        if relation(&db, me, other)? != Some(Relation::Friend) {
+            return Err(AppError::invalid("Só amigos podem conversar."));
+        }
+        db.execute(
+            "UPDATE messages SET read_at = ?3 WHERE recipient = ?1 AND sender = ?2 AND read_at IS NULL",
+            params![me, other, now_ms() as i64],
+        )
+        .map_err(AppError::storage)?;
+        let (low, high) = pair(me, other);
+        let mut query = db
+            .prepare(
+                "SELECT id, sender, text, sent_at FROM messages
+                 WHERE min(sender, recipient) = ?1 AND max(sender, recipient) = ?2 ORDER BY id",
+            )
+            .map_err(AppError::storage)?;
+        query
+            .query_map([low, high], |r| {
+                Ok(Message {
+                    id: r.get::<_, i64>(0)? as u64,
+                    friend_id: other.to_string(),
+                    mine: r.get::<_, AccountId>(1)? == me,
+                    text: r.get(2)?,
+                    sent_at: r.get::<_, i64>(3)? as u64,
+                })
+            })
+            .and_then(Iterator::collect)
+            .map_err(AppError::storage)
+    }
+
     /// Itens comprados e campeões iniciais.
     pub fn owned(&self, account: AccountId) -> Result<Owned> {
         owned(&self.db(), account)
@@ -356,6 +525,62 @@ impl Storage {
         // Uma linha ilegível não pode esconder o resto do histórico.
         Ok(rows.flatten().filter_map(|json| serde_json::from_str(&json).ok()).collect())
     }
+}
+
+/// Amizade ou pedido, do ponto de vista de uma conta.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Contact {
+    pub account: Account,
+    pub relation: Relation,
+    pub unread: u32,
+}
+
+fn pair(a: AccountId, b: AccountId) -> (AccountId, AccountId) {
+    (a.min(b), a.max(b))
+}
+
+/// `None` sem pedido nem amizade.
+fn relation(db: &Connection, me: AccountId, other: AccountId) -> Result<Option<Relation>> {
+    let (low, high) = pair(me, other);
+    db.query_row(
+        "SELECT requested_by, accepted_at IS NOT NULL FROM friendships WHERE low = ?1 AND high = ?2",
+        [low, high],
+        |r| Ok(relation_of(me, r.get(0)?, r.get(1)?)),
+    )
+    .optional()
+    .map_err(AppError::storage)
+}
+
+fn relation_of(me: AccountId, requested_by: AccountId, accepted: bool) -> Relation {
+    match (accepted, requested_by == me) {
+        (true, _) => Relation::Friend,
+        (false, true) => Relation::Outgoing,
+        (false, false) => Relation::Incoming,
+    }
+}
+
+fn accept(tx: &Transaction<'_>, me: AccountId, other: AccountId) -> Result<()> {
+    for (id, full) in
+        [(me, "Sua lista de amigos está cheia."), (other, "A lista de amigos dessa conta está cheia.")]
+    {
+        let friends: u32 = tx
+            .query_row(
+                "SELECT COUNT(*) FROM friendships WHERE ?1 IN (low, high) AND accepted_at IS NOT NULL",
+                [id],
+                |r| r.get(0),
+            )
+            .map_err(AppError::storage)?;
+        if friends >= FRIEND_LIMIT {
+            return Err(AppError::invalid(full));
+        }
+    }
+    let (low, high) = pair(me, other);
+    tx.execute(
+        "UPDATE friendships SET accepted_at = ?3 WHERE low = ?1 AND high = ?2",
+        params![low, high, now_ms() as i64],
+    )
+    .map_err(AppError::storage)?;
+    Ok(())
 }
 
 /// Soma do extrato. Um saldo negativo seria um defeito: vira erro, nunca crédito.
@@ -606,6 +831,70 @@ mod tests {
         db.execute("INSERT INTO accounts VALUES (1, 'Ana', 'ana', 'h', 0)", []).unwrap();
         let Ok(s) = Storage::init(db) else { panic!("a migração falhou") };
         assert_eq!(totals(&s, 1), (START_IP, START_RP, Progress::from_xp(0)));
+    }
+
+    #[test]
+    fn friendships_and_messages_belong_to_the_pair() {
+        let s = Storage::in_memory().unwrap();
+        let [ana, bia, caio] =
+            ["Ana", "Bia", "Caio"].map(|n| s.create_account(n, &n.to_lowercase(), "h").unwrap().id);
+        let relations =
+            |id| s.contacts(id).unwrap().into_iter().map(|c| (c.account.id, c.relation)).collect::<Vec<_>>();
+        assert!(s.request_friend(ana, ana).is_err());
+        s.request_friend(ana, bia).unwrap();
+        s.request_friend(ana, bia).expect("repetir é inofensivo");
+        assert_eq!(relations(ana), [(bia, Relation::Outgoing)]);
+        assert_eq!(relations(bia), [(ana, Relation::Incoming)]);
+        assert!(s.answer_friend(ana, bia, true).is_err(), "quem pediu não aceita por quem recebeu");
+        assert!(s.send_message(ana, bia, "oi", false).is_err(), "pedido ainda não é amizade");
+        // Pedidos cruzados viram uma única amizade.
+        s.request_friend(bia, ana).unwrap();
+        assert_eq!(
+            (relations(ana), relations(bia)),
+            (vec![(bia, Relation::Friend)], vec![(ana, Relation::Friend)])
+        );
+        s.request_friend(caio, ana).unwrap();
+        s.answer_friend(ana, caio, true).unwrap();
+
+        s.send_message(caio, ana, "de outra conversa", false).unwrap();
+        for n in 0..=CHAT_CAPACITY {
+            s.send_message(ana, bia, &n.to_string(), false).unwrap();
+        }
+        assert_eq!(s.contacts(bia).unwrap()[0].unread, CHAT_CAPACITY as u32);
+        let chat = s.read_chat(bia, ana).unwrap();
+        assert_eq!((chat.len(), &*chat[0].text, chat[0].mine), (CHAT_CAPACITY, "1", false));
+        assert_eq!(s.contacts(bia).unwrap()[0].unread, 0);
+        assert!(s.read_chat(bia, caio).is_err());
+
+        s.remove_friend(bia, ana).unwrap();
+        assert_eq!((relations(ana), relations(bia)), (vec![(caio, Relation::Friend)], vec![]));
+        assert_eq!(s.read_chat(ana, caio).unwrap().len(), 1, "a outra conversa continua");
+        s.delete_account(caio).unwrap();
+        let left = |table| {
+            s.db().query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r.get::<_, u32>(0)).unwrap()
+        };
+        assert_eq!((left("friendships"), left("messages")), (0, 0));
+    }
+
+    #[test]
+    fn friend_and_request_limits() {
+        let s = Storage::in_memory().unwrap();
+        let ana = s.create_account("Ana", "ana", "h").unwrap().id;
+        let others: Vec<_> =
+            (0..=FRIEND_LIMIT).map(|n| s.create_account("x", &format!("x{n}"), "h").unwrap().id).collect();
+        for id in &others[..REQUEST_LIMIT as usize] {
+            s.request_friend(ana, *id).unwrap();
+        }
+        assert!(s.request_friend(ana, others[REQUEST_LIMIT as usize]).is_err());
+        for id in &others[..FRIEND_LIMIT as usize] {
+            s.request_friend(*id, ana).unwrap();
+            if s.contacts(*id).unwrap()[0].relation != Relation::Friend {
+                s.answer_friend(ana, *id, true).unwrap();
+            }
+        }
+        let last = others[FRIEND_LIMIT as usize];
+        s.request_friend(last, ana).unwrap();
+        assert!(s.answer_friend(ana, last, true).unwrap_err().message.contains("cheia"));
     }
 
     #[test]

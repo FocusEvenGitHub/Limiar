@@ -2,7 +2,7 @@
 
 ## Metadata
 
-- Status: Draft
+- Status: Implemented
 - Created: 2026-12-26
 - Owner: Henry
 - Related branch: `feat/009-friends-and-chat`
@@ -55,13 +55,26 @@ CREATE INDEX messages_pair ON messages (min(sender, recipient), max(sender, reci
 
 ## Acceptance criteria
 
-- [ ] AC1. Duas sessões no mesmo mundo: pedido, aceite e mensagem aparecem na outra sem recarregar.
-- [ ] AC2. Mensagem a amigo offline aparece como não lida quando ele entra, inclusive após reinício.
-- [ ] AC3. Quem não é amigo não envia mensagem nem vê presença.
-- [ ] AC4. A 201ª mensagem apaga a mais antiga daquela conversa, e só dela.
-- [ ] AC5. Pedidos cruzados viram uma única amizade.
-- [ ] AC6. Desfazer a amizade remove amizade e mensagens nas duas contas.
+- [x] AC1. Duas sessões no mesmo mundo: pedido, aceite e mensagem aparecem na outra sem recarregar.
+- [x] AC2. Mensagem a amigo offline aparece como não lida quando ele entra, inclusive após reinício.
+- [x] AC3. Quem não é amigo não envia mensagem nem vê presença.
+- [x] AC4. A 201ª mensagem apaga a mais antiga daquela conversa, e só dela.
+- [x] AC5. Pedidos cruzados viram uma única amizade.
+- [x] AC6. Desfazer a amizade remove amizade e mensagens nas duas contas.
 
 ## Non-goals
 
 Bloqueio, grupos de conversa, imagens, edição de mensagens e chat entre computadores.
+
+## Implementation log
+
+- Gravação da conversa: adotada como proposta, na autonomia dada pelo Henry em 2026-12-26.
+- `OpenChat { friend }` no lugar de `ReadMessages`: o `View` leva só a conversa aberta, e o núcleo sabe se a mensagem foi vista.
+- Fechar o painel de amigos fecha a conversa; o que chegar depois conta como não lido.
+- Pedidos mostram presença offline no núcleo, e a tela não a exibe.
+- O convite para o grupo saiu junto com os amigos fictícios: ele punha a pessoa no grupo sem perguntar. Volta na spec 010.
+
+## Validation evidence
+
+- AC1, AC2 e AC6: `friends_talk_across_windows_and_restarts` e o teste de ponta a ponta "amizade e conversa entre duas janelas".
+- AC3, AC4 e AC5: `friendships_and_messages_belong_to_the_pair`. Limites: `friend_and_request_limits`.

@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.5 — amigos, presença e conversas (spec 009)
+
+- Pedido de amizade pelo nome da conta, com aceitar, recusar, cancelar e desfazer.
+- Presença real: online, em um grupo, em partida ou offline, conforme a janela da outra conta.
+- Conversa entre duas janelas na hora; para quem está offline, a mensagem espera e aparece como não lida.
+- As conversas entre amigos passam a ser gravadas neste computador (200 mensagens cada), sem criptografia. A da equipe, não.
+- Saem os seis amigos fictícios. Convidar para o grupo volta na spec 010, com a pessoa convidada podendo recusar.
+
 ## v0.4 — nível, carteira, loja e mochila (specs 007 e 008)
 
 - Cada partida simulada rende IP e experiência; cada nível alcançado rende RP. O resultado mostra os ganhos.
