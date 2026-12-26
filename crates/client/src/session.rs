@@ -33,6 +33,7 @@ pub enum Request {
     Clash,
     News,
     Store,
+    Wallet,
     History,
     Command { command: Command },
     Simulate { fault: Fault },
@@ -48,7 +49,7 @@ pub struct Session {
 
 impl Session {
     pub fn new(world: Arc<World>) -> Self {
-        let view = Arc::new(watch::Sender::new(Machine::new(None).view().clone()));
+        let view = Arc::new(watch::Sender::new(Machine::new(None, world.unsaved()).view().clone()));
         Self { world, account: Mutex::default(), door: AsyncMutex::default(), view }
     }
 
@@ -81,11 +82,15 @@ impl Session {
             Request::SignIn { name, password } => json(self.enter(&name, password, false).await?),
             Request::SignOut => json(self.leave(None).await?),
             Request::DeleteAccount { password } => json(self.leave(Some(password)).await?),
-            Request::Profile => json(profile(self.signed_in()?.name)),
+            Request::Profile => {
+                let account = self.signed_in()?;
+                json(profile(account.name, self.world.progress(account.id)?))
+            }
             Request::Collection => json(self.world.collection(id()?)?),
             Request::Clash => json(id().map(|_| clash())?),
             Request::News => json(id().map(|_| news())?),
-            Request::Store => json(self.world.store(id()?)?),
+            Request::Store => json(self.world.offers(id()?)?),
+            Request::Wallet => json(self.world.wallet(id()?)?),
             Request::History => json(self.world.history(id()?)?),
             Request::Command { command } => {
                 let id = id()?;
@@ -114,7 +119,7 @@ impl Session {
         };
         let signals = self.world.open(account.clone())?;
         *self.account() = Some(account.clone());
-        let machine = Machine::new(Some(account.clone()));
+        let machine = Machine::new(Some(account.clone()), self.world.unsaved());
         self.view.send_replace(machine.view().clone());
         *door =
             Some(tokio::spawn(follow(signals, self.world.clone(), account.id, machine, self.view.clone())));
@@ -134,7 +139,7 @@ impl Session {
         if let Some(task) = door.take() {
             let _ = task.await;
         }
-        self.view.send_replace(Machine::new(None).view().clone());
+        self.view.send_replace(Machine::new(None, self.world.unsaved()).view().clone());
         Ok(())
     }
 }

@@ -5,6 +5,7 @@ use std::time::SystemTime;
 use crate::{
     champion_select::ChampionSelect,
     matchmaking::{Lobby, Mode, Queue, ReadyCheck, Role},
+    progress::Reward,
     social::{Friend, Message},
     store::Currency,
 };
@@ -88,6 +89,9 @@ pub struct MatchResult {
     pub mode: String,
     pub win: bool,
     pub players: Vec<PlayerResult>,
+    /// Vazio em partidas anteriores às recompensas ou quando a gravação falhou.
+    #[serde(default)]
+    pub reward: Option<Reward>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -195,8 +199,8 @@ pub enum Command {
     },
     ReturnHome,
     PlayAgain,
-    /// Compra fictícia, sem dinheiro real.
-    BuyDemo {
+    /// Compra com moeda fictícia, sem dinheiro real.
+    Buy {
         champion: String,
         skin: u32,
         currency: Currency,

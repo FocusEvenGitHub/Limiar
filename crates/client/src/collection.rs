@@ -2,7 +2,7 @@
 use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
 
-use crate::{core::now_ms, matchmaking::Mode};
+use crate::{core::now_ms, matchmaking::Mode, progress::Progress};
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Catalog {
@@ -48,12 +48,13 @@ pub fn catalog() -> &'static Catalog {
 }
 
 #[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Profile {
     pub name: String,
     pub tag: String,
     pub level: u32,
-    /// Avanço até o próximo nível, de 0 a 100.
-    pub progress: u32,
+    pub xp_in_level: u64,
+    pub xp_to_next: u64,
     pub queues: Vec<Ranking>,
 }
 
@@ -69,16 +70,8 @@ pub struct Ranking {
 #[derive(Debug, Serialize)]
 pub struct Collection {
     pub champions: Vec<String>,
-    /// Visuais obtidos na loja simulada, como "campeão:visual".
+    /// Visuais comprados, como "campeão:visual".
     pub skins: Vec<String>,
-    pub loot: Vec<Loot>,
-}
-
-#[derive(Debug, Serialize)]
-pub struct Loot {
-    pub name: String,
-    pub kind: String,
-    pub count: u32,
 }
 
 #[derive(Debug, Serialize)]
@@ -99,7 +92,7 @@ pub struct News {
 }
 
 /// Perfil simulado: só o nome vem da conta. Nível e ranking reais chegam nas specs 007 e 012.
-pub fn profile(name: String) -> Profile {
+pub fn profile(name: String, progress: Progress) -> Profile {
     let rank = |queue: &str, tier: &str, points, wins, losses| Ranking {
         queue: queue.into(),
         tier: tier.into(),
@@ -110,23 +103,14 @@ pub fn profile(name: String) -> Profile {
     Profile {
         name,
         tag: "DEMO".into(),
-        level: 148,
-        progress: 62,
+        level: progress.level,
+        xp_in_level: progress.xp_in_level,
+        xp_to_next: progress.xp_to_next,
         queues: vec![
             rank(Mode::RankedSolo.label(), "Ouro II", 64, 71, 63),
             rank(Mode::RankedFlex.label(), "Platina IV", 12, 28, 21),
         ],
     }
-}
-
-pub fn loot() -> Vec<Loot> {
-    let loot = |name: &str, kind: &str, count| Loot { name: name.into(), kind: kind.into(), count };
-    vec![
-        loot("Baú de demonstração", "Baú", 2),
-        loot("Chave de demonstração", "Chave", 3),
-        loot("Fragmento de campeão", "Fragmento", 7),
-        loot("Fragmento de visual", "Fragmento", 4),
-    ]
 }
 
 pub fn clash() -> Vec<Tournament> {
@@ -150,7 +134,7 @@ pub fn news() -> Vec<News> {
         item(
             "Temporada",
             "A temporada de demonstração começou",
-            "Jogue uma partida simulada do lobby ao resultado. Nada aqui altera a sua conta da Riot.",
+            "Jogue uma partida simulada do lobby ao resultado. Cada partida rende IP e experiência fictícios à sua conta do Limiar.",
             None,
         ),
         item(

@@ -203,6 +203,7 @@ async fn account_survives_a_restart() {
     let path = dir.join("limiar.db");
     let open = || World::start(Storage::open(&path).unwrap(), 7, 1);
     let settings = json!({ "motion": "reduced", "fullscreen": false, "socialOpen": true, "matchAlert": false, "backdrop": "Ahri:1" });
+    let (wallet, collection);
     let (profile, history) = {
         let mut app = App::enter(&open(), "signUp", "Ana").await;
         app.ask(json!({ "type": "saveSettings", "settings": settings })).await.unwrap();
@@ -211,12 +212,22 @@ async fn account_survives_a_restart() {
         app.until_my_pick().await;
         app.send(Command::Pick { champion: champion("Teemo") }).await.unwrap();
         app.until(|v| matches!(v.phase, Phase::PostGame(_))).await;
+        let buy = json!({ "type": "buy", "champion": "Teemo", "skin": 0, "currency": "rp" });
+        app.ask(json!({ "type": "command", "command": buy })).await.unwrap();
+        wallet = app.get("wallet").await;
+        collection = app.get("collection").await["champions"].as_array().unwrap().len();
         (app.get("profile").await, app.get("history").await)
     };
+    let reward = &history[0]["reward"];
+    let start = if reward["levelUp"].is_null() { 1000 } else { 1100 };
+    assert_eq!(wallet["ip"], 1500 + reward["ip"].as_u64().unwrap());
+    assert!(collection == 21 && wallet["rp"].as_u64().unwrap() < start);
     assert_eq!((&profile["name"], history.as_array().unwrap().len()), (&json!("Ana"), 1));
     let app = App::enter(&open(), "signIn", " ANA ").await;
     assert_eq!(app.get("profile").await, profile);
     assert_eq!(app.get("history").await, history);
+    assert_eq!(app.get("wallet").await, wallet);
+    assert_eq!(app.get("collection").await["champions"].as_array().unwrap().len(), collection);
     assert_eq!(app.get("settings").await, settings);
 
     // A senha não está em nenhum arquivo do banco.
@@ -241,11 +252,11 @@ async fn two_accounts_are_isolated_and_each_has_one_window() {
     ana.send(Command::CreateLobby { mode: Mode::Aram }).await.unwrap();
     ana.send(Command::SendMessage { friend: "f1".into(), text: "segredo".into() }).await.unwrap();
     ana.until(|v| v.messages.iter().any(|m| m.text == "segredo")).await;
-    let offer = ana.get("store").await["offers"][0].clone();
-    let buy =
-        json!({ "type": "buyDemo", "champion": offer["champion"], "skin": offer["skin"], "currency": "rp" });
+    let buy = json!({ "type": "buy", "champion": "Teemo", "skin": 0, "currency": "rp" });
     ana.ask(json!({ "type": "command", "command": buy })).await.unwrap();
-    assert_ne!(ana.get("store").await, bia.get("store").await);
+    let has = |c: Value| c["champions"].as_array().unwrap().contains(&json!("Teemo"));
+    assert!(has(ana.get("collection").await) && !has(bia.get("collection").await));
+    assert_eq!(bia.get("wallet").await["rp"], 1000);
     let view = bia.view.borrow().clone();
     assert!(view.phase == Phase::Home && view.messages.iter().all(|m| m.text != "segredo"));
 
@@ -336,6 +347,7 @@ async fn protected_requests_need_an_account() {
         json!({ "type": "clash" }),
         json!({ "type": "news" }),
         json!({ "type": "store" }),
+        json!({ "type": "wallet" }),
         json!({ "type": "history" }),
         json!({ "type": "command", "command": { "type": "leaveLobby" } }),
         json!({ "type": "simulate", "fault": "disconnect" }),
