@@ -91,7 +91,11 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn Error>> {
     let data = app.path().app_data_dir()?;
     std::fs::create_dir_all(&data)?;
     let database = data.join("limiar.db");
-    let lock = storage::lock(&database)?;
+    let lock = storage::lock(&database).unwrap_or_else(|e| {
+        // Duas instâncias sobre o mesmo banco teriam dois mundos: a segunda não abre.
+        eprintln!("{e}");
+        std::process::exit(1)
+    });
     // shortcut: sem banco, tudo roda só em memória e o aviso vai para o stderr; mostrar na UI quando a spec 007 gravar saldo.
     let storage = Storage::open(&database).or_else(|e| {
         eprintln!("banco local indisponível, usando memória: {e}");
