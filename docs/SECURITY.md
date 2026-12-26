@@ -27,8 +27,6 @@ O tempo esgotado na seleção **não** confirma o campeão pré-selecionado. Há
 - Excluir a conta apaga os dados dela.
 - **Chat:** hoje fica só em memória. A spec 009 propõe gravar a conversa entre amigos; a regra muda apenas se for aprovada.
 
-A feature `league` ainda existe e só responde "não autorizado". A spec 005 a remove.
-
 ## Limitações conhecidas
 
 - O executável não é assinado; o Windows SmartScreen deve alertar.

@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.3 — base independente (spec 005)
+
+- O fim do carregamento leva direto ao resultado: saem a fase, a tela e o botão de partida em andamento.
+- A barra cobre a tela ao fim do carregamento e recua no resultado. A duração aparece como simulada.
+- Saem o encaixe para o cliente da Riot (`LeagueProvider`, feature `league`) e a lista de recursos dos Ajustes.
+- A porta dos testes de ponta a ponta é configurável por `E2E_PORT`.
+
 ## v0.2 — interface mais fiel à referência (spec 004, em andamento)
 
 - Barra reta e estreita, com o botão Jogar em losango, vagas do grupo, tempo de fila e saldos fictícios.

@@ -9,7 +9,7 @@ ClientProvider ──Signal──▶ Session ──▶ Machine ──View──�
 | Módulo pedido | Onde está |
 |---|---|
 | `core` | `crates/client/src/core.rs`: tipos e erros compartilhados |
-| `integration` | `integration/`: trait `ClientProvider`, `MockProvider`, `LeagueProvider` |
+| `integration` | `integration/`: trait `ClientProvider` e `MockProvider`, a simulação |
 | `gameflow` | `gameflow.rs`: máquina de estados |
 | `matchmaking` | `matchmaking.rs`: modos, lobby, fila, confirmação |
 | `champion-select` | `champion_select.rs`: regras de ban, escolha, feitiços e runas |
@@ -24,7 +24,7 @@ ClientProvider ──Signal──▶ Session ──▶ Machine ──View──�
 
 ## Ciclo da partida
 
-Home → Lobby → Matchmaking → ReadyCheck → ChampionSelect → Loading → InGame → PostGame → Home ou Lobby.
+Home → Lobby → Matchmaking → ReadyCheck → ChampionSelect → Loading → PostGame → Home ou Lobby.
 Saídas previstas: cancelar a fila, recusar ou perder o aceite e esgotar o tempo de escolha, todas para o Lobby.
 A tabela completa é `can_follow`, em `gameflow.rs`.
 
@@ -41,15 +41,12 @@ Cada evento traz `epoch` (muda a cada conexão) e `seq` (cresce de um em um).
 | Tipo de evento desconhecido | Ignorado e contado, sem abrir lacuna |
 | Versão de protocolo diferente | Mantém a tela e bloqueia ações |
 
-Uma integração real precisará gerar `seq` localmente, porque não há garantia de que a LCU numere eventos.
-Nesse caso, a reconexão com snapshot continua válida, mas a detecção de lacunas não.
-
 ## Interface
 
 - `share()` preserva a identidade das partes iguais do `View`; cada componente só redesenha quando o trecho dele muda.
 - Perfil, Coleção, Loja, Clash e Ajustes são carregados sob demanda.
-- **A barra avança** (`stage.tsx` e `rail.tsx`): fina na Home, abre para o time na seleção, avança no carregamento e cobre
-  a tela na partida. Só `transform`; as posições por fase são `--l` e `--r`, em `styles.css`. Motivo: [ADR 0006](adr/0006-barra-que-avanca.md).
+- **A barra avança** (`stage.tsx` e `rail.tsx`): fina na Home, abre para o time na seleção, avança no carregamento, cobre
+  a tela no fim dele e recua no resultado. Só `transform`; as posições por fase são `--l` e `--r`, em `styles.css`. Motivo: [ADR 0006](adr/0006-barra-que-avanca.md).
 - **Um botão, um lugar** (`Dock`): jogar, procurar, aceitar e jogar de novo. Lobby, fila e aceite não trocam de tela.
 - **Zonas fixas:** navegação à esquerda, perfil no canto superior direito, social no inferior direito.
 - **`Banner`** é a mesma faixa de jogador na seleção, no carregamento e no resultado.

@@ -21,7 +21,7 @@ Cada versão só começa depois da aprovação da anterior. Cada spec tem um PR.
 | Amigos e chat | Seis amigos fictícios que não respondem; memória | Spec 009 |
 | Grupo, fila e aceite | Funcionam para um jogador; os demais são simulados | Spec 010 |
 | Bans e seleção | Regras completas para um jogador | Spec 011 |
-| Resultado e histórico | Resultado aleatório; histórico em SQLite, sem dono | Specs 005, 006 e 012 |
+| Resultado e histórico | Resultado aleatório; histórico em SQLite, sem dono | Specs 006 e 012 |
 
 ## v0.1 — Fluxo simulado (concluída)
 
@@ -35,7 +35,7 @@ Cada versão só começa depois da aprovação da anterior. Cada spec tem um PR.
 
 ## v0.3 — Base independente e contas
 
-- [ ] Sem encaixe da Riot e sem fase de jogo: o carregamento leva ao resultado ([spec 005](specs/005-independent-base.md)).
+- [x] Sem encaixe da Riot e sem fase de jogo: o carregamento leva ao resultado ([spec 005](specs/005-independent-base.md)).
 - [ ] Contas locais, login do Limiar e várias janelas ([spec 006](specs/006-local-accounts.md)).
 - **Aceite:** duas contas no mesmo computador têm perfil, ajustes e histórico separados, e tudo sobrevive a reinício.
 
