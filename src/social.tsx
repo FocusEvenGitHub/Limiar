@@ -16,7 +16,6 @@ export function Social({ compact }: { compact: boolean }) {
   const members = phase.name === 'lobby' ? phase.members : null
   const friend = friends.find(f => f.id === chat)
   const open = compact ? peek : saved
-  if (phase.name === 'inGame') return null
   return (
     <aside className="social" aria-label="Amigos" data-open={open} inert={phase.name === 'readyCheck'}>
       {open && (

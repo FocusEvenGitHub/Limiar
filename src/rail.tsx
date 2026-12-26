@@ -30,7 +30,7 @@ export function Rail({ page, go }: { page: Page; go: (page: Page) => void }) {
     <>
       <nav className="rail" aria-label="Principal">
         <div className="rail-top">
-          {item(null, 'home', phase.name === 'postGame' ? 'Resultado' : phase.name === 'inGame' ? 'Partida' : 'Início')}
+          {item(null, 'home', phase.name === 'postGame' ? 'Resultado' : 'Início')}
           {item('clash', 'clash', 'Clash')}
         </div>
         <Dock phase={phase} open={open} toggle={() => setOpen(!open)} back={page ? () => go(null) : null} />

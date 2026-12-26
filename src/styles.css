@@ -65,7 +65,12 @@ thead th, caption { color: var(--muted); font-size: .85rem; text-align: start; }
 .app { --l: var(--rail); --r: 120vw; }
 .app[data-phase=championSelect] { --l: 27vw; --r: 73vw; }
 .app[data-phase=loading] { --l: 41vw; --r: 59vw; }
-.app[data-phase=inGame], .app:not([data-page=flow]) { --l: 125vw; --r: 130vw; }
+.app:not([data-page=flow]) { --l: 125vw; --r: 130vw; }
+/* Fim do carregamento: a barra cobre a tela e recua no resultado */
+.app[data-phase=postGame] .leaf { animation: cover-left 1.1s var(--ease); }
+.app[data-phase=postGame] .leaf-right { animation-name: cover-right; }
+@keyframes cover-left { from { transform: translateX(41vw); } 45%, 55% { transform: translateX(125vw); } }
+@keyframes cover-right { from { transform: translateX(59vw); } 45%, 55% { transform: translateX(130vw); } }
 /* Sombra sob o texto que fica sobre a arte */
 .stage .art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgb(23 18 28 / .85), transparent 45%); }
 .app[data-phase=championSelect] .stage .art::after { background: linear-gradient(to top, rgb(23 18 28 / .9), rgb(23 18 28 / .25) 60%, rgb(23 18 28 / .75)); }

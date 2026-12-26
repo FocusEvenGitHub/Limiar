@@ -9,7 +9,7 @@ use crate::{
 };
 
 /// Versão do contrato entre provider e núcleo. Um snapshot com outra versão bloqueia as ações.
-pub const PROTOCOL: u32 = 1;
+pub const PROTOCOL: u32 = 2;
 
 pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 pub type Result<T> = std::result::Result<T, AppError>;
@@ -48,7 +48,6 @@ pub enum Phase {
     ReadyCheck(ReadyCheck),
     ChampionSelect(ChampionSelect),
     Loading(Match),
-    InGame(Match),
     PostGame(MatchResult),
 }
 
@@ -56,8 +55,7 @@ pub enum Phase {
 #[serde(rename_all = "camelCase")]
 pub struct Match {
     pub started_at: u64,
-    /// `None` quando a duração não é conhecida.
-    pub ends_at: Option<u64>,
+    pub ends_at: u64,
     pub mode: String,
     /// Conversa da equipe, a mesma da seleção.
     pub chat: String,

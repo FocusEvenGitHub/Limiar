@@ -6,7 +6,6 @@ import type { Phase } from './types'
 /** Campeão que ocupa o fundo, como "id:visual". Texto simples para não redesenhar à toa. */
 function subject(phase: Phase | undefined, home: string): string | null {
   switch (phase?.name) {
-    case 'inGame': return null
     case 'championSelect': {
       const me = phase.slots[phase.me]
       const id = me?.champion ?? phase.hover

@@ -8,7 +8,7 @@ use tokio::{
     time::{Instant, sleep_until},
 };
 
-use super::{Capability, ClientProvider, Command, Fault, Status};
+use super::{ClientProvider, Command, Fault};
 use crate::{
     champion_select::{ChampionSelect, PICK_ORDER, RUNE_PAGES, Slot, Step},
     collection::{Collection, Loot, News, Profile, Ranking, Tournament, catalog},
@@ -29,7 +29,6 @@ const READY_SECS: u64 = 12;
 const BAN_SECS: u64 = 30;
 const PICK_SECS: u64 = 30;
 const FINAL_SECS: u64 = 15;
-const MATCH_SECS: u64 = 90;
 
 /// Sugestões usadas pelos participantes simulados, por função.
 const POOL: [&[&str]; 5] = [
@@ -238,23 +237,6 @@ impl ClientProvider for MockProvider {
         Box::pin(async { Ok(self.sim().store.clone()) })
     }
 
-    fn capabilities(&self) -> Vec<Capability> {
-        use Status::*;
-        let cap = |name, status, note| Capability { name, status, note };
-        vec![
-            cap("Conexão com o cliente oficial", Simulated, "Nenhum contato com o cliente da Riot."),
-            cap("Lobby, fila e aceite manual", Simulated, "Depende de autorização da Riot."),
-            cap("Seleção, bans, runas e feitiços", Simulated, "Depende de autorização da Riot."),
-            cap("Amigos e chat", Simulated, "Mensagens ficam só na memória."),
-            cap("Perfil e ranking", Simulated, "Há API oficial; exige chave e registro."),
-            cap("Coleção e espólios", ReadOnlyDemo, "Catálogo real, posse simulada. Sem abrir ou forjar."),
-            cap("Novidades da Home", Simulated, "Conteúdo fictício. Nenhuma fonte oficial validada."),
-            cap("Clash", ReadOnlyDemo, "Sem inscrição nem formação de equipe."),
-            cap("Aceite, ban e escolha automáticos", Unsupported, "Não serão implementados."),
-            cap("Loja", Simulated, "Saldos e preços fictícios. Compra real, só no cliente da Riot."),
-        ]
-    }
-
     fn simulate(&self, fault: Fault) -> Result<()> {
         self.sim().simulate(fault);
         self.changed.notify_one();
@@ -364,12 +346,7 @@ impl Sim {
                 self.enter_lobby(Some("A partida não foi aceita a tempo. A fila foi encerrada."));
             }
             Phase::ChampionSelect(s) => self.advance_selection(s),
-            Phase::Loading(mut m) => {
-                m.started_at = now_ms();
-                m.ends_at = None;
-                self.go(Phase::InGame(m), Some(Duration::from_secs(MATCH_SECS)));
-            }
-            Phase::InGame(m) => self.finish(m),
+            Phase::Loading(m) => self.finish(m),
             Phase::Home | Phase::Lobby(_) | Phase::PostGame(_) => {}
         }
     }
@@ -470,7 +447,7 @@ impl Sim {
                 self.go(
                     Phase::Loading(Match {
                         started_at: now,
-                        ends_at: Some(now + wait.as_millis() as u64),
+                        ends_at: now + wait.as_millis() as u64,
                         mode: self.mode().label().into(),
                         chat: s.chat,
                         players,
@@ -622,7 +599,6 @@ impl Sim {
                 self.go(Phase::ReadyCheck(r), Some(wait));
             }
             (Phase::ChampionSelect(s), command) => self.select(s, command)?,
-            (Phase::InGame(m), Command::EndDemoMatch) => self.finish(m),
             _ => return Err(wrong()),
         }
         Ok(())

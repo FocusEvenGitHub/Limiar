@@ -16,7 +16,7 @@ const SCREENS = {
   settings: lazy(() => import('./screens/settings')),
 }
 /** Fases que pedem a tela inteira. Lobby, fila e aceite acontecem na barra, sem interromper a navegação. */
-const IMMERSIVE = ['championSelect', 'loading', 'inGame', 'postGame']
+const IMMERSIVE = ['championSelect', 'loading', 'postGame']
 
 export function App() {
   const name = useStore(s => s.view?.phase.name)

@@ -73,9 +73,9 @@ async fn full_cycle_reaches_history_and_returns_home() {
     app.until(|v| matches!(&v.phase, Phase::ChampionSelect(s) if s.step == Step::Final)).await;
     app.send(Command::SetSkin { skin: 1 }).await.unwrap();
     app.until(|v| matches!(v.phase, Phase::Loading(_))).await;
-    app.until(|v| matches!(v.phase, Phase::InGame(_))).await;
-    app.send(Command::EndDemoMatch).await.unwrap();
-    let view = app.until(|v| matches!(v.phase, Phase::PostGame(_))).await;
+    app.view.changed().await.unwrap();
+    let view = app.view.borrow().clone();
+    assert!(matches!(view.phase, Phase::PostGame(_)), "sem fase entre o carregamento e o resultado");
     let late = Command::SendMessage { friend: chat, text: "gg".into() };
     assert!(app.send(late).await.is_err(), "o chat da equipe termina com o carregamento");
     let Phase::PostGame(result) = view.phase else { unreachable!() };
@@ -113,6 +113,29 @@ async fn disconnect_blocks_actions_then_recovers_the_real_state() {
     // A partida avançou durante a queda.
     let up = app.until(|v| v.connection == Connection::Connected).await;
     assert!(matches!(up.phase, Phase::ChampionSelect(_)));
+}
+
+#[tokio::test(start_paused = true)]
+async fn drop_during_loading_shows_the_result_and_saves_it_once() {
+    let mut app = App::new().await;
+    app.queue().await;
+    app.send(Command::AcceptMatch).await.unwrap();
+    app.until_my_pick().await;
+    app.send(Command::Pick { champion: champion("Teemo") }).await.unwrap();
+    app.until(|v| matches!(v.phase, Phase::Loading(_))).await;
+    // Carregamento de 6 s; a conexão cai no terceiro segundo e volta no sétimo.
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    app.fault(Fault::Disconnect).await;
+    let down = app.until(|v| v.connection == Connection::Reconnecting).await;
+    assert!(matches!(down.phase, Phase::Loading(_)));
+    let up = app.until(|v| v.connection == Connection::Connected).await;
+    let Phase::PostGame(result) = up.phase else { panic!("a volta mostra o resultado") };
+    app.fault(Fault::Disconnect).await;
+    app.until(|v| v.connection == Connection::Reconnecting).await;
+    app.until(|v| v.connection == Connection::Connected).await;
+    let history = app.session.handle(Request::History).await.unwrap();
+    assert_eq!(history.as_array().unwrap().len(), 1);
+    assert_eq!(history[0]["id"], result.id);
 }
 
 #[tokio::test(start_paused = true)]

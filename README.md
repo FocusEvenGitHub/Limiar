@@ -62,7 +62,7 @@ docker compose exec dev cargo test --features bridge     # núcleo
 docker compose exec dev cargo test -p limiar             # desktop (antes: npm run build)
 docker compose exec dev npm test                         # interface
 docker compose exec dev npm run e2e                      # ponta a ponta, sem rede externa
-docker compose exec dev cargo clippy --workspace --all-targets --features limiar-client/bridge,limiar/league
+docker compose exec dev cargo clippy --workspace --all-targets --features limiar-client/bridge
 docker compose exec dev scripts/measure.sh               # RAM, CPU e inicialização
 ```
 
