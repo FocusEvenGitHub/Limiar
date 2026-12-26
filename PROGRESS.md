@@ -4,15 +4,15 @@ Diário para retomar o trabalho. O plano está no [ROADMAP.md](ROADMAP.md) e o d
 
 ## Última atividade concluída
 
-Spec 017: treino, partidas contra simulados e personalizadas. Antes dela, a spec 016 (acabamento visual).
+Spec 018: MVP, estatísticas, honra e resumo no perfil. Antes dela, as specs 016 e 017.
 
 ## Em execução
 
-Specs 018 (pós-jogo) e 019 (seleção), na cópia de trabalho `.worktrees/core`, cada uma em uma branch sobre a anterior.
+Spec 019 (seleção), na cópia de trabalho `.worktrees/core`, em uma branch sobre a anterior.
 
 ## Próximas tarefas
 
-1. Spec 018, spec 019 e revisão dos critérios pendentes das specs 004 e 007.
+1. Spec 019 e revisão dos critérios pendentes das specs 004 e 007.
 2. Henry: registrar o produto na Riot e obter a chave pessoal. Depois, a etapa 3 da spec 015, com aprovação própria.
 3. Henry: testar em um PC com Windows (várias janelas, aviso de segunda abertura e medições).
 
@@ -38,13 +38,14 @@ Specs 018 (pós-jogo) e 019 (seleção), na cópia de trabalho `.worktrees/core`
 | 2026-12-26, spec 015, etapas 1 e 2 | 67 | 8 | 13 |
 | 2026-12-26, spec 016 | 67 | 8 | 14 |
 | 2026-12-26, spec 017 | 73 | 8 | 17 |
+| 2026-12-26, spec 018 | 76 | 10 | 18 |
 
 ## Commits e PRs
 
 - PR #1 (spec 002) e PR #2 (spec 003): integrados.
 - PRs #3 a #10 (specs 004 a 013): aprovados pelo Henry. Do #4 em diante, cada um foi integrado no ramo do anterior, e não na `main`.
 - PR #11: levou as specs 005 a 013 para a `main`. PR #12: spec 014. Ambos integrados.
-- PR #13: spec 015, integrado. PR #14: spec 016, aberto. A spec 017 parte dela.
+- PR #13: spec 015, integrado. PR #14 (spec 016), #15 (017) e o da 018: abertos, cada um sobre o anterior.
 
 ## Decisões tomadas autonomamente
 

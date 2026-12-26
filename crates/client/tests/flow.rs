@@ -1,6 +1,6 @@
 use limiar_client::{
     champion_select::{ChampionSelect, Step},
-    core::{AppError, Command, Connection, Fault, MatchResult, Phase},
+    core::{AppError, Command, Connection, Fault, Honor, HonorKind, MatchResult, Phase},
     gameflow::View,
     matchmaking::{Level, Lobby, LobbySeat, Mode, ReadyCheck, Role},
     session::{Request, Session},
@@ -782,4 +782,56 @@ async fn leaving_a_custom_select_returns_the_group_to_the_lobby() {
     drop(bia);
     let lobby = ana.lobby(|l| l.notice.is_some()).await;
     assert_eq!((lobby.members.len(), &lobby.seats[5]), (1, &LobbySeat::Empty));
+}
+
+#[tokio::test(start_paused = true)]
+async fn honor_is_given_once_and_shows_on_the_profile() {
+    let world = world();
+    let mut ana = App::enter(&world, "signUp", "Ana").await;
+    let mut bia = App::enter(&world, "signUp", "Bia").await;
+    let honor = |player| Command::Honor { honor: Honor { player, kind: HonorKind::Teamwork } };
+    assert!(ana.send(honor(1)).await.is_err(), "fora do resultado");
+    ana.befriend(&mut bia).await;
+    ana.send(Command::CreateLobby { mode: Mode::Custom }).await.unwrap();
+    ana.join(&mut bia).await;
+    bia.send(Command::TakeSeat { seat: 1 }).await.unwrap();
+    for (seat, level) in [(2, Level::Easy), (5, Level::Easy)] {
+        ana.send(Command::SetBot { seat, level: Some(level) }).await.unwrap();
+    }
+    ana.send(Command::SetBans { on: false }).await.unwrap();
+    ana.send(Command::StartQueue).await.unwrap();
+    ana.until_my_pick().await;
+    ana.send(Command::Pick { champion: champion("Ahri") }).await.unwrap();
+    let theirs = finish(&mut bia, "Jinx").await;
+    let mine = ana.until(|v| matches!(v.phase, Phase::PostGame(_))).await;
+    let Phase::PostGame(result) = mine.phase else { unreachable!() };
+    let at = |name: &str| result.players.iter().position(|p| p.player.name.starts_with(name)).unwrap();
+    let foe = result.players.iter().position(|p| !p.player.ally).unwrap();
+    let before = (ana.get("wallet").await, bia.get("wallet").await);
+    for wrong in [at("Ana"), foe, 99] {
+        assert!(ana.send(honor(wrong)).await.is_err(), "posição {wrong}");
+    }
+    ana.send(honor(at("Bia"))).await.unwrap();
+    ana.send(honor(at("Simulado 3"))).await.expect("a segunda não troca nem soma");
+    let given = Some(Honor { player: at("Bia"), kind: HonorKind::Teamwork });
+    ana.until(|v| matches!(&v.phase, Phase::PostGame(r) if r.honor == given)).await;
+    assert_eq!(ana.get("history").await[0]["honor"]["player"], at("Bia"));
+    // Bia reconhece um simulado: fica só no resultado dela.
+    let bot = theirs.players.iter().position(|p| p.player.name.starts_with("Simulado 3")).unwrap();
+    bia.send(honor(bot)).await.unwrap();
+    assert_eq!(bia.get("profile").await["honors"], json!({ "calm": 0, "teamwork": 1, "leadership": 0 }));
+    assert_eq!(ana.get("profile").await["honors"], json!({ "calm": 0, "teamwork": 0, "leadership": 0 }));
+    assert_eq!((ana.get("wallet").await, bia.get("wallet").await), before);
+}
+
+#[tokio::test(start_paused = true)]
+async fn practice_and_solo_teams_have_no_one_to_honor() {
+    let mut app = App::new().await;
+    app.send(Command::CreateLobby { mode: Mode::Practice }).await.unwrap();
+    app.send(Command::StartQueue).await.unwrap();
+    finish(&mut app, "Teemo").await;
+    for player in 0..2 {
+        let honor = Honor { player, kind: HonorKind::Calm };
+        assert!(app.send(Command::Honor { honor }).await.is_err());
+    }
 }

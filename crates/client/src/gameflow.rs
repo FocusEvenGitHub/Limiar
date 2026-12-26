@@ -173,6 +173,7 @@ mod tests {
             reward: None,
             ranking: None,
             seed: None,
+            honor: None,
         })
     }
     fn snapshot(epoch: u64, seq: u64, phase: Phase) -> Snapshot {

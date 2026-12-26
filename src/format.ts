@@ -1,5 +1,5 @@
 import type { IconName } from './icons'
-import type { Level, Mode, PlayerResult, Profile, Presence, Role } from './types'
+import type { HonorKind, Level, MatchResult, Mode, PlayerResult, Profile, Presence, Role } from './types'
 
 export const clock = (seconds: number) => {
   const s = Math.max(0, Math.floor(seconds))
@@ -37,8 +37,55 @@ const AWARDS: [string, (p: PlayerResult) => number][] = [
 export function highlight(player: PlayerResult, team: PlayerResult[]): string {
   const award = AWARDS.find(([, score]) => team.every(other => score(player) >= score(other)))
   if (award) return award[0]
-  const kills = team.reduce((sum, p) => sum + p.kills, 0)
-  return `Participou de ${Math.min(100, Math.round(((player.kills + player.assists) / Math.max(1, kills)) * 100))}% dos abates`
+  return `Participou de ${participation(player, team)}% dos abates`
+}
+
+const share = (player: PlayerResult, team: PlayerResult[], of: (p: PlayerResult) => number) =>
+  of(player) / Math.max(1, team.reduce((sum, p) => sum + of(p), 0))
+
+/** Parte dos abates do time em que o jogador esteve, em porcentagem. */
+export const participation = (player: PlayerResult, team: PlayerResult[]) =>
+  Math.min(100, Math.round(((player.kills + player.assists) / Math.max(1, team.reduce((sum, p) => sum + p.kills, 0))) * 100))
+
+/** Quem mais pesou no time: participação, dano e ouro, menos mortes. Sozinho não há com quem comparar. */
+export function standout(players: PlayerResult[], ally: boolean): PlayerResult | undefined {
+  const team = players.filter(p => p.ally === ally)
+  const weight = (p: PlayerResult) => participation(p, team) / 100 + share(p, team, x => x.damage) + share(p, team, x => x.gold) - share(p, team, x => x.deaths)
+  return team.length > 1 ? team.reduce((best, p) => (weight(p) > weight(best) ? p : best)) : undefined
+}
+
+export const STATS: [label: string, of: (p: PlayerResult, team: PlayerResult[]) => number, unit?: string][] = [
+  ['Dano', p => p.damage],
+  ['Ouro', p => p.gold],
+  ['Tropas', p => p.cs],
+  ['Participação', participation, '%'],
+]
+
+/** Resumo de uma conta nas partidas dadas. */
+export function summary(history: MatchResult[]) {
+  const games = history.flatMap(m => {
+    const me = m.players.find(p => p.me)
+    return me ? [{ ...me, win: m.win, minutes: m.durationSecs / 60 }] : []
+  })
+  const of = (list: typeof games) => {
+    const sum = (value: (g: (typeof games)[number]) => number) => list.reduce((total, g) => total + value(g), 0)
+    const minutes = Math.max(1, sum(g => g.minutes))
+    return {
+      games: list.length,
+      wins: sum(g => Number(g.win)),
+      kda: (sum(g => g.kills) + sum(g => g.assists)) / Math.max(1, sum(g => g.deaths)),
+      damage: sum(g => g.damage) / minutes,
+      cs: sum(g => g.cs) / minutes,
+    }
+  }
+  const champions = [...new Set(games.map(g => g.champion))].map(id => ({ id, ...of(games.filter(g => g.champion === id)) }))
+  return { ...of(games), champions: champions.sort((a, b) => b.games - a.games || b.wins - a.wins).slice(0, 5) }
+}
+
+export const HONOR: Record<HonorKind, { label: string; icon: IconName }> = {
+  calm: { label: 'Calma', icon: 'aery' },
+  teamwork: { label: 'Parceria', icon: 'heart' },
+  leadership: { label: 'Liderança', icon: 'conqueror' },
 }
 
 /** Posição em uma fila ranqueada simulada. */

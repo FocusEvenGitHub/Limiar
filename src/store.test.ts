@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
-import { clock, highlight, matches } from './format'
+import { clock, highlight, matches, standout, summary } from './format'
 import { share } from './store'
-import type { PlayerResult, View } from './types'
+import type { MatchResult, PlayerResult, View } from './types'
 
 const view = (): View => ({
   account: { id: 1, name: 'Ana' },
@@ -42,4 +42,23 @@ test('todo aliado recebe um destaque verdadeiro', () => {
   const [a, b, c] = [{ ...player(10, 9, 5), gold: 5, cs: 5 }, player(5, 1, 0), player(4, 1, 3)]
   const team = [a, b, c]
   expect(team.map(p => highlight(p, team))).toEqual(['Mais dano', 'Menos mortes', 'Participou de 67% dos abates'])
+})
+
+const player = (patch: Partial<PlayerResult>): PlayerResult => ({ name: 'x', champion: 'Ahri', skin: 0, ally: true, me: false, spells: [], runePage: '', kills: 0, deaths: 0, assists: 0, damage: 0, gold: 0, cs: 0, ...patch }) as PlayerResult
+
+test('destaque: quem mais pesou no time, e ninguém quando joga sozinho', () => {
+  const quiet = player({ kills: 2, deaths: 6, damage: 5000, gold: 5000 })
+  const star = player({ kills: 8, assists: 2, deaths: 1, damage: 20000, gold: 12000 })
+  const foe = player({ ally: false, kills: 20 })
+  expect(standout([quiet, star, foe], true)).toBe(star)
+  expect(standout([quiet, star, foe], false)).toBeUndefined()
+})
+
+test('resumo soma as partidas da conta, sem dividir por zero', () => {
+  const match = (win: boolean, me: Partial<PlayerResult>) => ({ win, durationSecs: 1200, players: [player({ me: true, ...me }), player({ kills: 99 })] }) as MatchResult
+  const s = summary([match(true, { kills: 4, assists: 6, cs: 100 }), match(false, { kills: 2, deaths: 4, cs: 60 }), match(true, { champion: 'Jinx' })])
+  expect(s).toMatchObject({ games: 3, wins: 2, kda: 3 })
+  expect(s.cs).toBeCloseTo(160 / 60)
+  expect(s.champions.map(c => [c.id, c.games, c.wins])).toEqual([['Ahri', 2, 1], ['Jinx', 1, 1]])
+  expect(summary([])).toMatchObject({ games: 0, kda: 0, champions: [] })
 })

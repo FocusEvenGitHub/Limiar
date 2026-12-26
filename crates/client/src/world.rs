@@ -11,7 +11,7 @@ use tokio::{
 use crate::{
     account::{Account, AccountId, Attempts, Password, display_name, name_key},
     bots::PREFIX,
-    collection::{Collection, Ranking},
+    collection::{Collection, Honors, Ranking},
     core::{AppError, Command, Fault, MatchResult, Result, Signal, Snapshot},
     play::Play,
     progress::Progress,
@@ -219,6 +219,16 @@ impl World {
                     seat.open_chat(friend, messages);
                 }
             }
+            Command::Honor { honor } => {
+                seat.online()?;
+                let result =
+                    state.play.result(me).ok_or_else(|| AppError::invalid("Não há partida para honrar."))?;
+                let colleague = result.players.get(honor.player).filter(|p| p.player.ally && !p.player.me);
+                let colleague = colleague.ok_or_else(|| AppError::invalid("Escolha alguém do seu time."))?;
+                // Simulado não tem conta: a honra fica só neste resultado.
+                let receiver = self.storage.account(&name_key(&colleague.player.name))?.map(|(a, _)| a.id);
+                result.honor = Some(self.storage.honor(me, &result.id, honor, receiver)?);
+            }
             Command::Invite { friend } if !seat.can_invite(&friend) => {
                 return Err(AppError::invalid("Só amigos online podem ser convidados."));
             }
@@ -309,6 +319,10 @@ impl World {
 
     pub fn rankings(&self, id: AccountId) -> Result<Vec<Ranking>> {
         self.storage.rankings(id)
+    }
+
+    pub fn honors(&self, id: AccountId) -> Result<Honors> {
+        self.storage.honors(id)
     }
 
     pub fn history(&self, id: AccountId) -> Result<Vec<MatchResult>> {
