@@ -52,7 +52,7 @@ export function Chart({ title, dots, format, axis = format, least, valueName, li
           {active !== null && <line className="cross" x1={x(active)} x2={x(active)} y1={TOP} y2={H - BOTTOM} />}
           <polyline className="line" points={dots.map((d, i) => `${x(i)},${y(height(d))}`).join(' ')} />
           {hasGames && dots.map((d, i) => <circle key={d.key} className="dot" data-win={d.win} data-on={i === active} cx={x(i)} cy={y(d.value)} r={i === active ? 6 : 4} />)}
-          {!hasGames && <circle className="end" cx={x(active ?? dots.length - 1)} cy={y(height(shown))} r={5} />}
+          {!hasGames && <circle className="tail" cx={x(active ?? dots.length - 1)} cy={y(height(shown))} r={5} />}
           <text x={LEFT} y={H - 6}>{dots[0]!.label}</text>
           {dots.length > 1 && <text x={W - RIGHT} y={H - 6} textAnchor="end">{dots.at(-1)!.label}</text>}
         </svg>

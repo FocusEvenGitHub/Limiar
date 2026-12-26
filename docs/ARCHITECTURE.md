@@ -76,11 +76,15 @@ Cada evento traz `epoch` (muda a cada conexão) e `seq` (cresce de um em um).
 ## Interface
 
 - `share()` preserva a identidade das partes iguais do `View`; cada componente só redesenha quando o trecho dele muda.
-- Perfil, Coleção, Loja, Clash e Ajustes são carregados sob demanda.
+- A Análise é uma aba do Perfil, com estilos aninhados em `.analytics`; o ranking simulado some enquanto ela está aberta.
+- Perfil, Análise, Coleção, Loja, Clash e Ajustes são carregados sob demanda.
 - **A barra avança** (`stage.tsx` e `rail.tsx`): fina na Home, abre para o time na seleção, avança no carregamento, cobre
   a tela no fim dele e recua no resultado. Só `transform`; as posições por fase são `--l` e `--r`, em `styles.css`. Motivo: [ADR 0006](adr/0006-barra-que-avanca.md).
 - **Um botão, um lugar** (`Dock`): jogar, procurar, aceitar e jogar de novo. Lobby, fila e aceite não trocam de tela.
 - **Zonas fixas:** navegação à esquerda, perfil no canto superior direito, social no inferior direito.
+- **Entrar e sair** (`controls.tsx`): `Presence` mantém o que sai até a animação terminar, já inerte; `turn` cobre a troca de página e
+  de etapa com a View Transitions API. `store.ts` muda o estado antes e só atrasa o aviso à tela.
+- **Seletores** usam `Choices`. Lista nativa só onde os nomes são muitos, como os servidores da Análise.
 - **`Banner`** é a mesma faixa de jogador na seleção, no carregamento e no resultado.
 
 ## Ponte de desenvolvimento

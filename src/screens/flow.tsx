@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Art } from '../art'
 import { Banner } from '../banner'
+import { Presence, refocus } from '../controls'
 import { HONOR, STATS, highlight, standing, standout } from '../format'
 import { Icon, type IconName } from '../icons'
 import { scene } from '../scenes'
@@ -98,29 +99,34 @@ function Rewards({ result }: { result: MatchResult }) {
   if (!r) return <p className="notice" role="status">Esta partida não pôde ser gravada: não rendeu IP nem experiência.</p>
   return (
     <p className="rewards" role="status">
-      <strong>+{r.ip} IP</strong><strong>+{r.xp} de experiência</strong>
-      {ranking && <strong>{ranking.change > 0 && '+'}{ranking.change} na ranqueada: {standing(ranking)}</strong>}
-      {r.levelUp && <em>Nível {r.levelUp} alcançado: +{r.rp} RP</em>}
+      <strong><Icon name="ip" />+{r.ip} IP</strong><strong><Icon name="rankedSolo" />+{r.xp} de experiência</strong>
+      {ranking && <strong><Icon name="rankedFlex" />{ranking.change > 0 && '+'}{ranking.change} na ranqueada: {standing(ranking)}</strong>}
+      {r.levelUp && <em><Icon name="mage" />Nível {r.levelUp} alcançado: +{r.rp} RP</em>}
     </p>
   )
 }
 
-/** Um reconhecimento por partida, a alguém do próprio time. Não rende nada. */
-function HonorBar({ result }: { result: MatchResult }) {
-  const colleagues = result.players.flatMap((p, i) => (p.ally && !p.me ? [{ ...p, at: i }] : []))
-  const [player, setPlayer] = useState(colleagues[0]?.at)
-  const given = result.honor && result.players[result.honor.player]
-  if (given) return <p className="honor" role="status"><Icon name={HONOR[result.honor!.kind].icon} />Você honrou {given.name} por {HONOR[result.honor!.kind].label.toLowerCase()}.</p>
-  if (player === undefined || !result.reward) return null
+/** Um reconhecimento por partida, a alguém do próprio time. Não rende nada. A faixa inteira abre as medalhas. */
+function Honor({ name, open, toggle, give }: { name: string; open: boolean; toggle: () => void; give: (kind: HonorKind) => void }) {
   return (
-    <div className="honor" role="group" aria-label="Honrar um colega">
-      <label>Honrar <select value={player} onChange={e => setPlayer(Number(e.target.value))}>
-        {colleagues.map(p => <option key={p.at} value={p.at}>{p.name} ({champion(p.champion)?.name})</option>)}
-      </select></label>
-      {(Object.keys(HONOR) as HonorKind[]).map(kind => (
-        <button key={kind} onClick={() => void act({ type: 'honor', honor: { player, kind } })}><Icon name={HONOR[kind].icon} />{HONOR[kind].label}</button>
-      ))}
-    </div>
+    <>
+      <button className="banner-hit" aria-label={`Honrar ${name}`} aria-expanded={open} onClick={toggle} />
+      <Presence>{open && (
+        <span className="medals" role="group" aria-label={`Honra para ${name}`}>
+          {(Object.keys(HONOR) as HonorKind[]).map(kind => <button key={kind} aria-label={HONOR[kind].label} data-tip={HONOR[kind].label} onClick={() => give(kind)}><Icon name={HONOR[kind].icon} /></button>)}
+        </span>
+      )}</Presence>
+    </>
+  )
+}
+
+/** `fresh`: acabou de ser dada, e a medalha entra com o anel e os raios. */
+function Seal({ kind, fresh }: { kind: HonorKind; fresh: boolean }) {
+  return (
+    <span className="seal" data-fresh={fresh} role="img" aria-label={`Honrado por ${HONOR[kind].label.toLowerCase()}`}>
+      <svg viewBox="0 0 100 100" aria-hidden><path d="M50 4v14M50 82v14M4 50h14M82 50h14M17 17l10 10M73 73l10 10M83 17 73 27M27 73 17 83" /></svg>
+      <Icon name={HONOR[kind].icon} />
+    </span>
   )
 }
 
@@ -131,6 +137,13 @@ function PostGame({ result }: { result: MatchResult }) {
   const team = result.players.filter(p => p.ally)
   const top = Math.max(...team.map(p => p.damage))
   const best = standout(result.players, true)
+  const [choosing, setChoosing] = useState<number | null>(null)
+  const [fresh, setFresh] = useState(false)
+  const said = useRef<HTMLParagraphElement>(null)
+  const { honor } = result
+  // Partida não gravada não aceita honra, e o treino não tem colega.
+  const canHonor = !honor && Boolean(result.reward) && team.length > 1
+  const give = (player: number, kind: HonorKind) => { said.current?.focus(); setChoosing(null); setFresh(true); void act({ type: 'honor', honor: { player, kind } }) }
   return (
     <section className="post" data-win={result.win}>
       <header>
@@ -138,18 +151,23 @@ function PostGame({ result }: { result: MatchResult }) {
         <p>{result.mode !== PRACTICE && <strong>{result.mode}</strong>}Duração simulada de {Math.round(result.durationSecs / 60)} minutos</p>
       </header>
       <Rewards result={result} />
-      <HonorBar result={result} />
+      {(honor || canHonor) && (
+        <p className="honor-line" role="status" ref={said} tabIndex={-1}>{honor ? `Você honrou ${result.players[honor.player]!.name} por ${HONOR[honor.kind].label.toLowerCase()}.` : tab === 'Seu time' && 'Clique na faixa de um colega para honrá-lo.'}</p>
+      )}
       {tab === 'Estatísticas' ? <Stats result={result} /> : tab === 'Placar completo' ? <Scoreboard result={result} live /> : (
-        <ul className="team" aria-label="Seu time">
-          {team.map((p, i) => (
-            <Banner key={i} champion={p.champion} skin={p.skin} side="ally" me={p.me} title={skinName(p.champion, p.skin)} detail={p.name} note={p === best ? standoutLabel(result, true) : highlight(p, team)}>
+        <ul className="team" aria-label="Seu time" onKeyDown={e => { if (e.key === 'Escape' && choosing !== null) { refocus(e.currentTarget); setChoosing(null) } }}>
+          {team.map((p, i) => {
+            const at = result.players.indexOf(p)
+            return <Banner key={i} champion={p.champion} skin={p.skin} side="ally" me={p.me} title={skinName(p.champion, p.skin)} detail={p.name} note={p === best ? standoutLabel(result, true) : highlight(p, team)}
+              overlay={honor?.player === at ? <Seal kind={honor.kind} fresh={fresh} /> : canHonor && !p.me && <Honor name={p.name} open={choosing === at} toggle={() => setChoosing(choosing === at ? null : at)} give={kind => give(at, kind)} />}
+            >
               <span className="score">
                 <strong>{p.kills}/{p.deaths}/{p.assists}</strong>
                 <i style={{ '--part': p.damage / top } as React.CSSProperties} />
                 <small>{number.format(p.damage)} de dano</small>
               </span>
             </Banner>
-          ))}
+          })}
         </ul>
       )}
       <div className="tabs">

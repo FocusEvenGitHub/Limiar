@@ -1,8 +1,11 @@
+import { type Choice, Choices } from '../controls'
 import { DemoPanel } from '../demo'
 import { RitoGomes } from '../rito-gomes'
 import { saveSettings, useStore } from '../store'
 import { AccountSettings } from './account'
 import type { Settings as Values } from '../types'
+
+const MOTION: Choice<Values['motion']>[] = [{ value: 'system', label: 'Seguir o sistema' }, { value: 'reduced', label: 'Reduzidas' }, { value: 'full', label: 'Completas' }]
 
 export default function Settings() {
   const settings = useStore(s => s.settings)
@@ -11,13 +14,9 @@ export default function Settings() {
     <section className="page">
       <h1 tabIndex={-1}>Ajustes</h1>
       <div className="options">
-        <label><input type="checkbox" checked={settings.fullscreen} onChange={e => void saveSettings({ fullscreen: e.target.checked })} /> Tela cheia <kbd>F11</kbd></label>
-        <label><input type="checkbox" checked={settings.matchAlert} onChange={e => void saveSettings({ matchAlert: e.target.checked })} /> Destacar na barra de tarefas quando encontrar partida</label>
-        <label>Animações
-          <select value={settings.motion} onChange={e => void saveSettings({ motion: e.target.value as Values['motion'] })}>
-            <option value="system">Seguir o sistema</option><option value="reduced">Reduzidas</option><option value="full">Completas</option>
-          </select>
-        </label>
+        <label className="switch"><input type="checkbox" checked={settings.fullscreen} onChange={e => void saveSettings({ fullscreen: e.target.checked })} /> Tela cheia <kbd>F11</kbd></label>
+        <label className="switch"><input type="checkbox" checked={settings.matchAlert} onChange={e => void saveSettings({ matchAlert: e.target.checked })} /> Destacar na barra de tarefas quando encontrar partida</label>
+        <div className="field"><p>Animações</p><Choices label="Animações" options={MOTION} value={settings.motion} onChange={motion => void saveSettings({ motion })} /></div>
         <p>Fundo da Home: {settings.backdrop ? 'o visual que você escolheu na Coleção. ' : 'as cenas do Limiar. Na Coleção, dá para usar um visual.'}
           {settings.backdrop && <button className="quiet" onClick={() => void saveSettings({ backdrop: '' })}>Usar as cenas do Limiar</button>}
         </p>

@@ -116,3 +116,17 @@ do que a mudança, e só a comparação alternada vale.
 
 Specs 017 a 019, release (2026-12-26), nas mesmas condições: primeira tela 619 ms (mediana de 5), CPU parado 0,27%, memória 403 MB,
 JavaScript inicial 91,9 KB gzip, executável 11,4 MB. A diferença na primeira tela está dentro da variação da máquina.
+
+Spec 020, polimento e movimento (2026-12-26). Os dois executáveis release medidos alternadamente, na mesma sessão:
+
+| Medida | Spec 019 | Spec 020 |
+|---|---|---|
+| Primeira tela, mediana de 6 | 431 ms | 434 ms |
+| Primeira tela, faixa | 423 a 443 ms | 425 a 507 ms |
+| CPU parado na Home, 15 s, uma medição | 0,27% | 0,07% |
+| Memória na Home (PSS), três medições | 409 a 411 MB | 406 a 413 MB |
+| JavaScript inicial, gzip | 91,9 KB | 93,7 KB |
+| CSS inicial, gzip | 13,5 KB | 15,2 KB |
+| Executável Linux | 11,4 MB | 11,4 MB |
+
+Sem regressão mensurável: as diferenças cabem na variação da máquina. Nenhuma animação nova fica em repetição.

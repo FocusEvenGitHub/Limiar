@@ -97,6 +97,7 @@ Medidas aproximadas, em % da largura (L) ou altura (A) da tela.
 
 - **AC1: pendente.** Os itens D1 a D21 estão prontos, e o Henry aprovou as etapas e, depois, os oito ajustes da spec 016. A aprovação
   item a item, com capturas lado a lado em 1920×1080, não foi registrada. Só ele pode fechar.
+  Em 2026-12-26 ele disse que a aprovação visual ainda não é definitiva e pediu a [spec 020](020-visual-polish.md).
 - AC2: a barra avança em cada etapa (`data-phase`) e as folhas cobrem a tela no fim do carregamento; o teste do ciclo confere
   `cover-left`. A spec 016 trocou a cena do carregamento sem mudar esse movimento. Todos os `@keyframes` usam só `transform` e `opacity`.
 - AC3: "seleção cabe em 1024×640" e "2560×1440".

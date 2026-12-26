@@ -21,6 +21,10 @@ export const ROLE: Record<Role, string> = { top: 'Topo', jungle: 'Selva', mid: '
 export const LEVEL: Record<Level, string> = { easy: 'Fácil', medium: 'Médio', hard: 'Difícil' }
 export const PRESENCE: Record<Presence, string> = { online: 'Online', inParty: 'Em um grupo', inGame: 'Em partida', offline: 'Offline' }
 
+/** Opções dos seletores visuais. Função, nível e modo têm ícone com o próprio nome. */
+export const LEVELS = (Object.keys(LEVEL) as Level[]).map(value => ({ value, label: LEVEL[value], icon: value }))
+export const ROLES = (Object.keys(ROLE) as Role[]).map(value => ({ value, label: ROLE[value], icon: value }))
+
 const plain = (text: string) => text.normalize('NFD').replace(/[^a-zA-Z0-9]/g, '').toLowerCase()
 /** Ignora acentos, espaços e apóstrofos: "kaisa" encontra "Kai'Sa". */
 export const matches = (text: string, query: string) => plain(text).includes(plain(query))
@@ -83,9 +87,9 @@ export function summary(history: MatchResult[]) {
 }
 
 export const HONOR: Record<HonorKind, { label: string; icon: IconName }> = {
-  calm: { label: 'Calma', icon: 'aery' },
-  teamwork: { label: 'Parceria', icon: 'heart' },
-  leadership: { label: 'Liderança', icon: 'conqueror' },
+  calm: { label: 'Calma', icon: 'calm' },
+  teamwork: { label: 'Parceria', icon: 'teamwork' },
+  leadership: { label: 'Liderança', icon: 'leadership' },
 }
 
 /** Posição em uma fila ranqueada simulada. */

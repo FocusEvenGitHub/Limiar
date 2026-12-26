@@ -92,7 +92,7 @@ thead th, caption { color: var(--muted); font-size: .85rem; text-align: start; }
 .app[data-phase=postGame] .stage .art img { object-position: 100% 20%; }
 .veil { position: absolute; inset: 0; background: rgb(12 9 15 / .86); z-index: 3; overflow: hidden; animation: fade .3s both; }
 /* onda que parte do botão quando a partida aparece */
-.veil::before, .veil::after { content: ''; position: absolute; left: calc(var(--rail) / 2 - 50vw); top: calc(44% - 50vw); width: 100vw; height: 100vw; border-radius: 50%; border: 4px solid var(--text); background: radial-gradient(closest-side, transparent 62%, color-mix(in srgb, var(--ember) 30%, transparent) 86%, var(--ember)); animation: wave 1.15s cubic-bezier(.3, .3, .4, 1) both; }
+.veil::before, .veil::after { content: ''; position: absolute; left: calc(var(--rail) / 2 - 50vw); top: calc(44% - 50vw); width: 100vw; height: 100vw; border-radius: 50%; border: 4px solid var(--text); background: radial-gradient(closest-side, transparent 62%, color-mix(in srgb, var(--ember) 30%, transparent) 86%, var(--ember)); opacity: 0; animation: wave 1.15s cubic-bezier(.3, .3, .4, 1) both; }
 .veil::after { border-width: 1px; background: none; animation-delay: .16s; }
 @keyframes wave { from { transform: scale(0); opacity: 1; } 70% { opacity: .9; } to { transform: scale(2.4); opacity: 0; } }
 @keyframes fade { from { opacity: 0; } }
@@ -188,7 +188,7 @@ main > section { animation: enter .45s var(--ease) both; }
 .page { max-width: 78rem; padding-bottom: 5rem; }
 
 /* Home */
-.home { min-height: 100%; display: flex; flex-direction: column; justify-content: end; gap: 1.5vh; }
+.home { transition: opacity .25s; min-height: 100%; display: flex; flex-direction: column; justify-content: end; gap: 1.5vh; }
 .rito { display: flex; align-items: center; gap: .9rem; margin: 1rem 0; }
 .rito img { width: 3.6rem; flex: none; }
 .rito strong { display: block; font: 700 1.1rem/1.3 var(--display); }
@@ -210,10 +210,13 @@ main > section { animation: enter .45s var(--ease) both; }
 .dots i { width: .6rem; height: .6rem; border-radius: 50%; border: 1px solid var(--edge); }
 .dots [data-on=true] { background: var(--text); }
 /* com o painel aberto, os cards ficam à vista, mas o texto sairia de trás dele */
-.app:has(.flyout) .home { opacity: .25; }
+.app:has(.presence:not([data-leaving]) > .flyout) .home { opacity: .25; }
 
 /* Modos e grupo */
 .modes button { width: 100%; padding: .85rem 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; transition: color .15s; }
+.modes .icon { flex: none; align-self: center; width: 1.6rem; height: 1.6rem; color: var(--edge); transition: transform .25s var(--ease); }
+.modes button:hover .icon { color: inherit; transform: scale(1.12); }
+.modes span { margin-left: auto; }
 .modes strong { font-size: 1.15rem; font-weight: 650; transition: transform .25s var(--ease); }
 .last-mode { font-size: 1.15rem; font-weight: 650; color: var(--ember); }
 .last-mode small { display: block; color: var(--muted); font-weight: 400; }
@@ -225,34 +228,37 @@ main > section { animation: enter .45s var(--ease) both; }
 .party .avatar { width: 1.9rem; height: 1.9rem; }
 .party small { color: var(--ember); }
 .party button { margin-left: auto; font-size: .9rem; }
-.roles, .setup { display: flex; flex-wrap: wrap; gap: 1rem; }
-.roles label, .setup label { display: grid; gap: .3rem; font-size: .9rem; color: var(--muted); }
-.roles select, .setup select { color: var(--text); font-size: 1rem; }
+.roles { display: flex; flex-wrap: wrap; gap: 1rem 2rem; }
 
 .modes + .modes { margin-top: -.8rem; border-top: 1px solid var(--edge); }
 .flyout { max-height: min(84vh, 60rem); overflow: auto; scrollbar-color: var(--line) transparent; }
 .flyout[data-wide=true] { width: min(44rem, 78vw); }
-.flyout .filter { margin: 0; }
-.teams { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
-.teams ul { display: grid; gap: .35rem; border-top: 2px solid var(--ember); padding-top: .6rem; }
-.teams [data-side=foe] { border-color: #7a6cd0; }
-.teams li { height: 2.7rem; padding: 0 .6rem; display: flex; align-items: center; gap: .6rem; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
-.teams li[data-me=true] { border-color: var(--ember); }
-.teams .icon { flex: none; width: 1.2rem; height: 1.2rem; color: var(--edge); }
-.teams .avatar { flex: none; width: 1.7rem; height: 1.7rem; }
-.teams span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.teams [data-kind=empty] :is(select, span) { color: var(--muted); }
-.teams select { flex: 1; border: 0; background: none; padding: .3rem 0; }
-.teams option { color: var(--text); background: var(--raised); }
-.teams button { margin-left: auto; }
+.seats { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+.seats ul { display: grid; gap: .35rem; border-top: 2px solid var(--ember); padding-top: .6rem; }
+.seats [data-side=foe] { border-color: #7a6cd0; }
+.seats li { height: 2.7rem; padding: 0 .6rem; display: flex; align-items: center; gap: .6rem; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+.seats li[data-me=true] { border-color: var(--ember); }
+.seats .icon { flex: none; width: 1.2rem; height: 1.2rem; color: var(--edge); }
+.seats .avatar { flex: none; width: 1.7rem; height: 1.7rem; }
+.seats span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seats [data-kind=empty] > span:not(.bot) { color: var(--muted); }
+.bot { display: flex; margin-left: auto; }
+.bot button { margin: 0; padding: .3rem; border-radius: 4px; }
+.bot .icon { width: 1.25rem; height: 1.25rem; transition: transform .2s var(--ease); }
+.bot button:hover .icon { color: var(--text); transform: scale(1.15); }
+.bot [aria-pressed=true] { background: var(--ember); }
+.bot [aria-pressed=true] .icon, .bot [aria-pressed=true]:hover .icon { color: var(--ember-ink); }
+.bot [aria-pressed=true] .accent { stroke: currentColor; }
+.seats .bot ~ .quiet { margin: 0; }
+.seats > ul > li > span:first-of-type { flex: 1; }
 
 /* Partida */
 .center { min-height: 100%; margin-left: calc(var(--rail) * -1 - 1.5rem); display: grid; justify-items: center; align-content: center; gap: .9rem; text-align: center; }
 .big { font-size: clamp(4rem, 9vw, 11rem); font-weight: 650; line-height: 1; font-variant-numeric: tabular-nums; }
 .timebar { display: block; width: 100%; max-width: 22rem; height: 4px; background: var(--line); overflow: hidden; }
-.timebar span { display: block; height: 100%; background: var(--ember); transform-origin: left; animation: drain linear both; }
-@keyframes drain { to { transform: scaleX(0); } }
-@keyframes fill { from { transform: scaleX(0); } }
+.timebar span { display: block; height: 100%; background: var(--ember); transform: scaleX(var(--left)); transform-origin: left; animation: drain linear both; }
+@keyframes drain { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 /* Faixas: a mesma peça na seleção, no carregamento e no resultado */
 .team { display: grid; gap: 2vh; }
@@ -310,12 +316,12 @@ main > section { animation: enter .45s var(--ease) both; }
 .ring circle:last-child { stroke-width: 1; }
 .picker { flex: 1; min-height: 0; width: 100%; display: grid; grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr) auto; gap: .5rem .8rem; background: color-mix(in srgb, var(--ink) 88%, transparent); border: 1px solid var(--line); padding: .9rem; }
 /* o ícone abre o campo sobre o nome do filtro: nada muda de lugar */
-.search { grid-column: 1 / 3; position: relative; height: 2.5rem; padding-left: .4rem; display: flex; align-items: center; gap: 1.6rem; cursor: text; border-bottom: 1px solid var(--line); }
-.search .icon { width: 1.5rem; height: 1.5rem; z-index: 1; color: var(--edge); }
-.search span { font: 700 1rem/1 var(--display); text-transform: uppercase; }
-.search input { position: absolute; inset: 0; width: 100%; padding-left: 2.6rem; opacity: 0; cursor: pointer; }
-.search:is(:hover, :focus-within) .icon { color: var(--text); }
-.search:is(:focus-within, [data-filled=true]) input { opacity: 1; cursor: text; }
+.finder { grid-column: 1 / 3; position: relative; height: 2.5rem; padding-left: .4rem; display: flex; align-items: center; gap: 1.6rem; cursor: text; border-bottom: 1px solid var(--line); }
+.finder .icon { width: 1.5rem; height: 1.5rem; z-index: 1; color: var(--edge); }
+.finder span { font: 700 1rem/1 var(--display); text-transform: uppercase; }
+.finder input { position: absolute; inset: 0; width: 100%; padding-left: 2.6rem; opacity: 0; cursor: pointer; }
+.finder:is(:hover, :focus-within) .icon { color: var(--text); }
+.finder:is(:focus-within, [data-filled=true]) input { opacity: 1; cursor: text; }
 .picker > .muted, .picker .grid { grid-column: 2 / -1; }
 .classes { display: grid; align-content: start; gap: .3rem; border-right: 1px solid var(--line); padding-right: .6rem; }
 .lanes { display: flex; align-items: center; border-right: 0; border-bottom: 1px solid var(--line); padding: 0; }
@@ -346,21 +352,19 @@ main > section { animation: enter .45s var(--ease) both; }
 .skins li button:hover .art img { opacity: 1; }
 .skins li [aria-pressed=true] { transform: scale(1.12); }
 .skins li [aria-pressed=true] .art { border: 2px solid var(--ember); }
-.loadout { width: 100%; padding: .9rem; display: flex; justify-content: center; align-items: center; gap: .9rem; background: color-mix(in srgb, var(--ink) 82%, transparent); border-radius: 8px 8px 0 0; }
-.loadout > select { flex: 0 1 17rem; padding: .7rem; }
-.loadout > .rune { width: 2.9rem; height: 2.9rem; }
-/* o seletor nativo cobre o ícone do feitiço */
-.loadout label { position: relative; width: 2.9rem; height: 2.9rem; border: 1px solid var(--edge); }
-.loadout label:is(:hover, :focus-within) { border-color: var(--ember); box-shadow: 0 0 0 2px var(--ember); }
-.loadout label .art { height: 100%; }
-.loadout label select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
-.loadout option { color: var(--text); background: var(--raised); }
+.loadout { position: relative; width: 100%; padding: .9rem; display: flex; justify-content: center; align-items: center; gap: .6rem 2rem; background: color-mix(in srgb, var(--ink) 82%, transparent); border-radius: 8px 8px 0 0; }
+.spells { display: flex; gap: .5rem; }
+.spells button, .tray button { width: 2.9rem; height: 2.9rem; border: 1px solid var(--edge); transition: transform .15s var(--ease); }
+:is(.spells, .tray) button:hover { transform: translateY(-2px); }
+:is(.spells, .tray) button:is(:hover, [aria-expanded=true], [aria-pressed=true]) { border-color: var(--ember); box-shadow: 0 0 0 1px var(--ember); }
+:is(.spells, .tray) .art { height: 100%; }
+.tray { position: absolute; bottom: calc(100% + .5rem); right: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: .5rem; max-width: 100%; padding: .8rem; background: var(--ink); border: 1px solid var(--ember); animation: lift .25s var(--ease) both; }
 
 /* Carregamento */
 .versus { height: 100%; display: grid; grid-template-columns: 36vw 1fr 36vw; }
 .progress { position: absolute; inset: 0 0 auto; height: 2.6vh; min-height: 1.1rem; background: var(--ink); border-bottom: 1px solid var(--edge); text-align: center; }
 .progress .timebar { position: absolute; inset: 0; height: 100%; max-width: none; background: none; }
-.progress .timebar span { animation-name: fill; }
+.progress .timebar span { transform: scaleX(calc(1 - var(--left))); animation-name: fill; }
 .progress > span:last-child { position: relative; font-size: .78rem; font-weight: 700; line-height: 2.6vh; text-shadow: 0 0 4px var(--ink); }
 .hint { position: absolute; top: 4.6vh; left: 10vw; right: 10vw; padding: .5rem; text-align: center; font-weight: 600; background: linear-gradient(90deg, transparent, rgb(23 18 28 / .82) 25% 75%, transparent); }
 .versus-mode { align-self: start; margin-top: 7vh; text-align: center; font-weight: 600; text-shadow: 0 1px 14px var(--ink), 0 0 4px var(--ink); }
@@ -390,8 +394,12 @@ main > section { animation: enter .45s var(--ease) both; }
 .score i { height: 4px; width: 6rem; margin: .15rem 0; background: linear-gradient(var(--ember) 0 0) left / calc(var(--part) * 100%) 100% no-repeat var(--line); }
 .score small { color: var(--muted); }
 .tabs { margin-top: auto; display: flex; gap: 1.5rem; }
+.tabs .icon { width: 1.2rem; height: 1.2rem; }
+.tabs button:hover { color: var(--text); }
+main > .tabs { margin: 0 0 1.4rem; }
+main > .tabs button { display: flex; align-items: center; gap: .5rem; }
 .tabs button { color: var(--muted); font: 700 1rem/1.4 var(--display); text-transform: uppercase; padding: .4rem 0; border-bottom: 2px solid transparent; }
-.tabs [aria-pressed=true] { color: var(--text); border-color: var(--ember); }
+.tabs :is([aria-pressed=true], [aria-current]) { color: var(--text); border-color: var(--ember); }
 .post[data-win=true] h1 { color: var(--ok); }
 :is(.post, .board) table { table-layout: fixed; font-variant-numeric: tabular-nums; }
 :is(.post, .board) th:first-child { width: 46%; }
@@ -402,12 +410,53 @@ main > section { animation: enter .45s var(--ease) both; }
 :is(.post, .board) tr[data-me=true] { background: var(--raised); }
 :is(.post, .board) tr[data-me=true] th { color: var(--ember); }
 
-.rewards { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; font-variant-numeric: tabular-nums; }
-.honor { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .7rem; font-weight: 600; }
-.honor .icon { width: 1.15rem; height: 1.15rem; color: var(--ember); }
-.honor button { display: flex; align-items: center; gap: .4rem; }
-:is(.honor, .pick) button { padding: .4rem .8rem; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
-:is(.honor, .pick) button:hover { border-color: var(--edge); }
+.rewards { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; align-items: center; font-variant-numeric: tabular-nums; }
+.honor-line:focus-visible { outline: 0; } /* recebe foco só depois de honrar */
+.honor-line { min-height: 1.5em; color: var(--muted); }
+/* a faixa inteira é o alvo; as medalhas ficam por cima dela */
+.banner-hit { position: absolute; inset: 0; border-radius: 9px; }
+.banner-hit::after { content: ''; position: absolute; inset: 0; border: 1px solid var(--ember); border-radius: inherit; opacity: 0; transition: opacity .15s; }
+.banner-hit:is(:hover, [aria-expanded=true])::after { opacity: 1; }
+.banner:has(.banner-hit) .banner-shape .art img { transition: opacity .35s, transform .5s var(--ease); }
+.banner:has(.banner-hit:hover) .banner-shape .art img { transform: scale(1.05); }
+.medals { position: absolute; inset: 1px 1px 1px auto; display: flex; align-items: center; gap: .7rem; padding: 0 1rem 0 3rem; border-radius: 0 9px 9px 0; background: linear-gradient(90deg, transparent, var(--ink) 2.5rem); animation: enter-right .25s var(--ease) both; }
+.medals button, .seal { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; background: var(--raised); border: 1px solid var(--edge); }
+.medals button { animation: land .35s var(--ease) both; transition: background .15s, color .15s; }
+.medals button:nth-child(2) { animation-delay: .06s; } .medals button:nth-child(3) { animation-delay: .12s; }
+.medals .icon, .seal .icon { width: 1.8rem; height: 1.8rem; transition: transform .2s var(--ease); }
+.medals button:is(:hover, :focus-visible) { background: var(--ember); color: var(--ember-ink); }
+.medals button:is(:hover, :focus-visible) .icon { transform: scale(1.15) rotate(-6deg); }
+.medals button:is(:hover, :focus-visible) .accent { stroke: currentColor; }
+.seal { position: relative; flex: none; background: var(--ember); border-color: var(--text); color: var(--ember-ink); }
+.seal .icon .accent { stroke: currentColor; }
+.seal svg:first-child { position: absolute; inset: -60%; width: 220%; height: 220%; fill: none; stroke: var(--warn); stroke-width: 2; opacity: 0; pointer-events: none; }
+.seal[data-fresh=true] { animation: land .6s var(--ease) both; }
+.seal[data-fresh=true] svg:first-child { animation: burst .9s .15s var(--ease) both; }
+@keyframes land { from { opacity: 0; transform: scale(1.8); } 60% { opacity: 1; transform: scale(.92); } }
+@keyframes burst { from { opacity: 0; transform: scale(.4); } 35% { opacity: 1; } to { opacity: 0; transform: scale(1.15) rotate(14deg); } }
+
+/* Seletor visual */
+.field { display: grid; gap: .35rem; }
+.field p { color: var(--muted); font-size: .9rem; }
+.field b { color: var(--text); font-weight: 600; }
+.page .field p { margin: 0; }
+.choices { display: flex; flex-wrap: wrap; gap: .4rem; }
+.choices button { display: flex; align-items: center; gap: .5rem; }
+:is(.choices, .pick) button { position: relative; padding: .45rem .8rem; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; transition: transform .15s var(--ease), border-color .15s, background .15s; }
+.choices button[data-tip] { padding: .5rem; }
+.choices .icon { width: 1.4rem; height: 1.4rem; transition: transform .2s var(--ease); }
+:is(.choices, .pick) button:hover:not(:disabled) { border-color: var(--edge); }
+.choices button:hover:not(:disabled) .icon { transform: scale(1.12); }
+:is(.choices, .pick) button:active:not(:disabled) { transform: scale(.96); }
+.choices button[aria-pressed=true] { background: var(--ember); border-color: var(--ember); color: var(--ember-ink); font-weight: 600; }
+.choices button[aria-pressed=true] .accent { stroke: currentColor; }
+.choices button:disabled:not([aria-pressed=true]) { opacity: .45; }
+
+/* Dica de um controle só com ícone */
+[data-tip] { position: relative; }
+[data-tip]::after { content: attr(data-tip); position: absolute; z-index: 5; bottom: calc(100% + .4rem); left: 50%; padding: .2rem .6rem; background: var(--text); color: var(--ink); font: 600 .82rem/1.4 var(--ui); border-radius: 3px; white-space: nowrap; pointer-events: none; opacity: 0; transform: translate(-50%, 4px); transition: opacity .12s, transform .12s; }
+[data-tip]:is(:hover, :focus-visible)::after { opacity: 1; transform: translate(-50%, 0); }
+.medals [data-tip]:last-child::after { left: auto; right: 0; transform: none; }
 .post table { background: rgb(23 18 28 / .86); border-radius: 9px; padding: .3rem .9rem; border-collapse: separate; border-spacing: 0; }
 .post th em { font-style: normal; font-weight: 700; color: var(--warn); }
 .post th .quiet { margin-left: .6rem; font-size: .85rem; }
@@ -430,6 +479,9 @@ main > section { animation: enter .45s var(--ease) both; }
 .summary dd small { color: var(--muted); }
 .summary .art { display: inline-block; vertical-align: middle; width: 1.9rem; aspect-ratio: 1; border-radius: 3px; margin-right: .6rem; }
 .rewards em { font-style: normal; font-weight: 700; color: var(--warn); }
+.rewards > * { display: flex; align-items: center; gap: .4rem; animation: lift .5s .7s var(--ease) both; }
+.rewards > :nth-child(2) { animation-delay: .85s; } .rewards > :nth-child(3) { animation-delay: 1s; } .rewards > :nth-child(4) { animation-delay: 1.15s; }
+.rewards .icon { width: 1.25rem; height: 1.25rem; color: var(--ember); }
 
 /* Páginas */
 .page > h1 { padding-bottom: .8rem; margin-bottom: 1rem; border-bottom: 1px solid var(--edge); }
@@ -440,10 +492,12 @@ main > section { animation: enter .45s var(--ease) both; }
 .page > table { border-collapse: separate; border-spacing: 0; padding: .4rem 1.2rem; }
 .ranks { display: flex; flex-wrap: wrap; gap: 1rem 4rem; margin-top: 1.5rem; }
 .ranks strong { font: 700 2rem/1.2 var(--display); }
-.history li { display: grid; grid-template-columns: 2.6rem 5rem 1fr 1fr 2fr auto auto; gap: 1rem; align-items: center; padding: .5rem 0; border-top: 1px solid var(--line); }
-.board { grid-column: 1 / -1; padding-bottom: 1rem; }
-.filter { display: flex; align-items: center; gap: .8rem; margin-bottom: .8rem; }
-.history .art { aspect-ratio: 1; border-radius: 3px; }
+.history { display: grid; gap: .5rem; margin-top: 1rem; }
+.history li { display: grid; grid-template-columns: 4rem 5rem 1fr 1fr 2fr auto auto; gap: 0 1rem; align-items: center; min-height: 3.4rem; padding-right: 1rem; overflow: hidden; background: linear-gradient(90deg, color-mix(in srgb, #7a6cd0 26%, var(--panel)), var(--panel) 45%); border: 1px solid var(--line); border-radius: 9px; }
+.history li:hover { border-color: var(--edge); }
+.history [data-win=true] { background: linear-gradient(90deg, color-mix(in srgb, var(--ember) 30%, var(--panel)), var(--panel) 45%); }
+.history li > .art { height: 3.4rem; clip-path: polygon(0 0, 100% 0, 82% 100%, 0 100%); }
+.board { grid-column: 1 / -1; padding: .6rem 0 1rem 1.2rem; }
 .history [data-win=true] strong { color: var(--ok); }
 .page > .grid { margin-top: 1rem; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); overflow: visible; }
 .page [data-owned=false] .art { filter: grayscale(1) brightness(.6); }
@@ -558,8 +612,68 @@ input[type=checkbox] { accent-color: var(--ember); width: 1.1em; height: 1.1em; 
 .toast p { background: var(--text); color: var(--ink); padding: .6rem 1.1rem; border-radius: 4px; }
 .toast button { text-decoration: underline; margin-left: .6rem; }
 
-/* Movimento reduzido: pelo sistema ou pelos ajustes. A barra de tempo é informação e continua. */
+/* Entradas e saídas */
+.presence { display: contents; }
+.presence[data-leaving] > * { animation: leave .2s ease-in both; pointer-events: none; }
+@keyframes leave { to { opacity: 0; transform: translateX(-10px); } }
+@keyframes lift { from { opacity: 0; transform: translateY(10px); } }
+.drawer, .emotes, .board { animation: lift .3s var(--ease) both; }
+.presence[data-leaving] > :is(.drawer, .emotes, .tray, .board) { animation-name: sink; }
+@keyframes sink { to { opacity: 0; transform: translateY(10px); } }
+
+/* Troca de tela: a antiga sai por cima, e o clique já vale para a nova */
+::view-transition { pointer-events: none; }
+::view-transition-group(root) { animation: none; }
+::view-transition-image-pair(root) { isolation: auto; }
+::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(root) { z-index: 1; mix-blend-mode: normal; animation: vanish .18s ease-out both; }
+:root[data-turn=phase]::view-transition-old(root) { animation: recede .36s ease-in both; }
+@keyframes vanish { to { opacity: 0; } }
+@keyframes recede { to { opacity: 0; transform: scale(1.07); } }
+
+/* A costura: onde as folhas se encontram, uma linha de brasa acende e abre o vale */
+.stage::after { content: ''; position: absolute; left: calc(50% - 2px); inset-block: 0; width: 4px; background: linear-gradient(transparent, var(--warn) 30%, var(--ember) 70%, transparent); opacity: 0; }
+.app[data-phase=loading][data-page=flow] .stage::after { animation: seam 1.3s var(--ease) both; }
+@keyframes seam { 0%, 25% { opacity: 0; transform: scaleY(0); } 42% { opacity: 1; transform: none; } 70%, 100% { opacity: 0; transform: scaleX(14); } }
+.select .side { animation: enter .6s .15s var(--ease) both; }
+.select .side:last-child { animation-name: enter-right; }
+.select-top h1 span { display: inline-block; animation: lift .35s var(--ease) both; }
+.post header h1 { transform-origin: left; animation: rise .7s .35s var(--ease) both; }
+
+/* Escolha confirmada: um reflexo cruza a faixa */
+.flash { position: absolute; inset: 0; overflow: hidden; border-radius: 9px; pointer-events: none; }
+.flash::before { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgb(240 232 220 / .7) 50%, transparent 65%); opacity: 0; animation: sweep .75s var(--ease) both; }
+@keyframes sweep { from { opacity: 1; transform: translateX(-70%); } to { opacity: 0; transform: translateX(80%); } }
+
+/* Compra */
+.card { position: relative; }
+.stamp { position: absolute; right: -1rem; top: -1rem; display: grid; place-items: center; width: 3.6rem; height: 3.6rem; border-radius: 50%; background: var(--ember); color: var(--ember-ink); border: 2px solid var(--text); }
+.stamp .icon .accent { stroke: currentColor; }
+.stamp[data-fresh=true] { animation: land .6s var(--ease) both; }
+.wallet b { display: block; font-weight: inherit; animation: lift .4s var(--ease) both; }
+.offer .secondary { display: flex; align-items: center; gap: .6rem; }
+.offer .secondary .icon { width: 1.3rem; height: 1.3rem; }
+.offer { animation: enter .35s var(--ease) both; }
+.store-head p { display: flex; align-items: center; gap: .5rem; }
+.store-head .icon { width: 1.5rem; height: 1.5rem; color: var(--ember); }
+
+/* Interruptor: a mesma caixa nativa, com outro desenho */
+.switch { display: flex; align-items: center; gap: .7rem; cursor: pointer; }
+.switch input { appearance: none; flex: none; position: relative; width: 2.4rem; height: 1.3rem; margin: 0; padding: 0; border: 1px solid var(--edge); border-radius: 1rem; background: var(--ink); cursor: inherit; transition: background .15s; }
+.switch input::before { content: ''; position: absolute; left: .2rem; top: 50%; width: .8rem; height: .8rem; margin-top: -.4rem; background: var(--edge); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); transition: transform .2s var(--ease); }
+.switch input:checked { background: var(--ember); border-color: var(--ember); }
+.switch input:checked::before { background: var(--ember-ink); transform: translateX(1.1rem); }
+.switch:has(:disabled) { opacity: .6; cursor: not-allowed; }
+
+/* Ponteiro sobre o que se escolhe */
+.gallery button { transition: transform .25s var(--ease); }
+.gallery button:hover { transform: translateY(-4px); }
+.rail-item .icon { transition: transform .2s var(--ease); }
+.rail-item:hover .icon { transform: scale(1.1); }
+
+/* Movimento reduzido, pelo sistema ou pelos ajustes: nada se anima, nem os pseudoelementos. */
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion=full]) :not(.timebar > span) { animation: none !important; transition: none !important; }
+  :root:not([data-motion=full]) * { animation: none !important; transition: none !important; }
+  :root:not([data-motion=full]) *::before, :root:not([data-motion=full]) *::after { animation: none !important; transition: none !important; }
 }
-:root[data-motion=reduced] :not(.timebar > span) { animation: none !important; transition: none !important; }
+:root[data-motion=reduced] *, :root[data-motion=reduced] *::before, :root[data-motion=reduced] *::after { animation: none !important; transition: none !important; }

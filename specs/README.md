@@ -26,3 +26,4 @@ Status: `Draft` → `Approved` → `In Progress` → `Implemented` → `Verified
 | [017](017-practice-bots-custom.md) | Treino, simulados e personalizadas | Implemented |
 | [018](018-advanced-post-game.md) | Pós-jogo avançado, honra e estatísticas | Implemented |
 | [019](019-select-emotes.md) | Seleção refinada e emotes | Implemented |
+| [020](020-visual-polish.md) | Polimento visual e movimento | Implemented |
