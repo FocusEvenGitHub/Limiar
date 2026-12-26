@@ -4,7 +4,7 @@ use std::time::SystemTime;
 
 use crate::{
     champion_select::ChampionSelect,
-    matchmaking::{Invite, Lobby, Mode, Queue, ReadyCheck, Role},
+    matchmaking::{Invite, Level, Lobby, Mode, Queue, ReadyCheck, Role},
     progress::{RankChange, Reward},
     social::{Friend, Message},
     store::Currency,
@@ -103,6 +103,34 @@ pub struct MatchResult {
     /// Origem de todos os números. Vazia em partidas antigas.
     #[serde(default)]
     pub seed: Option<u32>,
+    /// Colega que esta conta reconheceu.
+    #[serde(default)]
+    pub honor: Option<Honor>,
+}
+
+/// `player` é a posição em `MatchResult::players`.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Honor {
+    pub player: usize,
+    pub kind: HonorKind,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum HonorKind {
+    Calm,
+    Teamwork,
+    Leadership,
+}
+
+impl HonorKind {
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Calm => "calm",
+            Self::Teamwork => "teamwork",
+            Self::Leadership => "leadership",
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -201,6 +229,27 @@ pub enum Command {
     SetRoles {
         roles: [Role; 2],
     },
+    /// Personalizada: muda de lugar.
+    TakeSeat {
+        seat: usize,
+    },
+    /// Personalizada: põe, troca ou tira (`None`) um simulado.
+    SetBot {
+        seat: usize,
+        level: Option<Level>,
+    },
+    /// Nível dos adversários, no treino e contra simulados.
+    SetLevel {
+        level: Level,
+    },
+    SetBans {
+        on: bool,
+    },
+    /// No resultado: reconhece um colega do próprio time.
+    Honor {
+        honor: Honor,
+    },
+    /// Procura partida ou, nos modos sem fila, começa.
     StartQueue,
     CancelQueue,
     AcceptMatch,

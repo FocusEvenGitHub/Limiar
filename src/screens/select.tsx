@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
 import { Art } from '../art'
+import { Avatar } from '../avatar'
 import { Banner } from '../banner'
+import { Emote, emoteOf } from '../emote'
 import { CLASSES, ROLE, RUNE, matches } from '../format'
 import { Icon } from '../icons'
+import { LANES, plays } from '../roles'
 import { TeamChat } from '../social'
 import { act, champion, skinName, useLoad, useStore } from '../store'
 import { TimeBar, Timer } from '../timer'
 import { get } from '../transport'
-import type { ChampionSelect } from '../types'
+import type { ChampionSelect, Role } from '../types'
 
 export function Select({ select: s }: { select: ChampionSelect }) {
   const me = s.slots[s.me]!
@@ -22,7 +25,7 @@ export function Select({ select: s }: { select: ChampionSelect }) {
   return (
     <section className="select">
       <header className="select-top">
-        <Bans select={s} from={0} label="Banidos pelo seu time" />
+        {s.banning ? <Bans select={s} from={0} label="Banidos pelo seu time" /> : <span />}
         <div>
           <span>
             <h1 tabIndex={-1} aria-live="polite">{title}</h1>
@@ -31,7 +34,7 @@ export function Select({ select: s }: { select: ChampionSelect }) {
           {picking && <span className="turn" data-side={s.active! < 5 ? 'ally' : 'foe'}><Icon name="chevron" /></span>}
           <Timer until={s.endsAt} />
         </div>
-        <Bans select={s} from={5} label="Banidos pelos adversários" />
+        {s.banning ? <Bans select={s} from={5} label="Banidos pelos adversários" /> : <span />}
         <TimeBar from={s.startedAt} to={s.endsAt} />
       </header>
       <div className="side"><Team select={s} from={0} label="Seu time" /><TeamChat id={s.chat} /></div>
@@ -68,18 +71,27 @@ function Bans({ select: s, from, label }: { select: ChampionSelect; from: number
   )
 }
 
+/** Por quanto tempo um emote vale para a faixa. A animação dura o mesmo. */
+const EMOTE_MS = 4000
+
 function Team({ select: s, from, label }: { select: ChampionSelect; from: number; label: string }) {
+  const messages = useStore(state => state.view!.messages)
+  // Só o último de cada pessoa, e só o recente: reabrir a janela não repete os antigos.
+  const emote = (name: string) => {
+    const last = messages.findLast(m => m.friendId === s.chat && m.sender === name)
+    return last && emoteOf(last.text) && Date.now() - last.sentAt < EMOTE_MS ? <span key={last.id} className="pop" aria-hidden><Emote name={emoteOf(last.text)!} /></span> : null
+  }
   return (
     <ul className="team" aria-label={label}>
       {s.slots.slice(from, from + 5).map((slot, i) => {
         const cell = from + i
         const active = s.active === cell
-        return (
+        return slot.empty ? <li key={cell} className="vacant" aria-hidden /> : (
           <Banner
             key={cell} side={from ? 'foe' : 'ally'} champion={slot.champion ?? (s.step === 'pick' ? slot.hover : null)} intent={!slot.champion} skin={slot.skin} active={active} me={s.me === cell}
             role={slot.role}
             spells={s.me === cell ? s.spells : undefined} title={champion(slot.champion)?.name ?? (s.step === 'pick' && slot.hover ? `${champion(slot.hover)?.name}?` : active ? 'Escolhendo…' : ROLE[slot.role])} detail={slot.name}
-          />
+          >{from === 0 && emote(slot.name)}</Banner>
         )
       })}
     </ul>
@@ -92,30 +104,43 @@ function Picker({ select: s }: { select: ChampionSelect }) {
   const me = s.slots[s.me]!
   const [query, setQuery] = useState('')
   const [tag, setTag] = useState('')
+  const [role, setRole] = useState<Role | null>(null)
   const taken = new Set([...s.bans, s.myBan, ...s.slots.map(slot => slot.champion)])
-  const found = champions.filter(c => (s.step === 'ban' || owned?.champions.includes(c.id)) && (!tag || c.tags.includes(tag)) && matches(c.name, query))
+  const found = champions.filter(c => (s.free || s.step === 'ban' || owned?.champions.includes(c.id)) && (!tag || c.tags.includes(tag)) && (!role || plays(c.id, role)) && matches(c.name, query))
+  const wanted = (id: string) => s.slots.slice(0, 5).find((slot, i) => s.step === 'pick' && i !== s.me && !slot.champion && slot.hover === id)?.name
+  const hover = (id?: string) => { if (id) void act({ type: 'hover', champion: id }) }
   return (
     <div className="picker">
       <label className="search" data-filled={query !== ''}>
         <Icon name="search" />
         <span aria-hidden>{CLASSES.find(([key]) => key === tag)?.[1] ?? 'Todos os campeões'}</span>
-        <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar campeão" aria-label="Buscar campeão" />
+        <input type="search" value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') hover(found.find(c => !taken.has(c.id))?.id) }} placeholder="Buscar campeão" aria-label="Buscar campeão" />
       </label>
+      <div className="classes lanes" role="group" aria-label="Filtrar por função">
+        {LANES.map(lane => (
+          <button key={lane} title={ROLE[lane]} aria-label={ROLE[lane]} aria-pressed={role === lane} onClick={() => setRole(role === lane ? null : lane)}><Icon name={lane} /></button>
+        ))}
+      </div>
       <div className="classes" role="group" aria-label="Filtrar por classe">
         {CLASSES.map(([key, label, icon]) => (
           <button key={key} title={label} aria-label={label} aria-pressed={tag === key} onClick={() => setTag(tag === key ? '' : key)}><Icon name={icon} /></button>
         ))}
       </div>
-      <ul className="grid">
+      {found.length > 0 && <ul className="grid">
         {found.map(c => (
           <li key={c.id}>
-            <button disabled={taken.has(c.id)} aria-pressed={me.hover === c.id} onClick={() => void act({ type: 'hover', champion: c.id })}>
+            <button disabled={taken.has(c.id)} aria-pressed={me.hover === c.id} title={wanted(c.id) && `${wanted(c.id)} pretende este campeão`} onClick={() => hover(c.id)}>
+              {wanted(c.id) && <Avatar name={wanted(c.id)!} />}
               <Art kind="tiles" id={c.id} /><span>{c.name}</span>
             </button>
           </li>
         ))}
-      </ul>
-      {!found.length && owned && <p className="muted">{s.step === 'ban' ? 'Nenhum campeão encontrado.' : 'Nenhum campeão seu com esse nome ou classe.'} Tente outra busca.</p>}
+      </ul>}
+      {!found.length && owned && (
+        <p className="muted">{s.free || s.step === 'ban' ? 'Nenhum campeão encontrado.' : 'Nenhum campeão seu com esse nome ou filtro.'}{' '}
+          <button className="quiet" onClick={() => { setQuery(''); setTag(''); setRole(null) }}>Limpar filtros</button>
+        </p>
+      )}
     </div>
   )
 }

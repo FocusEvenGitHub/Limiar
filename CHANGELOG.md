@@ -1,5 +1,26 @@
 # Changelog
 
+## v1.2 (em andamento) — seleção e emotes (spec 019)
+
+- Filtro por função na seleção, somado ao de classe e à busca, com atalho para limpar tudo. Enter pré-seleciona o primeiro.
+- O campeão que um colega pretende mostra o avatar dele na grade.
+- Seis emotes próprios na conversa da equipe e entre amigos. Na seleção, aparecem também sobre a faixa de quem enviou.
+
+## v1.2 (em andamento) — pós-jogo, honra e estatísticas (spec 018)
+
+- MVP e melhor da derrota, calculados com os números do placar. Valem também para partidas antigas.
+- Aba **Estatísticas** no resultado: dano, ouro, tropas e participação, jogador a jogador.
+- **Honra:** um reconhecimento por partida a um colega de time. Aparece no perfil de quem recebe e não rende nada.
+- Pedido de amizade direto do placar.
+- Perfil com aproveitamento, KDA, médias por minuto e campeões mais usados, conforme o modo.
+
+## v1.2 (em andamento) — treino, simulados e personalizadas (spec 017)
+
+- **Treino:** um contra um, com todos os campeões liberados. Não rende nada e não entra no histórico.
+- **Contra simulados:** grupo de até cinco contra adversários fáceis, médios ou difíceis. Rende metade.
+- **Personalizada:** dez lugares, simulados à escolha, banimentos opcionais e amigos em times opostos. Não rende recompensa.
+- Os três começam direto, sem fila nem aceite.
+
 ## v1.2 (em andamento) — acabamento visual (spec 016)
 
 - Home com três cenas originais do Limiar. O card escolhido leva a cena ao fundo da tela, e o visual escolhido na Coleção continua valendo.

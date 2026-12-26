@@ -8,9 +8,11 @@ use tokio::time::Instant;
 use crate::{
     account::{Account, AccountId},
     bots,
-    champion_select::{Cell, Draft, RUNE_PAGES, Step, seen_from},
+    champion_select::{Cell, Draft, RUNE_PAGES, Step},
     core::{AppError, Command, Match, MatchResult, Phase, PlayerResult, Result, now_ms},
-    matchmaking::{Invite, Lobby, Member, Mode, Queue, ROLES, ReadyCheck, Role, assign, form},
+    matchmaking::{
+        Invite, Level, Lobby, LobbySeat, Member, Mode, Queue, ROLES, ReadyCheck, Role, assign, form,
+    },
     result::{Line, simulate},
 };
 
@@ -26,6 +28,8 @@ const LOADING_MS: u64 = 6_000;
 struct Guest {
     account: Account,
     roles: [Role; 2],
+    /// Lugar na personalizada.
+    seat: usize,
     notice: Option<String>,
 }
 
@@ -45,6 +49,38 @@ struct Party {
     status: Status,
     /// Entrada na fila. Uma partida cancelada não a altera.
     since: u64,
+    /// Adversários simulados, no treino e contra simulados.
+    level: Level,
+    /// Simulados e banimentos da personalizada.
+    bots: [Option<Level>; 10],
+    bans: bool,
+}
+
+impl Party {
+    fn person(&self, seat: usize) -> Option<&Guest> {
+        self.members.iter().find(|m| m.seat == seat)
+    }
+
+    /// Lugar para mais uma pessoa. Na personalizada, no time com menos gente.
+    fn room(&self) -> Option<usize> {
+        if self.mode != Mode::Custom {
+            return (self.members.len() < self.mode.party_limit()).then_some(0);
+        }
+        let taken = |seat: &usize| self.bots[*seat].is_some() || self.person(*seat).is_some();
+        let crowd = |seat: usize| (0..10).filter(|s| s / 5 == seat / 5 && taken(s)).count();
+        (0..10).filter(|s| !taken(s)).min_by_key(|s| (crowd(*s), *s))
+    }
+
+    fn change_mode(&mut self, mode: Mode) {
+        if mode == Mode::Custom && self.mode != mode {
+            self.bots = [None; 10];
+            // Alternados, para os dois times terem alguém.
+            for (i, guest) in self.members.iter_mut().enumerate() {
+                guest.seat = i / 2 + i % 2 * 5;
+            }
+        }
+        self.mode = mode;
+    }
 }
 
 struct Invitation {
@@ -110,6 +146,41 @@ fn wrong() -> AppError {
 
 fn team_chat(game: u64, cell: usize) -> String {
     format!("team-{game}-{}", cell / 5)
+}
+
+/// Um lugar com participante simulado.
+fn simulated(i: usize) -> Cell {
+    let other = ["Teleport", "Smite", "Dot", "Heal", "Exhaust"][i % 5];
+    Cell {
+        account: None,
+        name: bots::name(i),
+        role: ROLES[i % 5],
+        accepted: true,
+        empty: false,
+        power: Level::Medium.power(),
+        champion: None,
+        skin: 0,
+        ban: None,
+        hover: None,
+        spells: ["SummonerFlash".into(), format!("Summoner{other}")],
+        rune_page: RUNE_PAGES[[0, 0, 1, 0, 3][i % 5]].into(),
+    }
+}
+
+/// Uma pessoa assume o lugar.
+fn sit(cell: &mut Cell, account: &Account) {
+    cell.account = Some(account.id);
+    cell.name = account.name.clone();
+    cell.accepted = false;
+    cell.empty = false;
+    cell.power = Level::Medium.power();
+    cell.spells = ["SummonerFlash".into(), "SummonerDot".into()];
+    cell.rune_page = RUNE_PAGES[0].into();
+}
+
+fn draft(cells: Vec<Cell>, banning: bool, free: bool) -> Draft {
+    let step = if banning { Step::Ban } else { Step::Pick };
+    Draft { cells, step, turn: 0, banning, free, started_at: 0, ends_at: 0 }
 }
 
 impl Play {
@@ -182,7 +253,7 @@ impl Play {
                     ends_at: draft.ends_at,
                     mode: game.mode.label().into(),
                     chat: team_chat(key, cell),
-                    players: draft.players(cell),
+                    players: draft.players(cell).into_iter().map(|(_, player)| player).collect(),
                 }),
             };
         }
@@ -213,7 +284,15 @@ impl Play {
         } else {
             let pending = self.invites.iter().filter(|i| i.party == key);
             let invited = pending.map(|i| i.to.to_string()).collect();
-            Phase::Lobby(Lobby { mode, mode_label, limit, members, invited, notice })
+            let level = matches!(mode, Mode::Practice | Mode::Bots).then_some(party.level);
+            let seat = |i| match (party.person(i), party.bots[i]) {
+                (Some(m), _) => LobbySeat::Person { id: m.account.id.to_string() },
+                (_, Some(level)) => LobbySeat::Bot { level },
+                _ => LobbySeat::Empty,
+            };
+            let seats = if mode == Mode::Custom { (0..10).map(seat).collect() } else { vec![] };
+            let bans = party.bans;
+            Phase::Lobby(Lobby { mode, mode_label, limit, members, invited, level, seats, bans, notice })
         }
     }
 
@@ -243,6 +322,11 @@ impl Play {
     /// Campeão já confirmado na seleção.
     pub fn champion(&self, me: AccountId) -> Option<String> {
         self.game_of(me).and_then(|(key, cell)| self.games[&key].draft.cells[cell].champion.clone())
+    }
+
+    /// No treino, a conta usa qualquer campeão.
+    pub fn free(&self, me: AccountId) -> bool {
+        self.game_of(me).is_some_and(|(key, _)| self.games[&key].draft.free)
     }
 
     // ---- Comandos ----
@@ -275,8 +359,11 @@ impl Play {
 
     fn gather(&mut self, me: &Account, mode: Mode) {
         let key = self.id();
-        let members = vec![Guest { account: me.clone(), roles: [Role::Mid, Role::Fill], notice: None }];
-        self.parties.insert(key, Party { mode, members, status: Status::Idle, since: 0 });
+        let members =
+            vec![Guest { account: me.clone(), roles: [Role::Mid, Role::Fill], seat: 0, notice: None }];
+        let (level, bots) = (Level::Medium, [None; 10]);
+        self.parties
+            .insert(key, Party { mode, members, status: Status::Idle, since: 0, level, bots, bans: true });
     }
 
     fn answer(&mut self, me: &Account, party: &str, accept: bool) -> Result<()> {
@@ -294,10 +381,9 @@ impl Play {
             if !matches!(party.status, Status::Idle) {
                 return Err(gone());
             }
-            if party.members.len() >= party.mode.party_limit() {
-                return Err(AppError::invalid("O grupo já está cheio."));
-            }
-            party.members.push(Guest { account: me.clone(), roles: [Role::Mid, Role::Fill], notice: None });
+            let seat = party.room().ok_or_else(|| AppError::invalid("O grupo já está cheio."))?;
+            let roles = [Role::Mid, Role::Fill];
+            party.members.push(Guest { account: me.clone(), roles, seat, notice: None });
         }
         self.invites.retain(|i| !invited(i));
         Ok(())
@@ -329,6 +415,9 @@ impl Play {
             | Command::Invite { .. }
             | Command::StartQueue
             | Command::CancelQueue
+            | Command::SetBot { .. }
+            | Command::SetLevel { .. }
+            | Command::SetBans { .. }
                 if !leader =>
             {
                 return Err(AppError::invalid("Só quem lidera o grupo pode fazer isso."));
@@ -342,14 +431,32 @@ impl Play {
                         format!("{} aceita no máximo {} pessoas.", mode.label(), mode.party_limit());
                     return Err(AppError::invalid(message));
                 }
-                party.mode = mode;
+                party.change_mode(mode);
             }
+            Command::TakeSeat { seat } if idle && party.mode == Mode::Custom && seat < 10 => {
+                if party.bots[seat].is_some() || party.person(seat).is_some() {
+                    return Err(AppError::invalid("Este lugar já está ocupado."));
+                }
+                for m in party.members.iter_mut().filter(|m| m.account.id == me.id) {
+                    m.seat = seat;
+                }
+            }
+            Command::SetBot { seat, level } if idle && party.mode == Mode::Custom && seat < 10 => {
+                if party.person(seat).is_some() {
+                    return Err(AppError::invalid("Este lugar já está ocupado."));
+                }
+                party.bots[seat] = level;
+            }
+            Command::SetLevel { level } if idle && matches!(party.mode, Mode::Practice | Mode::Bots) => {
+                party.level = level;
+            }
+            Command::SetBans { on } if idle && party.mode == Mode::Custom => party.bans = on,
             Command::Kick { member } if idle && member != me.id.to_string() => {
                 party.members.retain(|m| m.account.id.to_string() != member);
             }
             Command::Invite { friend } if idle => {
                 let to = friend.parse().map_err(|_| wrong())?;
-                if party.members.len() >= party.mode.party_limit() {
+                if party.room().is_none() {
                     return Err(AppError::invalid("O grupo já está cheio."));
                 }
                 let known = party.members.iter().any(|m| m.account.id == to)
@@ -364,11 +471,18 @@ impl Play {
                 if let Some(name) = watching {
                     return Err(AppError::invalid(format!("{name} ainda está vendo o resultado.")));
                 }
+                let has = |team: usize| {
+                    (team * 5..team * 5 + 5).any(|s| party.bots[s].is_some() || party.person(s).is_some())
+                };
+                if party.mode == Mode::Custom && !(has(0) && has(1)) {
+                    return Err(AppError::invalid("Cada time precisa de pelo menos um participante."));
+                }
                 party.status = Status::Searching { fill_at };
                 party.since = now_ms();
                 party.members.iter_mut().for_each(|m| m.notice = None);
+                let direct = party.mode.direct();
                 self.invites.retain(|i| i.party != key);
-                self.form(now);
+                if direct { self.start(key, now) } else { self.form(now) }
             }
             Command::CancelQueue if matches!(party.status, Status::Searching { .. }) => {
                 party.status = Status::Idle;
@@ -503,6 +617,11 @@ impl Play {
     }
 
     /// Mostra um resultado já gravado.
+    /// Resultado que a conta está vendo.
+    pub fn result(&mut self, account: AccountId) -> Option<&mut MatchResult> {
+        self.results.get_mut(&account).map(|(_, result)| result)
+    }
+
     pub fn show(&mut self, account: AccountId, mode: Mode, result: MatchResult) {
         self.results.insert(account, (mode, result));
     }
@@ -530,23 +649,7 @@ impl Play {
     }
 
     fn begin(&mut self, mode: Mode, placed: Vec<(u64, usize)>, now: Instant) {
-        let mut cells: Vec<Cell> = (0..10)
-            .map(|i| {
-                let other = ["Teleport", "Smite", "Dot", "Heal", "Exhaust"][i % 5];
-                Cell {
-                    account: None,
-                    name: bots::name(i),
-                    role: ROLES[i % 5],
-                    accepted: true,
-                    champion: None,
-                    skin: 0,
-                    ban: None,
-                    hover: None,
-                    spells: ["SummonerFlash".into(), format!("Summoner{other}")],
-                    rune_page: RUNE_PAGES[[0, 0, 1, 0, 3][i % 5]].into(),
-                }
-            })
-            .collect();
+        let mut cells: Vec<Cell> = (0..10).map(simulated).collect();
         for team in 0..2 {
             let mut people = vec![];
             for (key, _) in placed.iter().filter(|(_, t)| *t == team) {
@@ -557,18 +660,47 @@ impl Play {
             }
             let wishes: Vec<_> = people.iter().map(|p| p.1).collect();
             for ((account, _), role) in people.into_iter().zip(assign(&wishes)) {
-                let cell = &mut cells[team * 5 + role];
-                cell.account = Some(account.id);
-                cell.name = account.name;
-                cell.accepted = false;
-                cell.spells = ["SummonerFlash".into(), "SummonerDot".into()];
-                cell.rune_page = RUNE_PAGES[0].into();
+                sit(&mut cells[team * 5 + role], &account);
             }
         }
-        let draft = Draft { cells, step: Step::Ban, turn: 0, started_at: 0, ends_at: 0 };
+        let draft = draft(cells, true, false);
         let parties = placed.into_iter().map(|(key, _)| key).collect();
         let mut game = Game { mode, parties, stage: Stage::Ready, draft, deadline: now };
         game.wait(now, READY);
+        let key = self.id();
+        self.games.insert(key, game);
+    }
+
+    /// Começa sem fila nem aceite: quem está no grupo já concordou ao entrar.
+    fn start(&mut self, key: u64, now: Instant) {
+        let Some(party) = self.parties.get_mut(&key) else { return };
+        party.status = Status::Playing;
+        let mut cells: Vec<Cell> = (0..10).map(simulated).collect();
+        // Na personalizada, a função é a do lugar escolhido.
+        let wishes: Vec<_> =
+            party.members.iter().filter(|_| party.mode != Mode::Custom).map(|m| m.roles).collect();
+        let roles = assign(&wishes);
+        for (i, cell) in cells.iter_mut().enumerate() {
+            let level = match party.mode {
+                Mode::Custom => party.bots[i],
+                Mode::Practice => (roles.first() == i.checked_sub(5).as_ref()).then_some(party.level),
+                _ => Some(if i < 5 { Level::Medium } else { party.level }),
+            };
+            cell.empty = level.is_none();
+            cell.power = level.map_or(0, Level::power);
+        }
+        for (i, m) in party.members.iter().enumerate() {
+            sit(&mut cells[roles.get(i).copied().unwrap_or(m.seat)], &m.account);
+        }
+        let banning = party.mode == Mode::Custom && party.bans;
+        let draft = draft(cells, banning, party.mode == Mode::Practice);
+        let mut game =
+            Game { mode: party.mode, parties: vec![key], stage: Stage::Select, draft, deadline: now };
+        if banning {
+            game.wait(now, BAN);
+        } else {
+            self.begin_turn(&mut game, now);
+        }
         let key = self.id();
         self.games.insert(key, game);
     }
@@ -607,7 +739,7 @@ impl Play {
             }
             (Stage::Select, Step::Ban) => {
                 for cell in 0..10 {
-                    if game.draft.cells[cell].account.is_none() {
+                    if game.draft.cells[cell].account.is_none() && !game.draft.cells[cell].empty {
                         game.draft.cells[cell].ban = Some(self.free_champion(&game.draft, cell % 5));
                     }
                     // O campeão marcado era o alvo do banimento, não uma intenção de escolha.
@@ -634,6 +766,9 @@ impl Play {
     }
 
     fn begin_turn(&mut self, game: &mut Game, now: Instant) {
+        while game.draft.active().is_some_and(|cell| game.draft.cells[cell].empty) {
+            game.draft.turn += 1;
+        }
         let wait = match game.draft.active() {
             Some(cell) if game.draft.cells[cell].account.is_some() => PICK,
             Some(_) => self.auto(1100),
@@ -662,14 +797,13 @@ impl Play {
             }
         }
         let seed = self.random(u32::MAX);
-        let score = simulate(seed);
+        let score = simulate(seed, std::array::from_fn(|cell| game.draft.cells[cell].power));
         let played_at = now_ms();
         let accounts = game.draft.cells.iter().enumerate().filter_map(|(cell, c)| Some((cell, c.account?)));
         accounts
             .map(|(cell, account)| {
-                let players = game.draft.players(cell).into_iter().enumerate();
-                let players = players.map(|(i, player)| {
-                    let Line { kills, deaths, assists, damage, gold, cs } = score.lines[seen_from(cell, i)];
+                let players = game.draft.players(cell).into_iter().map(|(at, player)| {
+                    let Line { kills, deaths, assists, damage, gold, cs } = score.lines[at];
                     PlayerResult { player, kills, deaths, assists, damage, gold, cs }
                 });
                 let result = MatchResult {
@@ -682,6 +816,7 @@ impl Play {
                     reward: None,
                     ranking: None,
                     seed: Some(seed),
+                    honor: None,
                 };
                 (account, game.mode, result)
             })

@@ -55,6 +55,15 @@ pub struct Profile {
     pub xp_in_level: u64,
     pub xp_to_next: u64,
     pub queues: Vec<Ranking>,
+    pub honors: Honors,
+}
+
+/// Honras recebidas de outras contas.
+#[derive(Debug, PartialEq, Serialize)]
+pub struct Honors {
+    pub calm: u32,
+    pub teamwork: u32,
+    pub leadership: u32,
 }
 
 #[derive(Debug, Serialize)]
@@ -91,13 +100,14 @@ pub struct News {
     pub page: Option<String>,
 }
 
-pub fn profile(name: String, progress: Progress, queues: Vec<Ranking>) -> Profile {
+pub fn profile(name: String, progress: Progress, queues: Vec<Ranking>, honors: Honors) -> Profile {
     Profile {
         name,
         level: progress.level,
         xp_in_level: progress.xp_in_level,
         xp_to_next: progress.xp_to_next,
         queues,
+        honors,
     }
 }
 

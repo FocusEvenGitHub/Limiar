@@ -55,6 +55,8 @@ src/analytics ──comando `analytics`──▶ src-tauri/analytics.rs ──HT
 ## Ciclo da partida
 
 Home → Lobby → Matchmaking → ReadyCheck → ChampionSelect → Loading → PostGame → Home ou Lobby.
+Treino, contra simulados e personalizada (`Mode::direct`) vão do Lobby direto para a seleção. Lugares vazios são `Cell.empty`.
+
 Saídas previstas: cancelar a fila, recusar ou perder o aceite e esgotar o tempo de escolha, todas para o Lobby.
 A tabela completa é `can_follow`, em `gameflow.rs`.
 

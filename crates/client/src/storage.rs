@@ -9,10 +9,10 @@ use std::{
 
 use crate::{
     account::{Account, AccountId},
-    collection::Ranking,
-    core::{AppError, MatchResult, Result, now_ms},
+    collection::{Honors, Ranking},
+    core::{AppError, Honor, MatchResult, Result, now_ms},
     matchmaking::Mode,
-    progress::{Progress, RP_PER_LEVEL, RankChange, START_IP, START_RP, rank, reward, tier},
+    progress::{Progress, RP_PER_LEVEL, RankChange, Reward, START_IP, START_RP, rank, reward, tier},
     social::{CHAT_CAPACITY, FRIEND_LIMIT, Message, REQUEST_LIMIT, Relation},
     store::{Currency, Owned, starters},
 };
@@ -85,6 +85,17 @@ const MIGRATIONS: &[&str] = &[
         wins INTEGER NOT NULL, losses INTEGER NOT NULL,
         PRIMARY KEY (account_id, queue));
 ",
+    // Uma honra por conta e partida. Quem recebeu pode ser simulado ou ter excluído a conta.
+    "
+    CREATE TABLE honors (
+        giver INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+        match_id TEXT NOT NULL,
+        receiver INTEGER REFERENCES accounts(id) ON DELETE SET NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('calm', 'teamwork', 'leadership')),
+        created_at INTEGER NOT NULL,
+        PRIMARY KEY (giver, match_id));
+    CREATE INDEX honors_receiver ON honors (receiver, kind);
+",
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -102,8 +113,7 @@ pub struct Settings {
     pub fullscreen: bool,
     pub social_open: bool,
     pub match_alert: bool,
-    /// Arte de fundo da Home, como "campeão:visual".
-    /// "Campeão:visual", ou vazio para as cenas do Limiar.
+    /// Fundo da Home: "campeão:visual", ou vazio para as cenas do Limiar.
     pub backdrop: String,
 }
 
@@ -516,6 +526,57 @@ impl Storage {
         tx.commit().map_err(AppError::storage)
     }
 
+    /// Grava a honra desta partida. Repetir devolve a que já existe.
+    pub fn honor(
+        &self,
+        giver: AccountId,
+        match_id: &str,
+        honor: Honor,
+        receiver: Option<AccountId>,
+    ) -> Result<Honor> {
+        let mut db = self.db();
+        let tx = db.transaction().map_err(AppError::storage)?;
+        let json: Option<String> = tx
+            .query_row(
+                "SELECT json FROM history WHERE account_id = ?1 AND match_id = ?2",
+                params![giver, match_id],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(AppError::storage)?;
+        let json = json.ok_or_else(|| AppError::invalid("Esta partida não foi gravada."))?;
+        let mut result: MatchResult = serde_json::from_str(&json).map_err(AppError::storage)?;
+        if let Some(given) = result.honor {
+            return Ok(given);
+        }
+        result.honor = Some(honor);
+        let json = serde_json::to_string(&result).map_err(AppError::storage)?;
+        tx.execute(
+            "UPDATE history SET json = ?3 WHERE account_id = ?1 AND match_id = ?2",
+            params![giver, match_id, json],
+        )
+        .map_err(AppError::storage)?;
+        tx.execute(
+            "INSERT INTO honors (giver, match_id, receiver, kind, created_at) VALUES (?1, ?2, ?3, ?4, ?5)",
+            params![giver, match_id, receiver, honor.kind.key(), now_ms() as i64],
+        )
+        .map_err(AppError::storage)?;
+        tx.commit().map_err(AppError::storage)?;
+        Ok(honor)
+    }
+
+    pub fn honors(&self, account: AccountId) -> Result<Honors> {
+        self.db()
+            .query_row(
+                "SELECT COUNT(*) FILTER (WHERE kind = 'calm'), COUNT(*) FILTER (WHERE kind = 'teamwork'),
+                        COUNT(*) FILTER (WHERE kind = 'leadership')
+                 FROM honors WHERE receiver = ?1",
+                [account],
+                |r| Ok(Honors { calm: r.get(0)?, teamwork: r.get(1)?, leadership: r.get(2)? }),
+            )
+            .map_err(AppError::storage)
+    }
+
     pub fn history(&self, account: AccountId) -> Result<Vec<MatchResult>> {
         let db = self.db();
         let mut query = db
@@ -546,12 +607,12 @@ fn finish_one(
         return serde_json::from_str(&json).map_err(AppError::storage);
     }
     let xp = balance(tx, account, "xp")?;
-    let gain = reward(xp, result.win);
-    post(tx, account, "xp", gain.xp as i64, "match", &result.id)?;
-    post(tx, account, "ip", gain.ip as i64, "match", &result.id)?;
-    for level in Progress::from_xp(xp).level + 1..=gain.level_up.unwrap_or(0) {
-        post(tx, account, "rp", RP_PER_LEVEL as i64, "level", &level.to_string())?;
+    let gain = reward(xp, result.win, mode.share());
+    if !mode.recorded() {
+        result.reward = Some(gain);
+        return Ok(result);
     }
+    pay(tx, account, xp, gain, &result.id)?;
     result.reward = Some(gain);
     if let Some(queue) = mode.ranked() {
         let (before, wins, losses) = standing(tx, account, queue)?.unwrap_or_default();
@@ -579,6 +640,19 @@ fn finish_one(
         )
         .map_err(AppError::storage)?;
     Ok(result)
+}
+
+/// Lança o que a partida rendeu a quem tinha `xp`, com um prêmio por nível alcançado.
+fn pay(tx: &Transaction<'_>, account: AccountId, xp: u64, gain: Reward, match_id: &str) -> Result<()> {
+    for (kind, amount) in [("xp", gain.xp), ("ip", gain.ip)] {
+        if amount > 0 {
+            post(tx, account, kind, amount as i64, "match", match_id)?;
+        }
+    }
+    for level in Progress::from_xp(xp).level + 1..=gain.level_up.unwrap_or(0) {
+        post(tx, account, "rp", RP_PER_LEVEL as i64, "level", &level.to_string())?;
+    }
+    Ok(())
 }
 
 /// Pontos, vitórias e derrotas em uma fila.
@@ -717,6 +791,7 @@ impl From<rusqlite::Error> for Failure {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::core::HonorKind;
 
     fn result(n: u32) -> MatchResult {
         MatchResult {
@@ -729,6 +804,7 @@ mod tests {
             reward: None,
             ranking: None,
             seed: None,
+            honor: None,
         }
     }
 
@@ -773,6 +849,56 @@ mod tests {
             .flatten()
             .any(|f| f.file_name().to_string_lossy().contains("corrompido"));
         assert!(kept);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn several_levels_at_once_pay_each_level() {
+        let s = Storage::in_memory().unwrap();
+        let ana = s.create_account("Ana", "ana", "h").unwrap().id;
+        {
+            let mut db = s.db();
+            let tx = db.transaction().unwrap();
+            pay(&tx, ana, 0, reward(0, true, 500), "m1").unwrap();
+            tx.commit().unwrap();
+        }
+        let wallet = s.wallet(ana).unwrap();
+        let levels: Vec<_> =
+            wallet.entries.iter().filter(|e| e.reason == "level").map(|e| e.reference.as_str()).collect();
+        assert_eq!((levels, wallet.rp), (vec!["4", "3", "2"], START_RP + 3 * RP_PER_LEVEL));
+        assert_eq!(s.progress(ana).unwrap().level, 4);
+    }
+
+    #[test]
+    fn honor_needs_a_saved_match_and_survives_upgrade_and_reopen() {
+        let dir = temp_dir("honra");
+        let path = dir.join("limiar.db");
+        {
+            // Banco da versão anterior, com uma partida gravada.
+            let old = Connection::open(&path).unwrap();
+            MIGRATIONS[..6].iter().for_each(|sql| old.execute_batch(sql).unwrap());
+            old.pragma_update(None, "user_version", 6).unwrap();
+            old.execute(
+                "INSERT INTO accounts VALUES (1, 'Ana', 'ana', 'h', 0), (2, 'Bia', 'bia', 'h', 0)",
+                [],
+            )
+            .unwrap();
+            let mut json = serde_json::to_value(result(1)).unwrap();
+            json.as_object_mut().unwrap().remove("honor");
+            old.execute("INSERT INTO history VALUES (1, 'm1', 1, ?1)", [json.to_string()]).unwrap();
+        }
+        let honor = |kind| Honor { player: 1, kind };
+        let s = Storage::open(&path).unwrap();
+        assert!(s.honor(1, "m2", honor(HonorKind::Calm), Some(2)).is_err(), "partida não gravada");
+        s.honor(1, "m1", honor(HonorKind::Calm), Some(2)).unwrap();
+        let again = s.honor(1, "m1", honor(HonorKind::Leadership), Some(2)).unwrap();
+        assert_eq!(again.kind, HonorKind::Calm, "repetir devolve a primeira");
+        drop(s);
+        let s = Storage::open(&path).unwrap();
+        assert_eq!(s.honors(2).unwrap(), Honors { calm: 1, teamwork: 0, leadership: 0 });
+        s.delete_account(2).unwrap();
+        assert_eq!(s.history(1).unwrap()[0].honor, Some(honor(HonorKind::Calm)));
+        drop(s);
         std::fs::remove_dir_all(dir).unwrap();
     }
 

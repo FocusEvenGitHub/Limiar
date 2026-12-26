@@ -1,11 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Art } from '../art'
-import { MODES } from '../format'
-import { champion, skinName, useLoad, useStore } from '../store'
+import { HONOR, MODES, summary } from '../format'
+import { Icon } from '../icons'
+import { champion, loadProgress, skinName, useLoad, useStore } from '../store'
 import { get } from '../transport'
-import type { Entry } from '../types'
+import type { Entry, HonorKind } from '../types'
 import { Scoreboard } from './flow'
 
+const decimal = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
 const number = new Intl.NumberFormat('pt-BR', { signDisplay: 'exceptZero' })
 
 function reason({ reason, ref }: Entry) {
@@ -22,8 +24,11 @@ export default function Profile() {
   const history = useLoad(() => get('history'))
   const [mode, setMode] = useState('')
   const [open, setOpen] = useState<string | null>(null)
+  // Honras chegam sem aviso: a página busca a contagem atual.
+  useEffect(() => void loadProgress(), [])
   if (!profile || !wallet || !history) return null
   const shown = history.filter(m => !mode || m.mode === mode)
+  const total = summary(shown)
   const date = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
   return (
     <section className="page">
@@ -39,14 +44,35 @@ export default function Profile() {
           <div key={q.queue}><p>{q.queue}</p><strong>{q.tier ?? 'Sem classificação'}</strong>{q.tier && <p className="muted">{q.points} pontos, {q.wins} V e {q.losses} D</p>}</div>
         ))}
       </div>
+      <h2>Honras recebidas</h2>
+      <ul className="honors">
+        {(Object.keys(HONOR) as HonorKind[]).map(kind => <li key={kind}><Icon name={HONOR[kind].icon} /><strong>{profile.honors[kind]}</strong>{HONOR[kind].label}</li>)}
+      </ul>
       <h2>Partidas simuladas desta conta</h2>
       {history.length > 0 && (
         <label className="filter">Modo
           <select value={mode} onChange={e => setMode(e.target.value)}>
             <option value="">Todos</option>
-            {MODES.map(m => <option key={m.mode}>{m.name}</option>)}
+            {MODES.filter(m => m.mode !== 'practice').map(m => <option key={m.mode}>{m.name}</option>)}
           </select>
         </label>
+      )}
+      {shown.length > 0 && (
+        <div className="summary">
+          <dl>
+            {([
+              ['Aproveitamento', `${Math.round((total.wins / total.games) * 100)}%`, `${total.wins} V e ${total.games - total.wins} D`],
+              ['KDA', decimal.format(total.kda), 'abates e assistências por morte'],
+              ['Dano por minuto', decimal.format(Math.round(total.damage)), 'médias da simulação'],
+              ['Tropas por minuto', decimal.format(total.cs), 'médias da simulação'],
+            ] as const).map(([label, value, detail]) => <div key={label}><dt>{label}</dt><dd><strong>{value}</strong><small>{detail}</small></dd></div>)}
+          </dl>
+          <table>
+            <caption>Campeões mais usados</caption>
+            <thead><tr><th>Campeão</th><th>Partidas</th><th>Vitórias</th><th>KDA</th></tr></thead>
+            <tbody>{total.champions.map(c => <tr key={c.id}><th scope="row"><Art kind="tiles" id={c.id} skin={0} /><span>{champion(c.id)?.name}</span></th><td>{c.games}</td><td>{Math.round((c.wins / c.games) * 100)}%</td><td>{decimal.format(c.kda)}</td></tr>)}</tbody>
+          </table>
+        </div>
       )}
       {history.length > 0 && !shown.length && <p className="muted">Nenhuma partida neste modo.</p>}
       {!history.length && <p className="muted">Nenhuma ainda. Termine uma partida simulada e ela aparece aqui.</p>}

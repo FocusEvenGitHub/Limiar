@@ -68,11 +68,11 @@ Medidas aproximadas, em % da largura (L) ou altura (A) da tela.
 ## Acceptance criteria
 
 - [ ] AC1. Cada item aprovado de D1 a D21 aparece em captura 1920×1080 ao lado do quadro da referência, aprovada pelo Henry.
-- [ ] AC2. A barra continua avançando da Home até cobrir a tela ao fim do carregamento, só com `transform` e `opacity`.
+- [x] AC2. A barra continua avançando da Home até cobrir a tela ao fim do carregamento, só com `transform` e `opacity`.
   A tela de partida continua como está até a [spec 005](005-independent-base.md) removê-la; não vale refazê-la aqui.
-- [ ] AC3. Seleção cabe em 1024×640 e 2560×1440.
-- [ ] AC4. Tudo funciona pelo teclado, os ícones têm nome acessível e o movimento reduzido para as animações.
-- [ ] AC5. Testes do Rust, da interface e de ponta a ponta passam.
+- [x] AC3. Seleção cabe em 1024×640 e 2560×1440.
+- [x] AC4. Tudo funciona pelo teclado, os ícones têm nome acessível e o movimento reduzido para as animações.
+- [x] AC5. Testes do Rust, da interface e de ponta a ponta passam.
 
 ## Implementation plan
 
@@ -92,3 +92,14 @@ Medidas aproximadas, em % da largura (L) ou altura (A) da tela.
 - D17 parcial: faltam runa e feitiços nas faixas do carregamento. `Player` não leva esses dados; entraram com a spec 011.
 - As faixas do topo se posicionam pela própria seção: a animação de entrada mudava a referência e as empurrava para baixo. O teste de ponta a ponta agora confere isso.
 - D19: faixas de 43% L, e não 41%, para caber o visual e o destaque em 1024×640. Função fora da faixa: `Player` não a leva.
+
+## Revisão dos critérios (2026-12-26)
+
+- **AC1: pendente.** Os itens D1 a D21 estão prontos, e o Henry aprovou as etapas e, depois, os oito ajustes da spec 016. A aprovação
+  item a item, com capturas lado a lado em 1920×1080, não foi registrada. Só ele pode fechar.
+- AC2: a barra avança em cada etapa (`data-phase`) e as folhas cobrem a tela no fim do carregamento; o teste do ciclo confere
+  `cover-left`. A spec 016 trocou a cena do carregamento sem mudar esse movimento. Todos os `@keyframes` usam só `transform` e `opacity`.
+- AC3: "seleção cabe em 1024×640" e "2560×1440".
+- AC4: "só com o teclado, com nomes acessíveis e sem movimento". A barra de tempo é a exceção (ver spec 019).
+- AC5: regressão completa em `PROGRESS.md`.
+- "MVP", honra e emotes, que eram non-goals aqui, vieram depois, por pedido do Henry, nas specs 018 e 019.
