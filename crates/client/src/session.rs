@@ -85,7 +85,7 @@ impl Session {
             Request::Profile => {
                 let account = self.signed_in()?;
                 let (progress, queues) = (self.world.progress(account.id)?, self.world.rankings(account.id)?);
-                json(profile(account.name, progress, queues))
+                json(profile(account.name, progress, queues, self.world.honors(account.id)?))
             }
             Request::Collection => json(self.world.collection(id()?)?),
             Request::Clash => json(id().map(|_| clash())?),

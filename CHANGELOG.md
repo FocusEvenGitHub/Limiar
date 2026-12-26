@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.2 (em andamento) — pós-jogo, honra e estatísticas (spec 018)
+
+- MVP e melhor da derrota, calculados com os números do placar. Valem também para partidas antigas.
+- Aba **Estatísticas** no resultado: dano, ouro, tropas e participação, jogador a jogador.
+- **Honra:** um reconhecimento por partida a um colega de time. Aparece no perfil de quem recebe e não rende nada.
+- Pedido de amizade direto do placar.
+- Perfil com aproveitamento, KDA, médias por minuto e campeões mais usados, conforme o modo.
+
 ## v1.2 (em andamento) — treino, simulados e personalizadas (spec 017)
 
 - **Treino:** um contra um, com todos os campeões liberados. Não rende nada e não entra no histórico.

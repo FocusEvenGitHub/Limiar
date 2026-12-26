@@ -103,6 +103,34 @@ pub struct MatchResult {
     /// Origem de todos os números. Vazia em partidas antigas.
     #[serde(default)]
     pub seed: Option<u32>,
+    /// Colega que esta conta reconheceu.
+    #[serde(default)]
+    pub honor: Option<Honor>,
+}
+
+/// `player` é a posição em `MatchResult::players`.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Honor {
+    pub player: usize,
+    pub kind: HonorKind,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum HonorKind {
+    Calm,
+    Teamwork,
+    Leadership,
+}
+
+impl HonorKind {
+    pub fn key(self) -> &'static str {
+        match self {
+            Self::Calm => "calm",
+            Self::Teamwork => "teamwork",
+            Self::Leadership => "leadership",
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -216,6 +244,10 @@ pub enum Command {
     },
     SetBans {
         on: bool,
+    },
+    /// No resultado: reconhece um colega do próprio time.
+    Honor {
+        honor: Honor,
     },
     /// Procura partida ou, nos modos sem fila, começa.
     StartQueue,

@@ -400,6 +400,32 @@ main > section { animation: enter .45s var(--ease) both; }
 :is(.post, .board) tr[data-me=true] th { color: var(--ember); }
 
 .rewards { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; font-variant-numeric: tabular-nums; }
+.honor { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .7rem; font-weight: 600; }
+.honor .icon { width: 1.15rem; height: 1.15rem; color: var(--ember); }
+.honor button { display: flex; align-items: center; gap: .4rem; }
+:is(.honor, .pick) button { padding: .4rem .8rem; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+:is(.honor, .pick) button:hover { border-color: var(--edge); }
+.post table { background: rgb(23 18 28 / .86); border-radius: 9px; padding: .3rem .9rem; border-collapse: separate; border-spacing: 0; }
+.post th em { font-style: normal; font-weight: 700; color: var(--warn); }
+.post th .quiet { margin-left: .6rem; font-size: .85rem; }
+.pick { display: flex; flex-wrap: wrap; gap: .5rem; }
+.pick button[aria-pressed=true] { background: var(--raised); border-color: var(--ember); }
+.stats { display: grid; gap: .8rem; }
+.stats th:first-child { width: 32% !important; }
+.stats tbody .art { width: 1.8rem !important; }
+.stats tbody :is(td, th) { padding-block: .22rem; }
+.stats i { display: inline-block; vertical-align: middle; width: calc(var(--part) * (100% - 6rem)); min-width: 2px; height: .55rem; margin-right: .6rem; border-radius: 0 4px 4px 0; background: var(--ember); }
+.stats [data-side=foe] i { background: #9485e6; }
+.honors { display: flex; flex-wrap: wrap; gap: .5rem 2.4rem; }
+.honors li { display: flex; align-items: center; gap: .5rem; }
+.honors .icon { width: 1.4rem; height: 1.4rem; color: var(--ember); }
+.summary { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem 3rem; align-items: start; margin: 1rem 0 1.5rem; }
+.summary dl { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+.summary dt { color: var(--muted); }
+.summary dd { display: grid; margin: 0; }
+.summary dd strong { font-size: 1.6rem; line-height: 1.3; }
+.summary dd small { color: var(--muted); }
+.summary .art { display: inline-block; vertical-align: middle; width: 1.9rem; aspect-ratio: 1; border-radius: 3px; margin-right: .6rem; }
 .rewards em { font-style: normal; font-weight: 700; color: var(--warn); }
 
 /* Páginas */

@@ -32,8 +32,8 @@ moedas fictícias e pontos de ranking, e as moedas compram campeões e visuais. 
 | ![Tela de entrada com nome e senha do Limiar](docs/screenshots/entrada.jpg) | ![Perfil com nível, histórico e extrato](docs/screenshots/perfil.jpg) |
 | **Análise, com perfil inventado** | **Carregamento** |
 | ![Página de análise com ranking, evolução, campeões e itens](docs/screenshots/analise.jpg) | ![Carregamento no vale, com os dois times](docs/screenshots/carregamento.jpg) |
-| **Partida personalizada** | |
-| ![Dez lugares, com simulados e níveis à escolha](docs/screenshots/personalizada.jpg) | |
+| **Partida personalizada** | **Estatísticas da partida** |
+| ![Dez lugares, com simulados e níveis à escolha](docs/screenshots/personalizada.jpg) | ![Ouro de cada jogador, em barras, nos dois times](docs/screenshots/estatisticas.jpg) |
 
 Dados, saldos e jogadores são fictícios. As artes de campeões são da Riot Games, obtidas pelo Data Dragon. As cenas da Home e do
 carregamento são originais do Limiar: código em `scripts/scenes.glsl`, renderizado por `scripts/scenes.sh`.

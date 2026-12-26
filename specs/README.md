@@ -24,3 +24,4 @@ Status: `Draft` → `Approved` → `In Progress` → `Implemented` → `Verified
 | [015](015-limiar-analytics.md) | Limiar Analytics | In Progress |
 | [016](016-visual-finish.md) | Acabamento visual | Implemented |
 | [017](017-practice-bots-custom.md) | Treino, simulados e personalizadas | Implemented |
+| [018](018-advanced-post-game.md) | Pós-jogo avançado, honra e estatísticas | Implemented |

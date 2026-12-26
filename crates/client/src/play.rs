@@ -617,6 +617,11 @@ impl Play {
     }
 
     /// Mostra um resultado já gravado.
+    /// Resultado que a conta está vendo.
+    pub fn result(&mut self, account: AccountId) -> Option<&mut MatchResult> {
+        self.results.get_mut(&account).map(|(_, result)| result)
+    }
+
     pub fn show(&mut self, account: AccountId, mode: Mode, result: MatchResult) {
         self.results.insert(account, (mode, result));
     }
@@ -811,6 +816,7 @@ impl Play {
                     reward: None,
                     ranking: None,
                     seed: Some(seed),
+                    honor: None,
                 };
                 (account, game.mode, result)
             })

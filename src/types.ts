@@ -31,7 +31,10 @@ export interface Player { name: string; champion: string; skin: number; ally: bo
 export interface Match { startedAt: number; endsAt: number; mode: string; chat: string; players: Player[] }
 export interface PlayerResult extends Player { kills: number; deaths: number; assists: number; damage: number; gold: number; cs: number }
 export interface Reward { ip: number; rp: number; xp: number; levelUp: number | null }
-export interface MatchResult { id: string; playedAt: number; durationSecs: number; mode: string; win: boolean; players: PlayerResult[]; reward: Reward | null; ranking: { change: number; tier: string; points: number } | null }
+export interface MatchResult { id: string; playedAt: number; durationSecs: number; mode: string; win: boolean; players: PlayerResult[]; reward: Reward | null; ranking: { change: number; tier: string; points: number } | null; honor: Honor | null }
+export type HonorKind = 'calm' | 'teamwork' | 'leadership'
+/** `player` é a posição em `MatchResult.players`. */
+export interface Honor { player: number; kind: HonorKind }
 
 export type Phase =
   | { name: 'home' }
@@ -60,7 +63,7 @@ export interface View {
 export interface Settings { motion: 'system' | 'reduced' | 'full'; fullscreen: boolean; socialOpen: boolean; matchAlert: boolean; backdrop: string }
 export interface Champion { id: string; name: string; title: string; tags: string[]; skins: { num: number; name: string }[] }
 export interface Catalog { version: string; champions: Champion[]; spells: { id: string; name: string }[] }
-export interface Profile { name: string; level: number; xpInLevel: number; xpToNext: number; queues: { queue: string; tier: string | null; points: number; wins: number; losses: number }[] }
+export interface Profile { name: string; level: number; xpInLevel: number; xpToNext: number; queues: { queue: string; tier: string | null; points: number; wins: number; losses: number }[]; honors: Record<HonorKind, number> }
 export interface Collection { champions: string[]; skins: string[] }
 export type Currency = 'ip' | 'rp'
 export interface Offer { champion: string; skin: number; ip: number | null; rp: number }
@@ -79,6 +82,7 @@ export type Command =
   | { type: 'setBot'; seat: number; level: Level | null }
   | { type: 'setLevel'; level: Level }
   | { type: 'setBans'; on: boolean }
+  | { type: 'honor'; honor: Honor }
   | { type: 'hover' | 'ban' | 'pick'; champion: string }
   | { type: 'setSpells'; spells: [string, string] }
   | { type: 'setRunes'; page: string }

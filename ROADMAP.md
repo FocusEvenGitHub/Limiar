@@ -77,7 +77,7 @@ Cada versão só começa depois da aprovação da anterior. Cada spec tem um PR.
 
 - [x] Acabamento visual, com cenas próprias ([spec 016](specs/016-visual-finish.md)).
 - [x] Treino, partidas contra simulados e personalizadas ([spec 017](specs/017-practice-bots-custom.md)).
-- [ ] Pós-jogo avançado, honra e destaques.
+- [x] Pós-jogo avançado, honra e destaques ([spec 018](specs/018-advanced-post-game.md)).
 - [ ] Seleção com filtro por função e emotes.
 
 ## Fora do escopo
