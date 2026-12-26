@@ -44,7 +44,7 @@ export default function Profile() {
         <label className="filter">Modo
           <select value={mode} onChange={e => setMode(e.target.value)}>
             <option value="">Todos</option>
-            {MODES.map(m => <option key={m.mode}>{m.name}</option>)}
+            {MODES.filter(m => m.mode !== 'practice').map(m => <option key={m.mode}>{m.name}</option>)}
           </select>
         </label>
       )}

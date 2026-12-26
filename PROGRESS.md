@@ -4,16 +4,17 @@ Diário para retomar o trabalho. O plano está no [ROADMAP.md](ROADMAP.md) e o d
 
 ## Última atividade concluída
 
-Spec 015 (Limiar Analytics), etapas 1 e 2: módulo com perfis inventados e adaptador da Riot desligado.
+Spec 017: treino, partidas contra simulados e personalizadas. Antes dela, a spec 016 (acabamento visual).
 
 ## Em execução
 
-Nada. A cópia de trabalho `.worktrees/core` está em `feat/015-limiar-analytics`.
+Specs 018 (pós-jogo) e 019 (seleção), na cópia de trabalho `.worktrees/core`, cada uma em uma branch sobre a anterior.
 
 ## Próximas tarefas
 
-1. Henry: registrar o produto na Riot e obter a chave pessoal. Depois, a etapa 3 da spec 015, com aprovação própria.
-2. Henry: testar em um PC com Windows (várias janelas, aviso de segunda abertura e medições).
+1. Spec 018, spec 019 e revisão dos critérios pendentes das specs 004 e 007.
+2. Henry: registrar o produto na Riot e obter a chave pessoal. Depois, a etapa 3 da spec 015, com aprovação própria.
+3. Henry: testar em um PC com Windows (várias janelas, aviso de segunda abertura e medições).
 
 ## Bloqueios
 
@@ -35,12 +36,15 @@ Nada. A cópia de trabalho `.worktrees/core` está em `feat/015-limiar-analytics
 | 2026-12-26, spec 012 | 47 | 5 | 11 |
 | 2026-12-26, spec 013 | 48 | 5 | 11 |
 | 2026-12-26, spec 015, etapas 1 e 2 | 67 | 8 | 13 |
+| 2026-12-26, spec 016 | 67 | 8 | 14 |
+| 2026-12-26, spec 017 | 73 | 8 | 17 |
 
 ## Commits e PRs
 
 - PR #1 (spec 002) e PR #2 (spec 003): integrados.
 - PRs #3 a #10 (specs 004 a 013): aprovados pelo Henry. Do #4 em diante, cada um foi integrado no ramo do anterior, e não na `main`.
 - PR #11: levou as specs 005 a 013 para a `main`. PR #12: spec 014. Ambos integrados.
+- PR #13: spec 015, integrado. PR #14: spec 016, aberto. A spec 017 parte dela.
 
 ## Decisões tomadas autonomamente
 

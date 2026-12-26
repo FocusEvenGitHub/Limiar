@@ -1,19 +1,24 @@
 import type { IconName } from './icons'
-import type { Mode, PlayerResult, Profile, Presence, Role } from './types'
+import type { Level, Mode, PlayerResult, Profile, Presence, Role } from './types'
 
 export const clock = (seconds: number) => {
   const s = Math.max(0, Math.floor(seconds))
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-export const MODES: { mode: Mode; name: string; detail: string }[] = [
+/** `direct`: começa sem fila nem aceite. */
+export const MODES: { mode: Mode; name: string; detail: string; direct?: boolean }[] = [
   { mode: 'draft', name: 'Escolha alternada', detail: '5×5, sem valer pontos' },
   { mode: 'rankedSolo', name: 'Ranqueada solo/duo', detail: 'Sozinho ou em dupla' },
   { mode: 'rankedFlex', name: 'Ranqueada flexível', detail: 'Grupo de até cinco' },
   { mode: 'aram', name: 'ARAM', detail: 'Uma rota, partidas curtas' },
+  { mode: 'bots', name: 'Contra simulados', detail: 'Rende metade', direct: true },
+  { mode: 'practice', name: 'Treino', detail: 'Todos os campeões, sem recompensa', direct: true },
+  { mode: 'custom', name: 'Personalizada', detail: 'Monte os dois times', direct: true },
 ]
 
 export const ROLE: Record<Role, string> = { top: 'Topo', jungle: 'Selva', mid: 'Meio', bottom: 'Atirador', support: 'Suporte', fill: 'Qualquer' }
+export const LEVEL: Record<Level, string> = { easy: 'Fácil', medium: 'Médio', hard: 'Difícil' }
 export const PRESENCE: Record<Presence, string> = { online: 'Online', inParty: 'Em um grupo', inGame: 'Em partida', offline: 'Offline' }
 
 const plain = (text: string) => text.normalize('NFD').replace(/[^a-zA-Z0-9]/g, '').toLowerCase()

@@ -29,6 +29,8 @@ pub struct Slot {
     /// Intenção de escolha. Nunca vem preenchida nos adversários.
     pub hover: Option<String>,
     pub skin: u32,
+    /// Ninguém joga neste lugar.
+    pub empty: bool,
 }
 
 /// A seleção como uma conta a vê: 0 a 4 são sempre aliados.
@@ -44,6 +46,10 @@ pub struct ChampionSelect {
     /// Um por lugar, revelados juntos ao fim da fase de bans. `None`: não baniu.
     pub bans: Vec<Option<String>>,
     pub my_ban: Option<String>,
+    /// Falso quando a partida não tem banimentos.
+    pub banning: bool,
+    /// Todos os campeões liberados, como no treino.
+    pub free: bool,
     pub spells: [String; 2],
     pub rune_page: String,
     pub rune_pages: Vec<String>,
@@ -69,6 +75,10 @@ pub(crate) struct Cell {
     pub name: String,
     pub role: Role,
     pub accepted: bool,
+    /// Ninguém joga neste lugar.
+    pub empty: bool,
+    /// Peso na chance de vitória.
+    pub power: u32,
     pub champion: Option<String>,
     pub skin: u32,
     pub ban: Option<String>,
@@ -84,6 +94,8 @@ pub(crate) struct Draft {
     pub step: Step,
     /// Posição em `PICK_ORDER` durante as escolhas.
     pub turn: usize,
+    pub banning: bool,
+    pub free: bool,
     pub started_at: u64,
     pub ends_at: u64,
 }
@@ -188,12 +200,15 @@ impl Draft {
                     champion: c.champion.clone(),
                     hover: c.hover.clone().filter(|_| ally),
                     skin: if ally { c.skin } else { 0 },
+                    empty: c.empty,
                 })
                 .collect(),
             me: seen_from(cell, cell),
             active: self.active().map(|c| seen_from(cell, c)),
             bans: if self.step == Step::Ban { vec![] } else { seen().map(|(_, c)| c.ban.clone()).collect() },
             my_ban: mine.ban.clone(),
+            banning: self.banning,
+            free: self.free,
             spells: mine.spells.clone(),
             rune_page: mine.rune_page.clone(),
             rune_pages: RUNE_PAGES.map(Into::into).to_vec(),
@@ -201,20 +216,23 @@ impl Draft {
         }
     }
 
-    /// Todos os jogadores, com o time de `cell` primeiro.
-    pub fn players(&self, cell: usize) -> Vec<Player> {
+    /// Todos os jogadores e os lugares deles, com o time de `cell` primeiro.
+    pub fn players(&self, cell: usize) -> Vec<(usize, Player)> {
         (0..10)
-            .map(|i| {
-                let c = &self.cells[seen_from(cell, i)];
-                Player {
+            .map(|i| (i, seen_from(cell, i)))
+            .filter(|(_, at)| !self.cells[*at].empty)
+            .map(|(i, at)| {
+                let c = &self.cells[at];
+                let player = Player {
                     name: c.name.clone(),
                     champion: c.champion.clone().unwrap_or_default(),
                     skin: c.skin,
                     ally: i < 5,
-                    me: seen_from(cell, i) == cell,
+                    me: at == cell,
                     spells: c.spells.to_vec(),
                     rune_page: c.rune_page.clone(),
-                }
+                };
+                (at, player)
             })
             .collect()
     }

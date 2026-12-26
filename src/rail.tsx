@@ -1,11 +1,11 @@
 import { type ReactNode, useEffect, useState } from 'react'
 import { Avatar } from './avatar'
-import { MODES, ROLE, clock } from './format'
+import { LEVEL, MODES, ROLE, clock } from './format'
 import { Icon, type IconName } from './icons'
 import { act, useLoad, useStore } from './store'
 import { TimeBar, Timer } from './timer'
 import { get } from './transport'
-import type { Lobby, Mode, Phase, Role } from './types'
+import type { Level, Lobby, Mode, Phase, Role } from './types'
 
 export type Page = 'collection' | 'store' | 'clash' | 'analytics' | 'profile' | 'settings' | null
 
@@ -103,11 +103,11 @@ function Dock({ phase, open, toggle, back }: { phase: Phase; open: boolean; togg
     case 'home': return dock(main('Jogar', toggle, { 'aria-expanded': open }))
     case 'lobby': return dock(
       leads(phase)
-        ? main('Procurar', () => void act({ type: 'startQueue' }), { 'aria-label': 'Procurar partida' })
+        ? main(direct(phase.mode) ? 'Começar' : 'Procurar', () => void act({ type: 'startQueue' }), { 'aria-label': direct(phase.mode) ? 'Começar partida' : 'Procurar partida' })
         : main('Aguarde', () => undefined, { disabled: true, 'aria-label': 'Só quem lidera o grupo procura partida', title: 'Só quem lidera o grupo procura partida' }),
       <Pips {...phase} />,
       <>
-        {phase.mode !== 'aram' && <p className="stem-roles" role="img" aria-label={`Funções: ${mine(phase).roles.map(r => ROLE[r]).join(' e ')}`}>{mine(phase).roles.map(r => <Icon key={r} name={r} />)}</p>}
+        {usesRoles(phase.mode) && <p className="stem-roles" role="img" aria-label={`Funções: ${mine(phase).roles.map(r => ROLE[r]).join(' e ')}`}>{mine(phase).roles.map(r => <Icon key={r} name={r} />)}</p>}
         <button aria-expanded={open} aria-label={open ? 'Fechar grupo' : 'Ver grupo'} onClick={toggle}>Grupo</button>
       </>,
     )
@@ -132,12 +132,15 @@ function Dock({ phase, open, toggle, back }: { phase: Phase; open: boolean; togg
   }
 }
 
+const direct = (mode: Mode) => MODES.some(m => m.mode === mode && m.direct)
+/** Na ARAM não há funções; na personalizada, a função é a do lugar. */
+const usesRoles = (mode: Mode) => mode !== 'aram' && mode !== 'custom'
 const mine = ({ members }: Pick<Lobby, 'members'>) => members.find(m => m.me)!
 const leads = (group: Pick<Lobby, 'members'>) => mine(group).leader
 
 function Pips({ members, limit }: Pick<Lobby, 'members' | 'limit'>) {
   return (
-    <p className="pips" role="img" aria-label={`Grupo com ${members.length} de ${limit}`}>
+    <p className="pips" data-wide={limit > 5} role="img" aria-label={`Grupo com ${members.length} de ${limit}`}>
       {Array.from({ length: limit }, (_, i) => <i key={i}>{members[i] && <Avatar name={members[i].name} />}</i>)}
     </p>
   )
@@ -150,15 +153,17 @@ function Modes() {
   return (
     <section className="flyout" aria-label="Modos de jogo">
       <h2>O que vamos jogar?</h2>
-      <ul className="modes">
-        {MODES.map(m => (
-          <li key={m.mode}>
-            <button onClick={() => create(m.mode)}>
-              <strong>{m.name}</strong><span>{m.detail}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      {[false, true].map(direct => (
+        <ul key={String(direct)} className="modes" aria-label={direct ? 'Sem fila' : 'Com fila'}>
+          {MODES.filter(m => Boolean(m.direct) === direct).map(m => (
+            <li key={m.mode}>
+              <button onClick={() => create(m.mode)}>
+                <strong>{m.name}</strong><span>{m.detail}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ))}
       {last && <button className="last-mode" onClick={() => create(last.mode)}><small>Última partida</small>{last.name}</button>}
     </section>
   )
@@ -174,20 +179,29 @@ function Party({ lobby }: { lobby: Lobby }) {
     void act({ type: 'setRoles', roles: index === 0 ? [role, swapped] : [swapped, role] })
   }
   return (
-    <section className="flyout" aria-label="Grupo">
+    <section className="flyout" aria-label="Grupo" data-wide={lobby.mode === 'custom'}>
       <h2>{lobby.modeLabel}</h2>
       {lobby.notice && <p className="notice">{lobby.notice}</p>}
+      {lobby.mode === 'custom' && <Teams lobby={lobby} leader={leader} />}
       <ul className="party">
         {lobby.members.map(m => (
           <li key={m.id}>
             <Avatar name={m.name} /><span>{m.name}{m.leader && <small> Líder</small>}</span>
-            {lobby.mode !== 'aram' && <span className="party-roles" role="img" aria-label={m.roles.map(r => ROLE[r]).join(' e ')}>{m.roles.map(r => <Icon key={r} name={r} />)}</span>}
+            {usesRoles(lobby.mode) && <span className="party-roles" role="img" aria-label={m.roles.map(r => ROLE[r]).join(' e ')}>{m.roles.map(r => <Icon key={r} name={r} />)}</span>}
             {m.me ? <small>Você</small> : leader && <button className="quiet" onClick={() => void act({ type: 'kick', member: m.id })} aria-label={`Remover ${m.name}`}>Remover</button>}
           </li>
         ))}
       </ul>
-      {lobby.members.length < lobby.limit && <p className="muted">Cabem mais {lobby.limit - lobby.members.length}. {leader ? 'Convide pela lista de amigos. ' : ''}Lugares vazios ficam com jogadores simulados.</p>}
-      {lobby.mode !== 'aram' && (
+      {lobby.mode === 'practice' && <p className="muted">Você contra um simulado da mesma função. Todos os campeões ficam liberados, e nada é gravado.</p>}
+      {lobby.mode !== 'custom' && lobby.members.length < lobby.limit && <p className="muted">Cabem mais {lobby.limit - lobby.members.length}. {leader ? 'Convide pela lista de amigos. ' : ''}Lugares vazios ficam com jogadores simulados.</p>}
+      {lobby.level && (
+        <label className="filter">Adversários
+          <select value={lobby.level} disabled={!leader} onChange={e => void act({ type: 'setLevel', level: e.target.value as Level })}>
+            {Object.entries(LEVEL).map(([level, label]) => <option key={level} value={level}>{label}</option>)}
+          </select>
+        </label>
+      )}
+      {usesRoles(lobby.mode) && (
         <div className="roles">
           {(['Primeira função', 'Segunda função'] as const).map((label, i) => (
             <label key={label}>{label}
@@ -200,5 +214,44 @@ function Party({ lobby }: { lobby: Lobby }) {
       )}
       <button className="quiet" onClick={() => void act({ type: 'leaveLobby' })}>Sair do grupo</button>
     </section>
+  )
+}
+
+const SEAT_ROLES = ['top', 'jungle', 'mid', 'bottom', 'support'] as const
+
+/** Os dez lugares da personalizada. Cada pessoa troca o próprio; quem lidera cuida dos simulados. */
+function Teams({ lobby, leader }: { lobby: Lobby; leader: boolean }) {
+  return (
+    <>
+      <div className="teams">
+        {[0, 5].map(from => (
+          <ul key={from} aria-label={from ? 'Time violeta' : 'Time brasa'} data-side={from ? 'foe' : 'ally'}>
+            {lobby.seats.slice(from, from + 5).map((seat, i) => {
+              const at = from + i
+              const place = `${ROLE[SEAT_ROLES[i]!]}, time ${from ? 'violeta' : 'brasa'}`
+              const person = seat.kind === 'person' && lobby.members.find(m => m.id === seat.id)
+              return (
+                <li key={at} data-kind={seat.kind} data-me={person ? person.me : undefined}>
+                  <Icon name={SEAT_ROLES[i]!} />
+                  {person ? <><Avatar name={person.name} /><span>{person.name}</span></> : (
+                    <>
+                      {leader ? (
+                        <select aria-label={`Lugar: ${place}`} value={seat.kind === 'bot' ? seat.level : ''} onChange={e => void act({ type: 'setBot', seat: at, level: (e.target.value || null) as Level | null })}>
+                          <option value="">Vazio</option>
+                          {Object.entries(LEVEL).map(([level, label]) => <option key={level} value={level}>Simulado {label.toLowerCase()}</option>)}
+                        </select>
+                      ) : <span>{seat.kind === 'bot' ? `Simulado ${LEVEL[seat.level].toLowerCase()}` : 'Vazio'}</span>}
+                      {seat.kind === 'empty' && <button className="quiet" aria-label={`Ir para ${place}`} onClick={() => void act({ type: 'takeSeat', seat: at })}>Ir</button>}
+                    </>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        ))}
+      </div>
+      <label><input type="checkbox" checked={lobby.bans} disabled={!leader} onChange={e => void act({ type: 'setBans', on: e.target.checked })} /> Com banimentos</label>
+      <p className="muted">Entra no histórico, mas não rende moedas, experiência nem pontos.</p>
+    </>
   )
 }

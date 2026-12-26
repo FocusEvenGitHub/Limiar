@@ -4,7 +4,7 @@ use std::time::SystemTime;
 
 use crate::{
     champion_select::ChampionSelect,
-    matchmaking::{Invite, Lobby, Mode, Queue, ReadyCheck, Role},
+    matchmaking::{Invite, Level, Lobby, Mode, Queue, ReadyCheck, Role},
     progress::{RankChange, Reward},
     social::{Friend, Message},
     store::Currency,
@@ -201,6 +201,23 @@ pub enum Command {
     SetRoles {
         roles: [Role; 2],
     },
+    /// Personalizada: muda de lugar.
+    TakeSeat {
+        seat: usize,
+    },
+    /// Personalizada: põe, troca ou tira (`None`) um simulado.
+    SetBot {
+        seat: usize,
+        level: Option<Level>,
+    },
+    /// Nível dos adversários, no treino e contra simulados.
+    SetLevel {
+        level: Level,
+    },
+    SetBans {
+        on: bool,
+    },
+    /// Procura partida ou, nos modos sem fila, começa.
     StartQueue,
     CancelQueue,
     AcceptMatch,

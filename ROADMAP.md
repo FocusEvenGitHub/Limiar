@@ -76,7 +76,7 @@ Cada versão só começa depois da aprovação da anterior. Cada spec tem um PR.
 ## v1.2 — Partida completa
 
 - [x] Acabamento visual, com cenas próprias ([spec 016](specs/016-visual-finish.md)).
-- [ ] Treino, partidas contra simulados e personalizadas.
+- [x] Treino, partidas contra simulados e personalizadas ([spec 017](specs/017-practice-bots-custom.md)).
 - [ ] Pós-jogo avançado, honra e destaques.
 - [ ] Seleção com filtro por função e emotes.
 
