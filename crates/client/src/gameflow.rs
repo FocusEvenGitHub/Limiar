@@ -2,12 +2,15 @@
 use serde::Serialize;
 
 use crate::{
+    account::Account,
     core::{Connection, Envelope, Event, PROTOCOL, Phase, Snapshot},
     social::{Friend, Message, push_message},
 };
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct View {
+    /// Conta desta janela. `None` antes de entrar.
+    pub account: Option<Account>,
     pub connection: Connection,
     pub phase: Phase,
     pub friends: Vec<Friend>,
@@ -37,10 +40,11 @@ pub struct Machine {
     seq: u64,
 }
 
-impl Default for Machine {
-    fn default() -> Self {
+impl Machine {
+    pub fn new(account: Option<Account>) -> Self {
         Self {
             view: View {
+                account,
                 connection: Connection::Connecting,
                 phase: Phase::Home,
                 friends: Vec::new(),
@@ -51,9 +55,7 @@ impl Default for Machine {
             seq: 0,
         }
     }
-}
 
-impl Machine {
     pub fn view(&self) -> &View {
         &self.view
     }
@@ -160,7 +162,7 @@ mod tests {
         }
     }
     fn machine() -> Machine {
-        let mut m = Machine::default();
+        let mut m = Machine::new(None);
         m.restore(snapshot(1, 10, Phase::Home));
         m
     }

@@ -9,6 +9,7 @@ publish.workspace = true
 bridge = ["dep:tokio-tungstenite", "dep:futures-util", "tokio/net", "tokio/rt-multi-thread", "tokio/signal"]
 
 [dependencies]
+argon2 = "0.6"
 futures-util = { version = "0.3", optional = true, default-features = false, features = ["sink", "std"] }
 rusqlite = { version = "0.37", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }

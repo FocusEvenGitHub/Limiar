@@ -1,17 +1,17 @@
 //! Tipos compartilhados por todos os módulos.
 use serde::{Deserialize, Serialize};
-use std::{future::Future, pin::Pin, time::SystemTime};
+use std::time::SystemTime;
 
 use crate::{
     champion_select::ChampionSelect,
-    matchmaking::{Lobby, Queue, ReadyCheck},
+    matchmaking::{Lobby, Mode, Queue, ReadyCheck, Role},
     social::{Friend, Message},
+    store::Currency,
 };
 
-/// Versão do contrato entre provider e núcleo. Um snapshot com outra versão bloqueia as ações.
+/// Versão do contrato entre `World` e `Session`. Um snapshot com outra versão bloqueia as ações.
 pub const PROTOCOL: u32 = 2;
 
-pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 pub type Result<T> = std::result::Result<T, AppError>;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -26,6 +26,13 @@ impl AppError {
     }
     pub fn unavailable(message: impl Into<String>) -> Self {
         Self { code: "unavailable", message: message.into() }
+    }
+    /// A interface volta à tela de entrada.
+    pub fn unauthenticated() -> Self {
+        Self { code: "unauthenticated", message: "Entre em uma conta para continuar.".into() }
+    }
+    pub fn internal(message: impl Into<String>) -> Self {
+        Self { code: "internal", message: message.into() }
     }
     pub fn storage(error: impl std::fmt::Display) -> Self {
         Self { code: "storage", message: format!("Falha no banco local: {error}") }
@@ -145,6 +152,69 @@ pub struct Snapshot {
     pub phase: Phase,
     pub friends: Vec<Friend>,
     pub messages: Vec<Message>,
+}
+
+/// Toda variante corresponde a um clique do jogador.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum Command {
+    CreateLobby {
+        mode: Mode,
+    },
+    LeaveLobby,
+    Invite {
+        friend: String,
+    },
+    Kick {
+        member: String,
+    },
+    SetRoles {
+        roles: [Role; 2],
+    },
+    StartQueue,
+    CancelQueue,
+    AcceptMatch,
+    DeclineMatch,
+    Hover {
+        champion: String,
+    },
+    Ban {
+        champion: String,
+    },
+    Pick {
+        champion: String,
+    },
+    SetSpells {
+        spells: [String; 2],
+    },
+    SetRunes {
+        page: String,
+    },
+    SetSkin {
+        skin: u32,
+    },
+    ReturnHome,
+    PlayAgain,
+    /// Compra fictícia, sem dinheiro real.
+    BuyDemo {
+        champion: String,
+        skin: u32,
+        currency: Currency,
+    },
+    SendMessage {
+        friend: String,
+        text: String,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Fault {
+    Disconnect,
+    OutOfOrder,
+    Duplicate,
+    UnknownEvent,
+    ToggleVersion,
 }
 
 pub fn now_ms() -> u64 {
