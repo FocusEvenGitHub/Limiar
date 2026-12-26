@@ -75,6 +75,20 @@ diferentes: não compare os 106 MB com os 370 MB do Linux. Falta, em um PC real:
 
 Metas propostas para o Windows, a confirmar: primeira tela em até 1,5 s, CPU parada abaixo de 1% e RAM abaixo de 300 MB.
 
+Spec 015, Home sem abrir a Análise, 3 execuções (2026-12-26). "Antes" é a medição da spec 013, feita em outro momento:
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Primeira tela, mediana | cerca de 370 ms | 537 ms |
+| CPU parado na Home, 15 s | 0,33% | 0,40% |
+| Memória na Home (PSS) | 394 MB | 393 MB |
+| JavaScript inicial, gzip | 85,2 KB | 87,1 KB |
+| CSS, gzip | 12,1 KB | 12,3 KB |
+| Executável Linux | 10,9 MB | 11,0 MB |
+
+A página Análise soma 7,5 KB gzip, carregados só ao abri-la. A primeira tela varia entre sessões na mesma máquina (a spec 014 mediu
+579 ms em uma execução), então a diferença de tempo não foi atribuída a esta spec.
+
 ## O que já limita o consumo
 
 - Sem polling: a simulação dorme até o próximo prazo, e a interface recebe eventos.

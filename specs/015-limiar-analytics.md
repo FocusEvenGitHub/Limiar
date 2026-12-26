@@ -134,4 +134,5 @@ Em 2026-12-26, sem nenhuma chamada à Riot:
 - AC4: `stats.rs`. AC5: `the_server_limit_is_never_exceeded` e `a_429_stops_everything_until_the_time_given`.
 - AC6: `failures_have_their_own_text_and_never_the_key`, e busca no executável e no pacote da interface.
 - AC7: `hidden_queues_and_other_names_never_leave_the_gateway`. AC8: `forgetting_and_time_erase_everything_of_the_profile`.
+- Executável Linux de release: consulta feita com o `gateway` de demonstração e tela sem ele conferidas. No Windows, falta testar.
 - AC10: não feito.
