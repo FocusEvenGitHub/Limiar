@@ -1,13 +1,9 @@
-import { saveSettings, useLoad, useStore } from '../store'
-import { get } from '../transport'
+import { saveSettings, useStore } from '../store'
 import type { Settings as Values } from '../types'
-
-const STATUS = { simulated: 'Simulado', readOnlyDemo: 'Só leitura', unsupported: 'Sem suporte' }
 
 export default function Settings() {
   const settings = useStore(s => s.settings)
   const startupMs = useStore(s => s.startupMs)
-  const capabilities = useLoad(() => get('capabilities'))
   return (
     <section className="page">
       <h1 tabIndex={-1}>Ajustes</h1>
@@ -20,11 +16,6 @@ export default function Settings() {
           </select>
         </label>
       </div>
-      <h2>O que funciona nesta versão</h2>
-      <table>
-        <thead><tr><th>Recurso</th><th>Situação</th><th>Observação</th></tr></thead>
-        <tbody>{capabilities?.map(c => <tr key={c.name}><th scope="row">{c.name}</th><td data-status={c.status}>{STATUS[c.status]}</td><td>{c.note}</td></tr>)}</tbody>
-      </table>
       <h2>Sobre</h2>
       {startupMs !== null && <p className="muted">Primeira tela em {startupMs} ms.</p>}
       <p className="muted">Limiar não é endossado pela Riot Games e não reflete as opiniões da Riot Games nem de qualquer pessoa oficialmente envolvida na produção ou no gerenciamento das propriedades da Riot Games. Riot Games e todas as propriedades associadas são marcas comerciais ou marcas registradas da Riot Games, Inc.</p>

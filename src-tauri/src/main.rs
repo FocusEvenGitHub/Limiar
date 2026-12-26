@@ -53,10 +53,6 @@ fn ready(startup: State<'_, Startup>) -> u64 {
 }
 
 fn provider() -> Arc<dyn ClientProvider> {
-    #[cfg(feature = "league")]
-    if std::env::var("LIMIAR_PROVIDER").as_deref() == Ok("league") {
-        return Arc::new(limiar_client::integration::league::LeagueProvider);
-    }
     Arc::new(limiar_client::integration::mock::MockProvider::new(limiar_client::core::now_ms(), 1))
 }
 

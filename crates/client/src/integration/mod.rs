@@ -1,9 +1,7 @@
 //! Fronteira entre o app e qualquer origem de dados.
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use tokio::sync::mpsc;
 
-#[cfg(feature = "league")]
-pub mod league;
 pub mod mock;
 
 use crate::{
@@ -23,7 +21,6 @@ pub trait ClientProvider: Send + Sync {
     fn clash(&self) -> BoxFuture<'_, Result<Vec<Tournament>>>;
     fn news(&self) -> BoxFuture<'_, Result<Vec<News>>>;
     fn store(&self) -> BoxFuture<'_, Result<Store>>;
-    fn capabilities(&self) -> Vec<Capability>;
     /// Só o provider simulado provoca falhas.
     fn simulate(&self, _fault: Fault) -> Result<()> {
         Err(crate::core::AppError::unavailable("Disponível apenas na demonstração."))
@@ -69,11 +66,9 @@ pub enum Command {
     SetSkin {
         skin: u32,
     },
-    /// Encerra a partida simulada. Sem equivalente em uma integração real.
-    EndDemoMatch,
     ReturnHome,
     PlayAgain,
-    /// Compra fictícia. Não existe API oficial de compra; nenhum provider real deve aceitá-la.
+    /// Compra fictícia, sem dinheiro real.
     BuyDemo {
         champion: String,
         skin: u32,
@@ -93,19 +88,4 @@ pub enum Fault {
     Duplicate,
     UnknownEvent,
     ToggleVersion,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize)]
-pub struct Capability {
-    pub name: &'static str,
-    pub status: Status,
-    pub note: &'static str,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub enum Status {
-    Simulated,
-    ReadOnlyDemo,
-    Unsupported,
 }

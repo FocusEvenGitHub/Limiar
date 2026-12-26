@@ -119,8 +119,7 @@ fn can_follow(from: &Phase, to: &Phase) -> bool {
             | (Matchmaking(_), Matchmaking(_) | Lobby(_) | Home | ReadyCheck(_))
             | (ReadyCheck(_), ReadyCheck(_) | Matchmaking(_) | Lobby(_) | Home | ChampionSelect(_))
             | (ChampionSelect(_), ChampionSelect(_) | Matchmaking(_) | Lobby(_) | Home | Loading(_))
-            | (Loading(_), Loading(_) | InGame(_))
-            | (InGame(_), InGame(_) | PostGame(_))
+            | (Loading(_), Loading(_) | PostGame(_))
             | (PostGame(_), PostGame(_) | Home | Lobby(_))
     )
 }

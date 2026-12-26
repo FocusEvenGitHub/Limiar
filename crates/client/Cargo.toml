@@ -5,8 +5,6 @@ edition.workspace = true
 publish.workspace = true
 
 [features]
-# Provider real, desligado por padrão. Na v0.1 ele só responde "não autorizado".
-league = []
 # Servidor WebSocket local usado pelo navegador em desenvolvimento e pelo Playwright.
 bridge = ["dep:tokio-tungstenite", "dep:futures-util", "tokio/net", "tokio/rt-multi-thread", "tokio/signal"]
 

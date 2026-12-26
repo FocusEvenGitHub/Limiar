@@ -25,7 +25,7 @@ export interface ChampionSelect {
   chat: string
 }
 export interface Player { name: string; champion: string; skin: number; ally: boolean; me: boolean }
-export interface Match { startedAt: number; endsAt: number | null; mode: string; chat: string; players: Player[] }
+export interface Match { startedAt: number; endsAt: number; mode: string; chat: string; players: Player[] }
 export interface PlayerResult extends Player { kills: number; deaths: number; assists: number; damage: number; gold: number; cs: number }
 export interface MatchResult { id: string; playedAt: number; durationSecs: number; mode: string; win: boolean; players: PlayerResult[] }
 
@@ -35,7 +35,7 @@ export type Phase =
   | ({ name: 'matchmaking' } & Queue)
   | ({ name: 'readyCheck' } & ReadyCheck)
   | ({ name: 'championSelect' } & ChampionSelect)
-  | ({ name: 'loading' | 'inGame' } & Match)
+  | ({ name: 'loading' } & Match)
   | ({ name: 'postGame' } & MatchResult)
 
 export interface Friend { id: string; name: string; presence: Presence }
@@ -57,7 +57,6 @@ export interface Offer { champion: string; skin: number; essence: number | null;
 export interface Store { essence: number; rp: number; offers: Offer[] }
 export interface Tournament { name: string; day: string; startsAt: number }
 export interface News { kind: string; title: string; text: string; page: 'clash' | 'collection' | null }
-export interface Capability { name: string; status: 'simulated' | 'readOnlyDemo' | 'unsupported'; note: string }
 
 export type Command =
   | { type: 'createLobby'; mode: Mode }
@@ -70,6 +69,6 @@ export type Command =
   | { type: 'setSkin'; skin: number }
   | { type: 'buyDemo'; champion: string; skin: number; currency: 'essence' | 'rp' }
   | { type: 'sendMessage'; friend: string; text: string }
-  | { type: 'leaveLobby' | 'startQueue' | 'cancelQueue' | 'acceptMatch' | 'declineMatch' | 'endDemoMatch' | 'returnHome' | 'playAgain' }
+  | { type: 'leaveLobby' | 'startQueue' | 'cancelQueue' | 'acceptMatch' | 'declineMatch' | 'returnHome' | 'playAgain' }
 
 export type Fault = 'disconnect' | 'outOfOrder' | 'duplicate' | 'unknownEvent' | 'toggleVersion'

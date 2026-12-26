@@ -5,7 +5,6 @@ edition.workspace = true
 publish.workspace = true
 
 [features]
-league = ["limiar-client/league"]
 custom-protocol = ["tauri/custom-protocol"]
 
 [build-dependencies]
