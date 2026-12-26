@@ -44,10 +44,26 @@ Viabilidade: **Oficial** (API suportada), **Só LCU** (tecnicamente conhecida, s
 | Pré-partida | LCU | Só LCU | Médio | Simulada |
 | Dados durante a partida | Live Client Data API (local) | Oficial, com restrições de integridade | Médio | Simulada |
 | Pós-partida | Riot API (match) ou LCU | Oficial | Baixo | Simulada |
+| Loja e saldos (Essência Azul e RP) | Nenhuma API oficial encontrada | Só simulada; compra real vedada | Muito alto (dinheiro) | Não existe |
+| Entrar com a conta Riot | RSO, com backend próprio | Oficial, só com chave de produção | Médio | Não existe |
 | Clash | Riot API (clash), leitura; inscrição só na LCU | Oficial para leitura | Médio | Somente leitura, simulada |
 | Notificações locais | Sistema operacional | Oficial | Baixo | Alerta na barra de tarefas |
 
 A coluna "Só LCU" vem do conhecimento geral da comunidade sobre a LCU, não de documentação da Riot. Nenhum endpoint foi testado.
+
+## Loja e conta
+
+Conferido em 2026-12-26 nos [Docs LoL](https://developer.riotgames.com/docs/lol) e nas
+[políticas gerais](https://developer.riotgames.com/policies/general).
+
+- **Loja:** não encontramos API de compra nem de saldo de RP ou Essência Azul. Parte da página dos Docs LoL foi lida só em
+  resumo. A loja do Limiar pode existir como demonstração; a compra real fica no cliente da Riot.
+- **Conta:** o caminho oficial é o RSO. O jogador é levado a `auth.riotgames.com`, entra lá e volta ao aplicativo com uma
+  autorização, sem que o Limiar veja a senha. "This access is only available to developers with Production Level API Keys."
+- **Chave de produção:** a Riot a descreve como "meant for larger-size, professional projects" e avalia o produto antes.
+  Um projeto de uso pessoal provavelmente não a obtém.
+- **O que o RSO entrega:** identifica quem entrou. Não encontramos indicação de que permita comprar, entrar na fila ou abrir o jogo.
+- **Tela de login própria:** vedada pelo projeto, que não coleta credenciais da Riot.
 
 ## Portões para sair da simulação
 

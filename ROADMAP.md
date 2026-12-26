@@ -32,6 +32,16 @@ Proposta e limitações em [API_CAPABILITIES.md](docs/API_CAPABILITIES.md#propos
 - Lobby, fila, aceite manual, seleção e chat, um de cada vez, cada um com sua flag.
 - **Aceite:** toda ação parte de um clique; desligar a flag remove o recurso.
 
+## v0.6 — Loja e conta (pedido do Henry em 2026-12-26)
+
+Limites em [API_CAPABILITIES.md](docs/API_CAPABILITIES.md#loja-e-conta). As partes são independentes; cada uma terá sua spec.
+
+- **Loja simulada:** saldos fictícios de Essência Azul (antigo IP) e RP, preços fictícios e compra só na demonstração.
+- **Entrar com a Riot (RSO):** login na página da Riot, aberta no navegador. Depende de chave de produção e de backend próprio.
+- **Compra real:** sem API oficial conhecida; continua no cliente da Riot.
+- **Aceite:** a loja simulada nunca parece uma compra real; o Limiar nunca recebe a senha da Riot.
+
 ## Fora do roadmap
 
-Automação de aceite, ban ou escolha; estimativa de MMR; identificação de jogadores ocultos; loja; abrir ou forjar espólios.
+Automação de aceite, ban ou escolha; estimativa de MMR; identificação de jogadores ocultos; compra real
+dentro do Limiar; formulário próprio que peça a senha da Riot; abrir ou forjar espólios.
