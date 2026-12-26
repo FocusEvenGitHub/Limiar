@@ -1,47 +1,80 @@
 # Roadmap
 
-Cada versão só começa depois da aprovação da anterior.
+## Objetivo
+
+O Limiar é um projeto educacional e de portfólio. Ele transforma o conceito de redesign do Studio Fifty em um aplicativo
+desktop funcional e **independente**, em Rust e Tauri: contas próprias, progressão, carteira, loja, coleção, amigos, chat,
+grupos e o ciclo da partida até o resultado, com regras de negócio reais e dados persistentes.
+
+Não há gameplay, servidores da Riot, execução do League of Legends nem dinheiro real. (Definição do Henry, 2026-12-26.)
+
+Cada versão só começa depois da aprovação da anterior. Cada spec tem um PR.
+
+## Situação
+
+| Sistema | Hoje | Falta |
+|---|---|---|
+| Contas e login | Não existe; perfil fixo "Visitante" | Specs 006 e 007 |
+| Nível e ranking | Valores fixos no código | Specs 007 e 012 |
+| Carteira e loja | Regras no Rust, só em memória | Specs 007 e 008 |
+| Coleção | Posse inicial fixa e compras em memória | Spec 008 |
+| Amigos e chat | Seis amigos fictícios que não respondem; memória | Spec 009 |
+| Grupo, fila e aceite | Funcionam para um jogador; os demais são simulados | Spec 010 |
+| Bans e seleção | Regras completas para um jogador | Spec 011 |
+| Resultado e histórico | Resultado aleatório; histórico em SQLite, sem dono | Specs 005, 006 e 012 |
 
 ## v0.1 — Fluxo simulado (concluída)
 
-Aplicativo desktop com o ciclo completo simulado, identidade visual e recuperação de falhas.
-Critérios de aceitação: [spec da v0.1](specs/001-simulated-flow.md).
+- [x] Ciclo completo simulado, identidade visual e recuperação de falhas ([spec 001](specs/001-simulated-flow.md)).
 
-## v0.2 — Interface da referência e validação no Windows (atual)
-
-O projeto é de **uso pessoal** (decisão de 2026-12-26). Distribuir a outros jogadores exige, antes, registrar o produto na Riot.
+## v0.2 — Interface da referência (atual)
 
 - [x] Barra que avança, Home com novidades e CI ([spec 002](specs/002-advancing-rail.md)).
-- [ ] Testar instalação, fullscreen, alerta e medições em uma máquina Windows.
-- **Aceite:** medições do Windows em `PERFORMANCE.md`.
+- [x] Loja de demonstração, em memória ([spec 003](specs/003-demo-store.md)).
+- [ ] Interface mais fiel à referência ([spec 004](specs/004-reference-fidelity.md)). **Trabalho atual.**
 
-## v0.3 — Leitura (adiada pelo Henry em 2026-12-26)
+## v0.3 — Base independente e contas
 
-Proposta e limitações em [API_CAPABILITIES.md](docs/API_CAPABILITIES.md#proposta-para-a-v03-leitura-local).
+- [ ] Sem encaixe da Riot e sem fase de jogo: o carregamento leva ao resultado ([spec 005](specs/005-independent-base.md)).
+- [ ] Contas locais, login do Limiar e várias janelas ([spec 006](specs/006-local-accounts.md)).
+- **Aceite:** duas contas no mesmo computador têm perfil, ajustes e histórico separados, e tudo sobrevive a reinício.
 
-- `LeagueProvider` atrás de feature flag: conexão, fase da partida e perfil, somente leitura.
-- **Aceite:** nenhum token em log; reinício do cliente oficial não corrompe o estado.
+## v0.4 — Progressão e economia
 
-## v0.4 — Dados oficiais (depende de chave da Riot)
+- [ ] Nível, carteira e recompensas por partida ([spec 007](specs/007-progression-and-wallet.md)).
+- [ ] Loja e mochila persistentes ([spec 008](specs/008-persistent-store.md)).
+- **Aceite:** o saldo é sempre a soma do extrato, e nenhuma repetição, queda ou clique duplo paga ou cobra duas vezes.
 
-- Histórico, ranking e Clash pela Riot API, com a chave em um backend próprio e nunca no binário.
-- **Aceite:** limites de requisição respeitados; histórico real e simulado separados.
+## v0.5 — Social
 
-## v0.5 — Ações do jogador (depende de aprovação por recurso)
+- [ ] Amigos, presença e chat entre contas ([spec 009](specs/009-friends-and-chat.md)).
+- **Aceite:** duas janelas, com contas diferentes, conversam em tempo real e reencontram a conversa após reinício.
 
-- Lobby, fila, aceite manual, seleção e chat, um de cada vez, cada um com sua flag.
-- **Aceite:** toda ação parte de um clique; desligar a flag remove o recurso.
+## v0.6 — Partida entre contas
 
-## v0.6 — Loja e conta (pedido do Henry em 2026-12-26)
+- [ ] Grupo, fila e aceite compartilhados ([spec 010](specs/010-shared-lobby-and-queue.md)).
+- [ ] Banimentos e seleção compartilhados ([spec 011](specs/011-shared-champion-select.md)).
+- **Aceite:** duas contas fazem juntas o caminho do convite ao carregamento.
 
-Limites em [API_CAPABILITIES.md](docs/API_CAPABILITIES.md#loja-e-conta). As partes são independentes; cada uma terá sua spec.
+## v0.7 — Resultados
 
-- [x] **Loja simulada** ([spec 003](specs/003-demo-store.md), antecipada com aprovação do Henry): saldos fictícios de Essência Azul (antigo IP) e RP, preços fictícios e compra só na demonstração.
-- **Entrar com a Riot (RSO):** login na página da Riot, aberta no navegador. Depende de chave de produção e de backend próprio.
-- **Compra real:** sem API oficial conhecida; continua no cliente da Riot.
-- **Aceite:** a loja simulada nunca parece uma compra real; o Limiar nunca recebe a senha da Riot.
+- [ ] Resultado único por partida, ranking próprio e histórico ([spec 012](specs/012-results-and-ranking.md)).
+- **Aceite:** todos os participantes veem o mesmo resultado, com números coerentes entre os times.
 
-## Fora do roadmap
+## v1.0 — Portfólio
 
-Automação de aceite, ban ou escolha; estimativa de MMR; identificação de jogadores ocultos; compra real
-dentro do Limiar; formulário próprio que peça a senha da Riot; abrir ou forjar espólios.
+- [ ] Licença do repositório e aviso sobre as artes de terceiros.
+- [ ] Instalação, fullscreen, alerta e medições em um PC com Windows.
+- [ ] README com capturas e um roteiro curto de demonstração com duas contas.
+
+## Fora do escopo
+
+| Item | Motivo |
+|---|---|
+| Ler ou controlar o cliente da Riot (LCU), Riot API e abrir o League of Legends | O projeto é independente. Antes eram as metas v0.3 a v0.5 |
+| Entrar com a conta Riot (RSO) ou pedir a senha dela | O login é só do Limiar |
+| Compra ou recarga com dinheiro real | Não há monetização |
+| Gameplay, memória do jogo, injeção e Vanguard | Não há jogo |
+| Servidor na internet | Não pedido; a [ADR 0008](docs/adr/0008-um-mundo-local-varias-sessoes.md) diz o que mudaria |
+
+A pesquisa sobre as regras da Riot continua em [API_CAPABILITIES.md](docs/API_CAPABILITIES.md).

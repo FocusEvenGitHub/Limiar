@@ -5,7 +5,7 @@ export type Presence = 'online' | 'away' | 'inGame' | 'offline'
 
 export interface Member { id: string; name: string; me: boolean }
 export interface Lobby { mode: Mode; modeLabel: string; limit: number; members: Member[]; roles: [Role, Role]; notice: string | null }
-export interface Queue { modeLabel: string; startedAt: number; estimateSecs: number }
+export interface Queue { modeLabel: string; startedAt: number; estimateSecs: number; members: Member[]; limit: number }
 export interface ReadyCheck { modeLabel: string; startedAt: number; endsAt: number; accepted: boolean }
 export interface Slot { name: string; role: Role; champion: string | null; skin: number }
 export interface ChampionSelect {
@@ -51,7 +51,7 @@ export interface View {
 export interface Settings { motion: 'system' | 'reduced' | 'full'; fullscreen: boolean; socialOpen: boolean; matchAlert: boolean; backdrop: string }
 export interface Champion { id: string; name: string; title: string; tags: string[]; skins: { num: number; name: string }[] }
 export interface Catalog { version: string; champions: Champion[]; spells: { id: string; name: string }[] }
-export interface Profile { name: string; tag: string; level: number; queues: { queue: string; tier: string; points: number; wins: number; losses: number }[] }
+export interface Profile { name: string; tag: string; level: number; progress: number; queues: { queue: string; tier: string; points: number; wins: number; losses: number }[] }
 export interface Collection { champions: string[]; skins: string[]; loot: { name: string; kind: string; count: number }[] }
 export interface Offer { champion: string; skin: number; essence: number | null; rp: number; owned: boolean }
 export interface Store { essence: number; rp: number; offers: Offer[] }

@@ -10,3 +10,12 @@ Status: `Draft` → `Approved` → `In Progress` → `Implemented` → `Verified
 | [001](001-simulated-flow.md) | Fluxo completo simulado | Implemented |
 | [002](002-advancing-rail.md) | Barra que avança, Home com novidades e CI | Implemented |
 | [003](003-demo-store.md) | Loja de demonstração | Implemented |
+| [004](004-reference-fidelity.md) | Interface mais fiel à referência | In Review |
+| [005](005-independent-base.md) | Base independente, sem fase de jogo | Draft |
+| [006](006-local-accounts.md) | Contas locais e login do Limiar | Draft |
+| [007](007-progression-and-wallet.md) | Nível, carteira e recompensas | Draft |
+| [008](008-persistent-store.md) | Loja e mochila persistentes | Draft |
+| [009](009-friends-and-chat.md) | Amigos e chat entre contas | Draft |
+| [010](010-shared-lobby-and-queue.md) | Grupo, fila e aceite entre contas | Draft |
+| [011](011-shared-champion-select.md) | Banimentos e seleção entre contas | Draft |
+| [012](012-results-and-ranking.md) | Resultado único, ranking e histórico | Draft |

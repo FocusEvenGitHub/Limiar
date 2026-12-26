@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { Avatar } from './avatar'
 import { DemoPanel } from './demo'
 import { type Page, Rail } from './rail'
 import { Flow } from './screens/flow'
@@ -72,9 +73,20 @@ export function App() {
 
 function ProfileChip({ current, onOpen }: { current: boolean; onOpen: () => void }) {
   const profile = useLoad(() => get('profile'))
+  const online = useStore(s => s.view?.connection === 'connected')
   return (
     <button className="chip" aria-label="Perfil" aria-current={current ? 'page' : undefined} onClick={onOpen}>
-      <strong>{profile?.name}</strong><small>{profile?.queues[0]?.tier}</small>
+      {profile && (
+        <>
+          <span>
+            <i data-online={online}>{online ? 'Online' : 'Sem conexão'}</i>
+            <strong>{profile.name}</strong>
+            <small>{profile.queues[0]?.queue} <b>{profile.queues[0]?.tier} · {profile.queues[0]?.points} pontos</b></small>
+            <span className="level"><span style={{ '--part': profile.progress / 100 } as React.CSSProperties} /><em>{profile.level}</em></span>
+          </span>
+          <Avatar name={profile.name} />
+        </>
+      )}
     </button>
   )
 }

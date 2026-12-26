@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { Art } from '../art'
 import { Banner } from '../banner'
 import { highlight } from '../format'
+import { Icon, type IconName } from '../icons'
 import { TeamChat } from '../social'
 import type { Page } from '../rail'
 import { act, champion, skinName, useLoad, useStore } from '../store'
-import { TimeBar, Timer } from '../timer'
+import { Percent, TimeBar, Timer } from '../timer'
 import { get } from '../transport'
 import type { Match, MatchResult } from '../types'
 import { Select } from './select'
@@ -23,6 +24,8 @@ export function Flow({ go }: { go: (page: Page) => void }) {
   }
 }
 
+const COVER: Record<string, IconName> = { clash: 'clash', collection: 'bag' }
+
 /** A arte ocupa a tela e o jogo começa pela barra. As novidades trocam só por clique, sem rotação automática. */
 function Home({ go }: { go: (page: Page) => void }) {
   const news = useLoad(() => get('news'))
@@ -32,20 +35,35 @@ function Home({ go }: { go: (page: Page) => void }) {
   return (
     <section className="home">
       <h1 tabIndex={-1} className="sr">Início</h1>
+      <div className="covers">
+        <ul aria-label="Novidades">
+          {news?.map((n, i) => (
+            <li key={n.title}>
+              <button aria-pressed={i === index} aria-label={n.title} onClick={() => setIndex(i)}>
+                <span className="cover" data-tone={i % 3}><Icon name={COVER[n.page ?? ''] ?? 'home'} /></span>{n.kind}
+              </button>
+            </li>
+          ))}
+        </ul>
+        {page && <button className="cover-link" onClick={() => go(page)}><Icon name={COVER[page] ?? 'home'} />Abrir {item.kind}</button>}
+      </div>
       {item && (
         <article aria-live="polite" key={index}>
           <p className="kind">{item.kind}</p>
           <h2>{item.title}</h2>
           <p>{item.text}</p>
-          {page && <button className="secondary" onClick={() => go(page)}>Abrir {item.kind}</button>}
         </article>
       )}
-      <ul className="dots" aria-label="Novidades">
-        {news?.map((n, i) => <li key={n.title}><button aria-pressed={i === index} aria-label={n.title} title={n.title} onClick={() => setIndex(i)} /></li>)}
-      </ul>
+      <p className="dots" aria-hidden>{news?.map((n, i) => <i key={n.title} data-on={i === index} />)}</p>
     </section>
   )
 }
+
+const HINTS = [
+  'Os números do resultado são simulados: ninguém está jogando de verdade.',
+  'O fundo da Home é seu: escolha qualquer visual na Coleção.',
+  'A conversa da equipe termina junto com o carregamento.',
+]
 
 function Loading({ match }: { match: Match }) {
   const team = (ally: boolean) => (
@@ -57,10 +75,15 @@ function Loading({ match }: { match: Match }) {
   )
   return (
     <section className="versus">
-      {match.endsAt && <TimeBar from={match.startedAt} to={match.endsAt} />}
       <h1 tabIndex={-1} className="sr">Carregando partida</h1>
+      {match.endsAt && (
+        <div className="progress">
+          <TimeBar from={match.startedAt} to={match.endsAt} /><span><Percent from={match.startedAt} to={match.endsAt} /></span>
+        </div>
+      )}
+      <p className="hint">{HINTS[match.startedAt % HINTS.length]}</p>
       <div className="side">{team(true)}<TeamChat id={match.chat} /></div>
-      <p className="muted versus-mode">{match.mode}</p>
+      <p className="versus-mode"><strong>VS</strong>{match.mode}</p>
       <div className="side">{team(false)}</div>
     </section>
   )
@@ -85,18 +108,17 @@ function PostGame({ result }: { result: MatchResult }) {
     <section className="post" data-win={result.win}>
       <header>
         <h1 tabIndex={-1}>{result.win ? 'Vitória' : 'Derrota'}</h1>
-        <p className="muted">{result.mode}, {Math.round(result.durationSecs / 60)} minutos</p>
+        <p><strong>{result.mode}</strong>{Math.round(result.durationSecs / 60)} minutos</p>
       </header>
       {board ? <Scoreboard result={result} /> : (
         <ul className="team" aria-label="Seu time">
           {team.map(p => (
-            <Banner key={p.name} champion={p.champion} skin={p.skin} side="ally" me={p.me} title={skinName(p.champion, p.skin)} detail={p.name}>
+            <Banner key={p.name} champion={p.champion} skin={p.skin} side="ally" me={p.me} title={skinName(p.champion, p.skin)} detail={p.name} note={highlight(p, team)}>
               <span className="score">
                 <strong>{p.kills}/{p.deaths}/{p.assists}</strong>
                 <i style={{ '--part': p.damage / top } as React.CSSProperties} />
                 <small>{number.format(p.damage)} de dano</small>
               </span>
-              <em>{highlight(p, team)}</em>
             </Banner>
           ))}
         </ul>

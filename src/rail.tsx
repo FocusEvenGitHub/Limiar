@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
-import { MODES, ROLE } from './format'
+import { type ReactNode, useEffect, useState } from 'react'
+import { Avatar } from './avatar'
+import { MODES, ROLE, clock } from './format'
 import { Icon, type IconName } from './icons'
 import { act, useLoad, useStore } from './store'
 import { TimeBar, Timer } from './timer'
 import { get } from './transport'
-import type { Lobby, Phase, Role } from './types'
+import type { Lobby, Mode, Phase, Role } from './types'
 
 export type Page = 'collection' | 'store' | 'clash' | 'profile' | 'settings' | null
 
@@ -18,7 +19,7 @@ export function Rail({ page, go }: { page: Page; go: (page: Page) => void }) {
   useEffect(() => setOpen(phase.name === 'lobby'), [phase.name])
   // Seleção e carregamento usam a barra para mostrar o time.
   if (!page && (phase.name === 'championSelect' || phase.name === 'loading')) {
-    return <nav className="rail-mini" aria-label="Principal"><button className="quiet" onClick={() => go('settings')}>Ajustes</button></nav>
+    return <nav className="rail-mini" aria-label="Principal"><button aria-label="Ajustes" title="Ajustes" onClick={() => go('settings')}><Icon name="gear" /></button></nav>
   }
   const item = (target: Page, icon: IconName, label: string) => (
     <button className="rail-item" aria-label={label} aria-current={page === target ? 'page' : undefined} onClick={() => go(target)}>
@@ -28,30 +29,28 @@ export function Rail({ page, go }: { page: Page; go: (page: Page) => void }) {
   return (
     <>
       <nav className="rail" aria-label="Principal">
-        <div>
+        <div className="rail-top">
           {item(null, 'home', phase.name === 'postGame' ? 'Resultado' : phase.name === 'inGame' ? 'Partida' : 'Início')}
           {item('clash', 'clash', 'Clash')}
         </div>
         <Dock phase={phase} open={open} toggle={() => setOpen(!open)} back={page ? () => go(null) : null} />
-        <div>
-          <div>
-            {item('collection', 'bag', 'Coleção')}
-            {item('store', 'store', 'Loja')}
-          </div>
+        <div className="rail-bottom">
+          {item('collection', 'bag', 'Coleção')}
+          {item('store', 'store', 'Loja')}
+          <Wallet />
           {item('settings', 'gear', 'Ajustes')}
         </div>
       </nav>
       {phase.name === 'home' && open && <Modes />}
       {phase.name === 'lobby' && open && <Party lobby={phase} />}
       {phase.name === 'readyCheck' && (
-        <section className="flyout found" role="alertdialog" aria-label="Partida encontrada">
-          <h2>Partida encontrada</h2>
-          <p className="muted">{phase.modeLabel}</p>
+        <section className="found" role="alertdialog" aria-label="Partida encontrada">
+          <div><h2>Partida encontrada</h2><p>{phase.modeLabel}</p></div>
           {phase.accepted ? <p>Você aceitou. Aguardando os outros jogadores.</p> : (
             <>
               <p className="big"><Timer until={phase.endsAt} /></p>
-              <TimeBar from={phase.startedAt} to={phase.endsAt} />
               <button className="secondary" onClick={() => void act({ type: 'declineMatch' })}>Recusar</button>
+              <TimeBar from={phase.startedAt} to={phase.endsAt} />
             </>
           )}
         </section>
@@ -60,57 +59,83 @@ export function Rail({ page, go }: { page: Page; go: (page: Page) => void }) {
   )
 }
 
+const number = new Intl.NumberFormat('pt-BR')
+
+function Wallet() {
+  const shop = useStore(s => s.shop)
+  return (
+    <div className="wallet">
+      <p title="Essência Azul fictícia"><Icon name="essence" />{shop && number.format(shop.essence)}<span className="sr"> de Essência Azul, saldo fictício</span></p>
+      <p title="RP fictício"><Icon name="rp" />{shop && number.format(shop.rp)}<span className="sr"> RP, saldo fictício</span></p>
+    </div>
+  )
+}
+
+/** Losango entre duas hastes. No grupo, a de cima mostra as vagas e a de baixo, as funções ou a fila. */
 function Dock({ phase, open, toggle, back }: { phase: Phase; open: boolean; toggle: () => void; back: (() => void) | null }) {
   const main = (label: string, onClick: () => void, props = {}) => <button className="dock-main" onClick={onClick} {...props}><span>{label}</span></button>
+  const dock = (middle: ReactNode, above?: ReactNode, below?: ReactNode) => (
+    <div className="dock" data-searching={phase.name === 'matchmaking'}>
+      <div className="stem">{above}</div>
+      {middle}
+      <div className="stem">{below}</div>
+      {middle && <svg className="chevrons" viewBox="0 0 20 60" aria-hidden><path d="M2 14 12 30 2 46M8 8l11 22L8 52" /></svg>}
+    </div>
+  )
   switch (phase.name) {
-    case 'home': return <div className="dock">{main('Jogar', toggle, { 'aria-expanded': open })}</div>
-    case 'lobby': return (
-      <div className="dock">
-        <Pips lobby={phase} />
-        {main('Procurar', () => void act({ type: 'startQueue' }), { 'aria-label': 'Procurar partida' })}
-        <button className="quiet" aria-expanded={open} onClick={toggle}>{open ? 'Fechar grupo' : 'Ver grupo'}</button>
-      </div>
+    case 'home': return dock(main('Jogar', toggle, { 'aria-expanded': open }))
+    case 'lobby': return dock(
+      main('Procurar', () => void act({ type: 'startQueue' }), { 'aria-label': 'Procurar partida' }),
+      <Pips {...phase} />,
+      <>
+        {phase.mode !== 'aram' && <p className="stem-roles" role="img" aria-label={`Funções: ${phase.roles.map(r => ROLE[r]).join(' e ')}`}>{phase.roles.map(r => <Icon key={r} name={r} />)}</p>}
+        <button aria-expanded={open} aria-label={open ? 'Fechar grupo' : 'Ver grupo'} onClick={toggle}>Grupo</button>
+      </>,
     )
-    case 'matchmaking': return (
-      <div className="dock" data-searching>
-        <p className="dock-main as-label" role="status" aria-label={`Procurando partida, ${phase.modeLabel}`}><span><Timer since={phase.startedAt} /></span></p>
-        <small>Estimativa: {phase.estimateSecs}&nbsp;s</small>
-        <button className="quiet" onClick={() => void act({ type: 'cancelQueue' })}>Cancelar busca</button>
-      </div>
+    case 'matchmaking': return dock(
+      <p className="dock-main as-label" role="status" aria-label={`Procurando partida, ${phase.modeLabel}`}><span>Na fila</span></p>,
+      <Pips {...phase} />,
+      <>
+        <strong><Timer since={phase.startedAt} /></strong>
+        <small>de ~{clock(phase.estimateSecs)}</small>
+        <button aria-label="Cancelar busca" onClick={() => void act({ type: 'cancelQueue' })}>Cancelar</button>
+      </>,
     )
-    case 'readyCheck': return <div className="dock">{main(phase.accepted ? 'Aceito' : 'Aceitar', () => void act({ type: 'acceptMatch' }), { disabled: phase.accepted })}</div>
-    case 'postGame': return (
-      <div className="dock">
-        {main('De novo', () => void act({ type: 'playAgain' }), { 'aria-label': 'Jogar de novo' })}
-        <button className="quiet" onClick={() => void act({ type: 'returnHome' })}>Voltar ao início</button>
-      </div>
+    case 'readyCheck': return dock(main(phase.accepted ? 'Aceito' : 'Aceitar', () => void act({ type: 'acceptMatch' }), { disabled: phase.accepted }))
+    case 'postGame': return dock(
+      main('Jogar de\u00a0novo', () => void act({ type: 'playAgain' })),
+      null,
+      <button aria-label="Voltar ao início" onClick={() => void act({ type: 'returnHome' })}>Sair</button>,
     )
-    default: return <div className="dock">{back && main('Voltar', back, { 'aria-label': 'Voltar à partida' })}</div>
+    default: return dock(back && main('Voltar', back, { 'aria-label': 'Voltar à partida' }))
   }
 }
 
-function Pips({ lobby }: { lobby: Lobby }) {
+function Pips({ members, limit }: Pick<Lobby, 'members' | 'limit'>) {
   return (
-    <p className="pips" role="img" aria-label={`Grupo com ${lobby.members.length} de ${lobby.limit}`}>
-      {Array.from({ length: lobby.limit }, (_, i) => <i key={i} data-filled={i < lobby.members.length}>{lobby.members[i]?.name[0]}</i>)}
+    <p className="pips" role="img" aria-label={`Grupo com ${members.length} de ${limit}`}>
+      {Array.from({ length: limit }, (_, i) => <i key={i}>{members[i] && <Avatar name={members[i].name} />}</i>)}
     </p>
   )
 }
 
 function Modes() {
-  const last = useLoad(() => get('history'))?.[0]?.mode
+  const played = useLoad(() => get('history'))?.[0]?.mode
+  const last = MODES.find(m => m.name === played)
+  const create = (mode: Mode) => void act({ type: 'createLobby', mode })
   return (
     <section className="flyout" aria-label="Modos de jogo">
       <h2>O que vamos jogar?</h2>
       <ul className="modes">
         {MODES.map(m => (
           <li key={m.mode}>
-            <button onClick={() => void act({ type: 'createLobby', mode: m.mode })}>
-              <strong>{m.name}</strong><span>{m.name === last ? 'Última partida' : m.detail}</span>
+            <button onClick={() => create(m.mode)}>
+              <strong>{m.name}</strong><span>{m.detail}</span>
             </button>
           </li>
         ))}
       </ul>
+      {last && <button className="last-mode" onClick={() => create(last.mode)}><small>Última partida</small>{last.name}</button>}
     </section>
   )
 }
@@ -130,7 +155,7 @@ function Party({ lobby }: { lobby: Lobby }) {
       <ul className="party">
         {lobby.members.map(m => (
           <li key={m.id}>
-            <span>{m.name}</span>
+            <Avatar name={m.name} /><span>{m.name}</span>
             {m.me ? <small>Você</small> : <button className="quiet" onClick={() => void act({ type: 'kick', member: m.id })} aria-label={`Remover ${m.name}`}>Remover</button>}
           </li>
         ))}

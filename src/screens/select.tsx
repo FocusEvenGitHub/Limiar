@@ -1,13 +1,17 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Art } from '../art'
 import { Banner } from '../banner'
 import { ROLE, matches } from '../format'
+import { Icon, type IconName } from '../icons'
 import { TeamChat } from '../social'
-import { act, champion, useStore } from '../store'
+import { act, champion, skinName, useStore } from '../store'
 import { TimeBar, Timer } from '../timer'
 import type { ChampionSelect } from '../types'
 
-const TAGS: Record<string, string> = { Fighter: 'Lutador', Tank: 'Tanque', Mage: 'Mago', Assassin: 'Assassino', Marksman: 'Atirador', Support: 'Suporte' }
+const TAGS: [string, string, IconName][] = [
+  ['Fighter', 'Lutador', 'fighter'], ['Tank', 'Tanque', 'tank'], ['Mage', 'Mago', 'mage'],
+  ['Assassin', 'Assassino', 'assassin'], ['Marksman', 'Atirador', 'bottom'], ['Support', 'Suporte', 'heart'],
+]
 
 export function Select({ select: s }: { select: ChampionSelect }) {
   const me = s.slots[s.me]!
@@ -15,32 +19,38 @@ export function Select({ select: s }: { select: ChampionSelect }) {
   const hover = champion(s.hover)
   const banning = s.step === 'ban'
   const myTurn = banning ? !s.myBan : s.step === 'pick' && s.active === s.me
+  const picking = s.step === 'pick' && s.active !== null ? s.slots[s.active] : undefined
   const title = banning
     ? s.myBan ? `Você baniu ${champion(s.myBan)?.name}` : 'Escolha um banimento'
     : s.step === 'final' ? 'Últimos ajustes' : myTurn ? 'Sua vez de escolher' : locked ? 'Aguardando os outros' : 'Prepare sua escolha'
   return (
     <section className="select">
-      <Bans select={s} from={0} label="Banidos pelo seu time" />
-      <Bans select={s} from={5} label="Banidos pelos adversários" />
+      <header className="select-top">
+        <Bans select={s} from={0} label="Banidos pelo seu time" />
+        <div>
+          <span>
+            <h1 tabIndex={-1} aria-live="polite">{title}</h1>
+            {picking && !myTurn && <small>{picking.name} está escolhendo</small>}
+          </span>
+          {picking && <span className="turn" data-side={s.active! < 5 ? 'ally' : 'foe'}><Icon name="chevron" /></span>}
+          <Timer until={s.endsAt} />
+        </div>
+        <Bans select={s} from={5} label="Banidos pelos adversários" />
+        <TimeBar from={s.startedAt} to={s.endsAt} />
+      </header>
       <div className="side"><Team select={s} from={0} label="Seu time" /><TeamChat id={s.chat} /></div>
       <div className="select-main">
-        <header>
-          <h1 tabIndex={-1} aria-live="polite">{title}</h1>
-          <Timer until={s.endsAt} />
-          <TimeBar from={s.startedAt} to={s.endsAt} />
-        </header>
-        <div className="subject">
-          {(locked ?? hover) && <p><strong>{(locked ?? hover)!.name}</strong>{(locked ?? hover)!.title}</p>}
-        </div>
-        {locked ? <Loadout select={s} /> : <Picker select={s} />}
-        {!locked && (
-          <button
-            className="primary huge"
-            disabled={!myTurn || !hover}
-            onClick={() => hover && void act({ type: banning ? 'ban' : 'pick', champion: hover.id })}
-          >
-            {!hover ? 'Selecione um campeão' : banning ? `Banir ${hover.name}` : myTurn ? `Confirmar ${hover.name}` : 'Aguarde sua vez'}
-          </button>
+        {locked ? <Loadout select={s} /> : (
+          <>
+            <Picker select={s} />
+            <button
+              className="primary huge"
+              disabled={!myTurn || !hover}
+              onClick={() => hover && void act({ type: banning ? 'ban' : 'pick', champion: hover.id })}
+            >
+              {!hover ? 'Selecione um campeão' : banning ? `Banir ${hover.name}` : myTurn ? `Confirmar ${hover.name}` : 'Aguarde sua vez'}
+            </button>
+          </>
         )}
       </div>
       <div className="side"><Team select={s} from={5} label="Adversários" /></div>
@@ -71,7 +81,8 @@ function Team({ select: s, from, label }: { select: ChampionSelect; from: number
         return (
           <Banner
             key={cell} side={from ? 'foe' : 'ally'} champion={slot.champion} skin={slot.skin} active={active} me={s.me === cell}
-            title={champion(slot.champion)?.name ?? (active ? 'Escolhendo…' : ROLE[slot.role])} detail={slot.name}
+            role={slot.role}
+            spells={s.me === cell ? s.spells : undefined} title={champion(slot.champion)?.name ?? (active ? 'Escolhendo…' : ROLE[slot.role])} detail={slot.name}
           />
         )
       })}
@@ -87,12 +98,11 @@ function Picker({ select: s }: { select: ChampionSelect }) {
   const found = champions.filter(c => (!tag || c.tags.includes(tag)) && matches(c.name, query))
   return (
     <div className="picker">
-      <div className="filters">
-        <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar campeão" aria-label="Buscar campeão" />
-        <select value={tag} onChange={e => setTag(e.target.value)} aria-label="Filtrar por classe">
-          <option value="">Todas as classes</option>
-          {Object.entries(TAGS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-        </select>
+      <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar campeão" aria-label="Buscar campeão" />
+      <div className="classes" role="group" aria-label="Filtrar por classe">
+        {TAGS.map(([key, label, icon]) => (
+          <button key={key} title={label} aria-label={label} aria-pressed={tag === key} onClick={() => setTag(tag === key ? '' : key)}><Icon name={icon} /></button>
+        ))}
       </div>
       <ul className="grid">
         {found.map(c => (
@@ -117,34 +127,39 @@ function Loadout({ select: s }: { select: ChampionSelect }) {
     const swapped = other === id ? s.spells[index] : other
     void act({ type: 'setSpells', spells: index === 0 ? [id, swapped] : [swapped, id] })
   }
+  const skins = champion(me.champion)?.skins ?? []
+  const index = skins.findIndex(skin => skin.num === me.skin)
+  const wear = (skin?: { num: number }) => { if (skin) void act({ type: 'setSkin', skin: skin.num }) }
+  const current = useRef<HTMLLIElement>(null)
+  useEffect(() => { void current.current?.scrollIntoView({ block: 'nearest', inline: 'center' }) }, [me.skin])
   return (
-    <div className="loadout">
-      <ul className="skins" aria-label="Visuais">
-        {champion(me.champion)?.skins.map(skin => (
-          <li key={skin.num}>
-            <button aria-pressed={me.skin === skin.num} onClick={() => void act({ type: 'setSkin', skin: skin.num })}>
-              <Art kind="tiles" id={me.champion!} skin={skin.num} /><span>{skin.name}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <div className="setup">
+    <>
+      <svg className="ring" viewBox="0 0 200 200" aria-hidden><circle cx="100" cy="100" r="97" /><circle cx="100" cy="100" r="82" /></svg>
+      <h2>{skinName(me.champion!, me.skin)}</h2>
+      <div className="skins">
+        <button aria-label="Visual anterior" disabled={index <= 0} onClick={() => wear(skins[index - 1])}><Icon name="chevron" /></button>
+        <ul aria-label="Visuais">
+          {skins.map(skin => (
+            <li key={skin.num} ref={me.skin === skin.num ? current : undefined}>
+              <button title={skin.name} aria-label={skin.name} aria-pressed={me.skin === skin.num} onClick={() => wear(skin)}><Art kind="tiles" id={me.champion!} skin={skin.num} /></button>
+            </li>
+          ))}
+        </ul>
+        <button aria-label="Próximo visual" disabled={index === skins.length - 1} onClick={() => wear(skins[index + 1])}><Icon name="chevron" /></button>
+      </div>
+      <div className="loadout">
+        <select aria-label="Página de runas" value={s.runePage} onChange={e => void act({ type: 'setRunes', page: e.target.value })}>
+          {s.runePages.map(page => <option key={page} value={page}>Runas: {page}</option>)}
+        </select>
         {([0, 1] as const).map(i => (
-          <label key={i}>{i ? 'Segundo feitiço' : 'Primeiro feitiço'}
-            <span className="with-icon">
-              <Art kind="spell" id={s.spells[i]} />
-              <select value={s.spells[i]} onChange={e => setSpell(i, e.target.value)}>
-                {spells.map(spell => <option key={spell.id} value={spell.id}>{spell.name}</option>)}
-              </select>
-            </span>
+          <label key={i} title={spells.find(spell => spell.id === s.spells[i])?.name}>
+            <Art kind="spell" id={s.spells[i]} />
+            <select aria-label={i ? 'Segundo feitiço' : 'Primeiro feitiço'} value={s.spells[i]} onChange={e => setSpell(i, e.target.value)}>
+              {spells.map(spell => <option key={spell.id} value={spell.id}>{spell.name}</option>)}
+            </select>
           </label>
         ))}
-        <label>Página de runas
-          <select value={s.runePage} onChange={e => void act({ type: 'setRunes', page: e.target.value })}>
-            {s.runePages.map(page => <option key={page}>{page}</option>)}
-          </select>
-        </label>
       </div>
-    </div>
+    </>
   )
 }

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { Avatar } from './avatar'
 import { PRESENCE } from './format'
+import { Icon } from './icons'
 import { act, saveSettings, useStore } from './store'
 
 const ORDER = { online: 0, away: 1, inGame: 2, offline: 3 }
@@ -17,29 +19,33 @@ export function Social({ compact }: { compact: boolean }) {
   if (phase.name === 'inGame') return null
   return (
     <aside className="social" aria-label="Amigos" data-open={open} inert={phase.name === 'readyCheck'}>
-      {open && (friend ? (
-        <section className="chat" aria-label={`Conversa com ${friend.name}`}>
-          <header><button className="quiet" onClick={() => setChat(null)}>Voltar</button><strong>{friend.name}</strong></header>
-          <Conversation id={friend.id} to={friend.name} />
-        </section>
-      ) : (
+      {open && (
         <ul>
-          {friends.toSorted((a, b) => ORDER[a.presence] - ORDER[b.presence]).map(f => (
-            <li key={f.id}>
-              <button className="friend" onClick={() => setChat(f.id)} aria-label={`Conversar com ${f.name}, ${PRESENCE[f.presence]}`}>
-                <i data-presence={f.presence} />
-                <span>{f.name}<small>{PRESENCE[f.presence]}</small></span>
-              </button>
-              {members && f.presence === 'online' && !members.some(m => m.id === f.id) && (
-                <button className="quiet" onClick={() => void act({ type: 'invite', friend: f.id })} aria-label={`Convidar ${f.name}`}>Convidar</button>
-              )}
-            </li>
-          ))}
+          {friends.toSorted((a, b) => ORDER[a.presence] - ORDER[b.presence]).map(f => {
+            const invited = members?.some(m => m.id === f.id)
+            return (
+              <li key={f.id} data-presence={f.presence}>
+                <Avatar name={f.name} />
+                <span>{f.name}<small>{invited ? 'No seu grupo' : PRESENCE[f.presence]}</small></span>
+                <button
+                  className="invite" aria-label={`Convidar ${f.name}`} disabled={!members || invited || f.presence !== 'online'}
+                  title={members ? undefined : 'Crie um grupo para convidar'} onClick={() => void act({ type: 'invite', friend: f.id })}
+                ><Icon name="invite" /></button>
+                <button className="friend" aria-pressed={chat === f.id} aria-label={`Conversar com ${f.name}, ${PRESENCE[f.presence]}`} onClick={() => setChat(f.id)}><Icon name="chat" /></button>
+              </li>
+            )
+          })}
         </ul>
-      ))}
+      )}
       <button className="social-toggle" aria-expanded={open} onClick={() => (compact ? setPeek(!peek) : void saveSettings({ socialOpen: !open }))}>
-        Amigos <span>{friends.filter(f => f.presence !== 'offline').length} online</span>
+        Amigos <span>{friends.filter(f => f.presence !== 'offline').length} online</span><Icon name="chevron" />
       </button>
+      {open && friend && (
+        <section className="chat" aria-label={`Conversa com ${friend.name}`}>
+          <header><strong>Conversa com {friend.name}</strong><button aria-label="Fechar conversa" onClick={() => setChat(null)}><Icon name="close" /></button></header>
+          <Conversation key={friend.id} id={friend.id} to={friend.name} />
+        </section>
+      )}
     </aside>
   )
 }
@@ -73,5 +79,5 @@ export function Conversation({ id, to }: { id: string; to: string }) {
 }
 
 export function TeamChat({ id }: { id: string }) {
-  return <section className="chat team-chat" aria-label="Conversa da equipe"><Conversation id={id} to="a equipe" /></section>
+  return <section className="chat team-chat" aria-label="Conversa da equipe"><header><strong>Conversa da equipe</strong></header><Conversation id={id} to="a equipe" /></section>
 }

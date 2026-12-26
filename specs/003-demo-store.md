@@ -7,6 +7,9 @@
 - Owner: Henry
 - Related branch: `feat/003-demo-store` (parte da `feat/002-advancing-rail`)
 
+> **2026-12-26:** com o objetivo definitivo do projeto, a [spec 008](008-persistent-store.md) substituirá as regras de memória e de
+> posse inicial. Até lá, esta spec descreve o que o app faz.
+
 ## Problem
 
 Henry quer uma loja com IP e RP. Não encontramos API oficial de compra nem de saldo (`docs/API_CAPABILITIES.md`, "Loja e

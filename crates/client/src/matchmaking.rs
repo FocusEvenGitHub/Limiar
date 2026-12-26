@@ -62,6 +62,8 @@ pub struct Queue {
     pub mode_label: String,
     pub started_at: u64,
     pub estimate_secs: u32,
+    pub members: Vec<Member>,
+    pub limit: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

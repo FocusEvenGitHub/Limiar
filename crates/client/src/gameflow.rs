@@ -131,7 +131,13 @@ mod tests {
     use crate::{core::MatchResult, matchmaking::Queue, social::Presence};
 
     fn queue() -> Phase {
-        Phase::Matchmaking(Queue { mode_label: "x".into(), started_at: 0, estimate_secs: 1 })
+        Phase::Matchmaking(Queue {
+            mode_label: "x".into(),
+            started_at: 0,
+            estimate_secs: 1,
+            members: vec![],
+            limit: 5,
+        })
     }
     fn result() -> Phase {
         Phase::PostGame(MatchResult {

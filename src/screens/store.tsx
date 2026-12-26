@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Art } from '../art'
-import { act, champion, skinName, useLoad } from '../store'
-import { get } from '../transport'
+import { act, champion, loadShop, skinName, useStore } from '../store'
 import type { Offer } from '../types'
 
 const number = (value: number) => value.toLocaleString('pt-BR')
@@ -9,15 +8,14 @@ const label = (offer: Offer) => (offer.skin ? skinName(offer.champion, offer.ski
 
 /** Escolher um item só abre os detalhes; a compra fictícia exige um segundo clique. */
 export default function Store() {
-  const [version, setVersion] = useState(0)
-  const store = useLoad(() => get('store'), version)
+  const store = useStore(s => s.shop)
   const [skins, setSkins] = useState(false)
   const [open, setOpen] = useState<{ champion: string; skin: number } | null>(null)
   if (!store) return null
   const offer = open && store.offers.find(o => o.champion === open.champion && o.skin === open.skin)
   const buy = async (o: Offer, currency: 'essence' | 'rp') => {
     await act({ type: 'buyDemo', champion: o.champion, skin: o.skin, currency })
-    setVersion(v => v + 1)
+    await loadShop()
   }
   return (
     <section className="page">

@@ -167,6 +167,7 @@ impl ClientProvider for MockProvider {
                 name: ME.into(),
                 tag: "DEMO".into(),
                 level: 148,
+                progress: 62,
                 queues: vec![
                     rank(Mode::RankedSolo.label(), "Ouro II", 64, 71, 63),
                     rank(Mode::RankedFlex.label(), "Platina IV", 12, 28, 21),
@@ -599,7 +600,13 @@ impl Sim {
                 self.enter_lobby(None);
             }
             (Phase::Lobby(lobby), Command::StartQueue) => {
-                let queue = Queue { mode_label: lobby.mode_label, started_at: now_ms(), estimate_secs: 8 };
+                let queue = Queue {
+                    mode_label: lobby.mode_label,
+                    started_at: now_ms(),
+                    estimate_secs: 8,
+                    members: lobby.members,
+                    limit: lobby.limit,
+                };
                 let wait = self.auto(7000);
                 self.go(Phase::Matchmaking(queue), Some(wait));
             }
