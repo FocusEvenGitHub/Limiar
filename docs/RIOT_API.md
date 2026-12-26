@@ -32,7 +32,7 @@ Fontes: [políticas gerais](https://developer.riotgames.com/policies/general), [
 | Proibido ditar decisões | Mostra o que o jogador usou, nunca "a melhor build" |
 | Proibido ser intermediário de dados para outra empresa | O `gateway` atende só o Limiar |
 | Pedidos de exclusão de dados pessoais são repassados aos desenvolvedores | Cache com prazo e comando para apagar um perfil |
-| Aviso legal visível | Já existe em Ajustes; entra também na página de Análise |
+| Aviso legal visível | Em Ajustes, completo; na Análise, o resumo do rodapé e a origem dos dados |
 | Todo produto que atende jogadores deve ser registrado, e recursos novos também | Tarefa do Henry, abaixo |
 
 ## Pontos em aberto, que só a Riot responde
@@ -66,6 +66,18 @@ novos a cada dois minutos** por região. O cache existe por isso.
 - [ ] Riot aprova a chave pessoal. A chave de desenvolvimento, de 24 h, serve só aos testes durante a espera.
 - [ ] Henry grava a chave no próprio computador, fora do repositório.
 - [ ] As regras acima foram relidas, e a verificação de segredo no executável passou.
+
+### Como ligar
+
+Só depois da lista acima. O `gateway` roda no mesmo computador que o app:
+
+```bash
+docker compose exec dev cargo build --release -p limiar-analytics --bin gateway
+LIMIAR_SOURCE=riot LIMIAR_ANALYTICS_DIR=~/.local/share/limiar-analytics ./target/release/gateway
+```
+
+A chave vai na variável `RIOT_API_KEY`, definida fora do repositório e do histórico do terminal. O serviço nunca a mostra. Para voltar
+à demonstração, basta abri-lo sem `LIMIAR_SOURCE`.
 
 Para distribuir com dados reais, faltariam ainda: chave de produção, domínio próprio verificado com página do produto, termos de
 uso e política de privacidade (o GitHub não é aceito), e um servidor público. Isso é outra spec.

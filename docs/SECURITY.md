@@ -3,11 +3,22 @@
 ## O que o app faz hoje
 
 - Não lê o lockfile, não abre conexão com o cliente da Riot e não pede a conta da Riot.
-- Rede: apenas `https://ddragon.leagueoflegends.com`, por GET, a partir do Rust. O tipo e o nome da imagem são validados
+- Rede: `https://ddragon.leagueoflegends.com`, por GET, a partir do Rust, e o serviço da Análise em `127.0.0.1:1422`. O tipo e o nome da imagem são validados
   antes de formar a URL.
 - Disco: contas (nome e hash da senha), configurações, partidas simuladas, extrato de moedas fictícias, itens e cache de imagens, nas pastas de dados e cache do usuário. Conversas entre amigos, sem criptografia; a da equipe, só em memória.
 - WebView: CSP restrita, sem scripts externos; a única permissão do Tauri concedida é a de eventos.
 - `unsafe` proibido em todo o workspace.
+
+## Limiar Analytics
+
+- A chave da Riot existe só na memória do `gateway`, lida de `RIOT_API_KEY`. O tipo que a guarda não tem `Debug`, o cabeçalho é
+  marcado como sensível, redirecionamentos são recusados e os erros nunca levam o texto original.
+- O aplicativo distribuído não contém o `gateway`, o endereço da Riot API nem a chave.
+- O `gateway` só escuta em endereço local. Exige um cabeçalho próprio e recusa `Host` e `Origin` de fora, o que impede um site de
+  usá-lo. Outro programa do mesmo usuário consegue: ele não tem senha.
+- O cache guarda Riot ID, PUUID e partidas reduzidas do perfil consultado, sem criptografia. Dos outros jogadores, só campeão e placar.
+  Some ao apagar o perfil ou após 30 dias sem consulta.
+- Consultar um perfil não prova identidade e não se liga à conta local.
 
 ## Proibido no projeto
 

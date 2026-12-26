@@ -5,7 +5,7 @@ Contas, economia, social e regras são reais e persistentes; só a partida é si
 
 ## Stack (conferida)
 
-Rust 2024, Tauri 2, Tokio, rusqlite (SQLite embutido), Reqwest (só Data Dragon), argon2, React 19, TypeScript 7, Vite 8,
+Rust 2024, Tauri 2, Tokio, rusqlite (SQLite embutido), Reqwest (Data Dragon e Análise), hyper (só no `gateway`), argon2, React 19, TypeScript 7, Vite 8,
 Vitest 5, Playwright 1.66. Sem Electron, sem biblioteca de estado ou de componentes.
 
 ## Arquitetura (conferida)
@@ -13,6 +13,7 @@ Vitest 5, Playwright 1.66. Sem Electron, sem biblioteca de estado ou de componen
 - `crates/client`: núcleo sem janela, com os módulos `core`, `account`, `world`, `seat`, `play`, `result`, `bots`, `gameflow`,
   `matchmaking`, `champion_select`, `social`, `collection`, `store`, `storage` e `session`.
 - `World` (um por processo) é dono das contas abertas e do SQLite; `Session` (uma por janela) tem no máximo uma conta.
+- `crates/analytics` + `src/analytics`: perfis reais, por um serviço local (`gateway`). Não depende de `limiar-client`, nem o contrário.
 - `src-tauri`: módulo `desktop`. Janela, protocolo `art`, alerta. Sem regra de jogo.
 - `src`: módulo `ui`. Só exibe o `View` e envia `Command`.
 - Fluxo: `World` → `Machine` (`gameflow.rs`) → `watch` → evento `view` → `store.ts`.
@@ -34,7 +35,8 @@ Tudo no container `dev`; a lista completa está no README. Um teste só:
 
 ## Segurança
 
-- **Sem integração com a Riot** (LCU, Riot API, RSO) e sem dinheiro real. Retomar exige decisão do Henry e ADR nova.
+- **Riot API só no Limiar Analytics**, conforme `docs/RIOT_API.md` e a ADR 0011. Dados reais só com aprovação própria do Henry.
+- **Sem LCU, sem RSO** e sem dinheiro real. Retomar exige decisão do Henry e ADR nova. Chave nunca em código, log, erro ou binário.
 - Nunca: ler memória, injetar, alterar arquivos do jogo, contornar o Vanguard, automatizar aceite, ban ou escolha.
 - Nunca pedir a senha da Riot. Da conta do Limiar, gravar só o hash; senha nunca em log, erro ou `View`.
 - Nunca ler ou imprimir `.env`. Schema só por migração nova em `storage.rs`. Commit e push só com pedido.

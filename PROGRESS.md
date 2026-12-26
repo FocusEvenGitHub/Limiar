@@ -4,7 +4,7 @@ Diário para retomar o trabalho. O plano está no [ROADMAP.md](ROADMAP.md) e o d
 
 ## Última atividade concluída
 
-Spec 015 (Limiar Analytics), em `Draft`: spec, ADR 0011 e requisitos da Riot escritos. Nenhum código ainda.
+Spec 015 (Limiar Analytics), etapas 1 e 2: módulo com perfis inventados e adaptador da Riot desligado.
 
 ## Em execução
 
@@ -12,11 +12,12 @@ Nada. A cópia de trabalho `.worktrees/core` está em `feat/015-limiar-analytics
 
 ## Próximas tarefas
 
-1. Henry: aprovar a spec 015 e a ADR 0011, e registrar o produto na Riot para obter a chave pessoal.
+1. Henry: registrar o produto na Riot e obter a chave pessoal. Depois, a etapa 3 da spec 015, com aprovação própria.
 2. Henry: testar em um PC com Windows (várias janelas, aviso de segunda abertura e medições).
 
 ## Bloqueios
 
+- **Dados reais na Análise:** dependem de a Riot aprovar a chave pessoal.
 - **PC com Windows:** só há a máquina virtual do CI.
 
 ## Testes
@@ -33,6 +34,7 @@ Nada. A cópia de trabalho `.worktrees/core` está em `feat/015-limiar-analytics
 | 2026-12-26, specs 010 e 011 | 44 | 5 | 11 |
 | 2026-12-26, spec 012 | 47 | 5 | 11 |
 | 2026-12-26, spec 013 | 48 | 5 | 11 |
+| 2026-12-26, spec 015, etapas 1 e 2 | 67 | 8 | 13 |
 
 ## Commits e PRs
 

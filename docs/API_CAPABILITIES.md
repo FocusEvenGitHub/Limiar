@@ -3,7 +3,7 @@
 > **2026-12-26:** o objetivo definitivo do Limiar não inclui integração real. Este documento guarda a pesquisa que explica o
 > motivo e as regras que **continuam valendo** para um projeto independente.
 
-> **Proposta em 2026-12-26:** retomar só a leitura da Riot API, em um módulo isolado ([ADR 0011](adr/0011-analytics-isolado-com-gateway.md)).
+> **Decisão de 2026-12-26:** retomada só a leitura da Riot API, em um módulo isolado ([ADR 0011](adr/0011-analytics-isolado-com-gateway.md)).
 > As regras atuais desse uso estão em [RIOT_API.md](RIOT_API.md).
 
 ## O que ainda vale sem integração

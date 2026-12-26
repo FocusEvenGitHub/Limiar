@@ -67,9 +67,9 @@ Cada versão só começa depois da aprovação da anterior. Cada spec tem um PR.
 - [ ] Instalação, fullscreen, alerta e medições em um PC com Windows.
 - [x] README com capturas e um roteiro curto de demonstração com duas contas.
 
-## v1.1 — Limiar Analytics (proposta)
+## v1.1 — Limiar Analytics
 
-- [ ] Módulo com dados de demonstração e adaptador da Riot desligado ([spec 015](specs/015-limiar-analytics.md)).
+- [x] Módulo com dados de demonstração e adaptador da Riot desligado ([spec 015](specs/015-limiar-analytics.md)).
 - [ ] Consulta real com chave pessoal, só no computador do Henry ([requisitos](docs/RIOT_API.md)).
 - **Aceite:** consultar um perfil não muda nada na simulação, e a simulação funciona sem o módulo.
 
