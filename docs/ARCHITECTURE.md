@@ -15,13 +15,14 @@ World ──Signal──▶┤
 | — | `seat.rs`: a conexão de uma conta aberta, com `epoch`, `seq` e canal próprios |
 | — | `play.rs`: grupos, convites, fila e partidas; calcula a fase que cada conta vê |
 | — | `account.rs`: nome, senha (Argon2id) e bloqueio de tentativas |
+| — | `result.rs`: placar de uma partida, a partir da semente |
 | — | `bots.rs`: participantes simulados, que não são contas |
 | `gameflow` | `gameflow.rs`: máquina de estados |
 | `matchmaking` | `matchmaking.rs`: modos, lobby, fila, confirmação |
 | `champion-select` | `champion_select.rs`: regras de ban, escolha, feitiços e runas |
 | `social` | `social.rs`: amigos e chat |
-| `collection` | `collection.rs`: catálogo, perfil, espólios, Clash |
-| — | `store.rs`: ofertas e preços; `progress.rs`: nível e recompensas. Funções puras: quem grava é o `storage.rs` |
+| `collection` | `collection.rs`: catálogo, perfil, Clash |
+| — | `store.rs`: ofertas e preços; `progress.rs`: nível, recompensas e ranking. Funções puras: quem grava é o `storage.rs` |
 | `storage` | `storage.rs`: contas, ajustes, histórico, migrações e trava de instância |
 | `desktop` | `src-tauri`: uma janela por conta, cache de imagens, alerta |
 | `ui` | `src`: React |

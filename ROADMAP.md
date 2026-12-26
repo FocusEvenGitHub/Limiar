@@ -15,13 +15,13 @@ Cada versão só começa depois da aprovação da anterior. Cada spec tem um PR.
 | Sistema | Hoje | Falta |
 |---|---|---|
 | Contas e login | Contas locais com senha, uma janela por conta | Perfil real: spec 007 |
-| Nível e ranking | Nível real, por conta; elo fixo no código | Ranking: spec 012 |
+| Nível e ranking | Nível e ranking por conta, no banco | — |
 | Carteira e loja | Extrato e compras por conta, no banco | — |
 | Coleção | 20 campeões iniciais e compras no banco; a seleção só oferece esses | — |
 | Amigos e chat | Entre contas do mesmo computador, no banco | — |
 | Grupo, fila e aceite | Entre contas; simulados completam os lugares | — |
 | Bans e seleção | Uma seleção por partida, com visão por conta | — |
-| Resultado e histórico | Resultado aleatório; histórico em SQLite, por conta | Spec 012 |
+| Resultado e histórico | Um resultado por partida, com números coerentes; histórico por conta | — |
 
 ## v0.1 — Fluxo simulado (concluída)
 
@@ -58,7 +58,7 @@ Cada versão só começa depois da aprovação da anterior. Cada spec tem um PR.
 
 ## v0.7 — Resultados
 
-- [ ] Resultado único por partida, ranking próprio e histórico ([spec 012](specs/012-results-and-ranking.md)).
+- [x] Resultado único por partida, ranking próprio e histórico ([spec 012](specs/012-results-and-ranking.md)).
 - **Aceite:** todos os participantes veem o mesmo resultado, com números coerentes entre os times.
 
 ## v1.0 — Portfólio

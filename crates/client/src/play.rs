@@ -11,6 +11,7 @@ use crate::{
     champion_select::{Cell, Draft, RUNE_PAGES, Step, seen_from},
     core::{AppError, Command, Match, MatchResult, Phase, PlayerResult, Result, now_ms},
     matchmaking::{Invite, Lobby, Member, Mode, Queue, ROLES, ReadyCheck, Role, assign, form},
+    result::{Line, simulate},
 };
 
 const INVITE: Duration = Duration::from_secs(30);
@@ -89,12 +90,8 @@ struct Blame<'a> {
     others: &'a str,
 }
 
-/// O resultado de uma partida para uma das contas.
-pub(crate) struct Finished {
-    pub account: AccountId,
-    pub mode: Mode,
-    pub result: MatchResult,
-}
+/// Uma partida que terminou, como cada conta dela a vê.
+pub(crate) type Finished = Vec<(AccountId, Mode, MatchResult)>;
 
 pub(crate) struct Play {
     parties: BTreeMap<u64, Party>,
@@ -500,7 +497,7 @@ impl Play {
     pub fn wake(&mut self, now: Instant) -> Vec<Finished> {
         self.invites.retain(|i| i.expires > now);
         let due: Vec<u64> = self.games.iter().filter(|(_, g)| g.deadline <= now).map(|(k, _)| *k).collect();
-        let finished = due.into_iter().flat_map(|key| self.advance(key, now)).collect();
+        let finished = due.into_iter().filter_map(|key| self.advance(key, now)).collect();
         self.form(now);
         finished
     }
@@ -577,8 +574,8 @@ impl Play {
     }
 
     /// Um prazo da partida venceu.
-    fn advance(&mut self, key: u64, now: Instant) -> Vec<Finished> {
-        let Some(mut game) = self.games.remove(&key) else { return vec![] };
+    fn advance(&mut self, key: u64, now: Instant) -> Option<Finished> {
+        let mut game = self.games.remove(&key)?;
         let missing = match (&game.stage, game.draft.step) {
             (Stage::Ready, _) => game.missing(|c| c.accepted),
             (Stage::Select, Step::Pick) => {
@@ -601,7 +598,7 @@ impl Play {
             };
             self.games.insert(key, game);
             self.cancel(key, Blame { accounts: &missing, own: Some(own), others }, now);
-            return vec![];
+            return None;
         }
         match (&game.stage, game.draft.step) {
             (Stage::Ready, _) => {
@@ -630,10 +627,10 @@ impl Play {
                 game.stage = Stage::Loading;
                 game.wait(now, self.auto(LOADING_MS));
             }
-            (Stage::Loading, _) => return self.finish(&game),
+            (Stage::Loading, _) => return Some(self.finish(&game)),
         }
         self.games.insert(key, game);
-        vec![]
+        None
     }
 
     fn begin_turn(&mut self, game: &mut Game, now: Instant) {
@@ -658,47 +655,35 @@ impl Play {
     }
 
     /// Um só resultado, visto por cada conta a partir do próprio time.
-    fn finish(&mut self, game: &Game) -> Vec<Finished> {
+    fn finish(&mut self, game: &Game) -> Finished {
         for key in &game.parties {
             if let Some(party) = self.parties.get_mut(key) {
                 party.status = Status::Idle;
             }
         }
-        let won = self.random(2) as usize;
-        let scores: Vec<_> = (0..10)
-            .map(|cell| {
-                let kills = self.random(9) + if cell / 5 == won { 4 } else { 0 };
-                PlayerResult {
-                    player: game.draft.players(cell).swap_remove(seen_from(cell, cell)),
-                    kills,
-                    deaths: 2 + self.random(8),
-                    assists: 2 + self.random(12),
-                    damage: 9_000 + kills * 1_400 + self.random(6_000),
-                    gold: 8_000 + kills * 450 + self.random(3_000),
-                    cs: 40 + self.random(190),
-                }
-            })
-            .collect();
+        let seed = self.random(u32::MAX);
+        let score = simulate(seed);
         let played_at = now_ms();
-        let (id, duration_secs) =
-            (format!("demo-{played_at}-{}", self.random(100_000)), 1_400 + self.random(900));
         let accounts = game.draft.cells.iter().enumerate().filter_map(|(cell, c)| Some((cell, c.account?)));
         accounts
             .map(|(cell, account)| {
                 let players = game.draft.players(cell).into_iter().enumerate();
-                let players = players
-                    .map(|(i, player)| PlayerResult { player, ..scores[seen_from(cell, i)].clone() })
-                    .collect();
+                let players = players.map(|(i, player)| {
+                    let Line { kills, deaths, assists, damage, gold, cs } = score.lines[seen_from(cell, i)];
+                    PlayerResult { player, kills, deaths, assists, damage, gold, cs }
+                });
                 let result = MatchResult {
-                    id: id.clone(),
+                    id: format!("sim-{played_at}-{seed}"),
                     played_at,
-                    duration_secs,
+                    duration_secs: score.duration_secs,
                     mode: game.mode.label().into(),
-                    win: cell / 5 == won,
-                    players,
+                    win: cell / 5 == score.winner,
+                    players: players.collect(),
                     reward: None,
+                    ranking: None,
+                    seed: Some(seed),
                 };
-                Finished { account, mode: game.mode, result }
+                (account, game.mode, result)
             })
             .collect()
     }

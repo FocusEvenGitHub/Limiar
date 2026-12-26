@@ -53,9 +53,45 @@ pub fn reward(xp: u64, win: bool) -> Reward {
     }
 }
 
+/// Placar das filas ranqueadas. Mede só partidas simuladas, nunca habilidade.
+pub const WIN_POINTS: i64 = 20;
+pub const LOSS_POINTS: i64 = 15;
+
+/// Efeito de uma partida ranqueada.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RankChange {
+    /// O que somou ou perdeu de fato.
+    pub change: i64,
+    pub tier: String,
+    pub points: u32,
+}
+
+/// Divisão e pontos dentro dela. A última divisão não tem teto.
+pub fn tier(total: u32) -> (String, u32) {
+    let division = (total / 100).min(19);
+    let name = ["Bronze", "Prata", "Ouro", "Platina", "Diamante"][division as usize / 4];
+    let step = ["IV", "III", "II", "I"][division as usize % 4];
+    (format!("{name} {step}"), total - division * 100)
+}
+
+pub fn rank(total: u32, win: bool) -> u32 {
+    let change = if win { WIN_POINTS } else { -LOSS_POINTS };
+    (i64::from(total) + change).max(0) as u32
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ranked_points_climb_divisions_and_stop_at_zero() {
+        assert_eq!(rank(10, false), 0);
+        assert_eq!(tier(0), ("Bronze IV".into(), 0));
+        assert_eq!(tier(rank(90, true)), ("Bronze III".into(), 10));
+        assert_eq!(tier(400), ("Prata IV".into(), 0));
+        assert_eq!(tier(1_999), ("Diamante I".into(), 99));
+        assert_eq!(tier(2_350), ("Diamante I".into(), 450));
+    }
 
     #[test]
     fn nivel_segue_a_tabela() {

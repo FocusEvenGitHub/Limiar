@@ -11,9 +11,9 @@ use tokio::{
 use crate::{
     account::{Account, AccountId, Attempts, Password, display_name, name_key},
     bots::PREFIX,
-    collection::Collection,
+    collection::{Collection, Ranking},
     core::{AppError, Command, Fault, MatchResult, Result, Signal, Snapshot},
-    play::{Finished, Play},
+    play::Play,
     progress::Progress,
     seat::Seat,
     social::{Friend, Message, Presence, Relation, validate_message},
@@ -307,6 +307,10 @@ impl World {
         self.storage.progress(id)
     }
 
+    pub fn rankings(&self, id: AccountId) -> Result<Vec<Ranking>> {
+        self.storage.rankings(id)
+    }
+
     pub fn history(&self, id: AccountId) -> Result<Vec<MatchResult>> {
         // Sob a trava: quem já viu o resultado o encontra gravado.
         let _state = self.state();
@@ -330,14 +334,16 @@ impl World {
         let now = Instant::now();
         let mut state = self.state();
         state.seats.values_mut().for_each(|seat| seat.wake(now));
-        for Finished { account, mode, result } in state.play.wake(now) {
+        for game in state.play.wake(now) {
             // Só aparece depois de gravado. Sem recompensa, a tela avisa que a partida não foi registrada.
-            let saved = self.storage.finish_match(account, result.clone()).unwrap_or_else(|e| {
+            let saved = self.storage.finish_match(&game).unwrap_or_else(|e| {
                 eprintln!("partida não gravada: {e}");
-                result
+                game.iter().map(|(_, _, result)| result.clone()).collect()
             });
-            if state.seats.contains_key(&account) {
-                state.play.show(account, mode, saved);
+            for ((account, mode, _), result) in game.into_iter().zip(saved) {
+                if state.seats.contains_key(&account) {
+                    state.play.show(account, mode, result);
+                }
             }
         }
         self.sync(&mut state);

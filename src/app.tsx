@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { Avatar } from './avatar'
 import { DemoPanel } from './demo'
+import { standing } from './format'
 import { type Page, Rail } from './rail'
 import { Entrance } from './screens/account'
 import { Flow } from './screens/flow'
@@ -86,7 +87,7 @@ function ProfileChip({ current, onOpen }: { current: boolean; onOpen: () => void
           <span>
             <i data-online={online}>{online ? 'Online' : 'Sem conexão'}</i>
             <strong>{profile.name}</strong>
-            <small>{profile.queues[0]?.queue} <b>{profile.queues[0]?.tier} · {profile.queues[0]?.points} pontos</b></small>
+            <small>{profile.queues[0]?.queue} <b>{standing(profile.queues[0])}</b></small>
             <span className="level"><span style={{ '--part': profile.xpInLevel / (profile.xpInLevel + profile.xpToNext) } as React.CSSProperties} /><em>{profile.level}</em></span>
           </span>
           <Avatar name={profile.name} />

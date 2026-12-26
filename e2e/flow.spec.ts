@@ -116,6 +116,13 @@ test('percorre o ciclo inteiro e registra a partida', async ({ page }) => {
   await click(page, 'Perfil')
   await expect(page.locator('.history li')).toHaveCount(1)
   await expect(page.locator('.history li')).toContainText(picked)
+  // Escolha alternada não vale pontos.
+  await expect(page.locator('.ranks')).toContainText('Sem classificação')
+  await click(page, 'Placar')
+  await expect(page.locator('.board tbody tr')).toHaveCount(10)
+  await page.getByLabel('Modo').selectOption('ARAM')
+  await expect(page.getByText('Nenhuma partida neste modo')).toBeVisible()
+  await page.getByLabel('Modo').selectOption('Todos')
   await expect(page.locator('.ledger tbody tr')).toHaveCount(win ? 4 : 3)
   await shot(page, '10-perfil')
 })

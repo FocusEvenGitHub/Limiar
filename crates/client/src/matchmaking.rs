@@ -21,6 +21,14 @@ impl Mode {
             Self::Aram => "ARAM",
         }
     }
+    /// Chave do ranking no banco. `None` nos modos que não valem pontos.
+    pub fn ranked(self) -> Option<&'static str> {
+        match self {
+            Self::RankedSolo => Some("rankedSolo"),
+            Self::RankedFlex => Some("rankedFlex"),
+            Self::Draft | Self::Aram => None,
+        }
+    }
     pub fn party_limit(self) -> usize {
         if self == Self::RankedSolo { 2 } else { PARTY_LIMIT }
     }

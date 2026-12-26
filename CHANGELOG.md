@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.7 — resultado, ranking e histórico (spec 012)
+
+- Os números da partida saem de uma semente gravada e batem entre os times: abates de um são as mortes do outro.
+- Resultado, recompensas e ranking de todas as contas da partida são gravados juntos, ou nenhum é.
+- Ranking próprio para solo/duo e flexível, de Bronze IV a Diamante I: +20 por vitória, −15 por derrota.
+- Histórico com filtro por modo e placar completo de cada partida.
+- Sai o elo fictício fixo e a etiqueta "#DEMO" do perfil.
+
 ## v0.6 — grupo, fila e seleção entre contas (specs 010 e 011)
 
 - Convite de grupo para amigos online, válido por 30 segundos, com direito de recusar. O grupo tem líder, e cada um define as

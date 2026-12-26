@@ -2,7 +2,7 @@
 use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
 
-use crate::{core::now_ms, matchmaking::Mode, progress::Progress};
+use crate::{core::now_ms, progress::Progress};
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Catalog {
@@ -51,7 +51,6 @@ pub fn catalog() -> &'static Catalog {
 #[serde(rename_all = "camelCase")]
 pub struct Profile {
     pub name: String,
-    pub tag: String,
     pub level: u32,
     pub xp_in_level: u64,
     pub xp_to_next: u64,
@@ -61,7 +60,8 @@ pub struct Profile {
 #[derive(Debug, Serialize)]
 pub struct Ranking {
     pub queue: String,
-    pub tier: String,
+    /// `None`: nenhuma partida nesta fila.
+    pub tier: Option<String>,
     pub points: u32,
     pub wins: u32,
     pub losses: u32,
@@ -91,25 +91,13 @@ pub struct News {
     pub page: Option<String>,
 }
 
-/// Perfil simulado: só o nome vem da conta. Nível e ranking reais chegam nas specs 007 e 012.
-pub fn profile(name: String, progress: Progress) -> Profile {
-    let rank = |queue: &str, tier: &str, points, wins, losses| Ranking {
-        queue: queue.into(),
-        tier: tier.into(),
-        points,
-        wins,
-        losses,
-    };
+pub fn profile(name: String, progress: Progress, queues: Vec<Ranking>) -> Profile {
     Profile {
         name,
-        tag: "DEMO".into(),
         level: progress.level,
         xp_in_level: progress.xp_in_level,
         xp_to_next: progress.xp_to_next,
-        queues: vec![
-            rank(Mode::RankedSolo.label(), "Ouro II", 64, 71, 63),
-            rank(Mode::RankedFlex.label(), "Platina IV", 12, 28, 21),
-        ],
+        queues,
     }
 }
 

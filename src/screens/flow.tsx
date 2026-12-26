@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Art } from '../art'
 import { Banner } from '../banner'
-import { highlight } from '../format'
+import { highlight, standing } from '../format'
 import { Icon, type IconName } from '../icons'
 import { TeamChat } from '../social'
 import type { Page } from '../rail'
@@ -86,11 +86,12 @@ function Loading({ match }: { match: Match }) {
   )
 }
 
-function Rewards({ result: { reward: r } }: { result: MatchResult }) {
+function Rewards({ result: { reward: r, ranking } }: { result: MatchResult }) {
   if (!r) return <p className="notice" role="status">Esta partida não pôde ser gravada: não rendeu IP nem experiência.</p>
   return (
     <p className="rewards" role="status">
       <strong>+{r.ip} IP</strong><strong>+{r.xp} de experiência</strong>
+      {ranking && <strong>{ranking.change > 0 && '+'}{ranking.change} na ranqueada: {standing(ranking)}</strong>}
       {r.levelUp && <em>Nível {r.levelUp} alcançado: +{r.rp} RP</em>}
     </p>
   )
@@ -128,7 +129,7 @@ function PostGame({ result }: { result: MatchResult }) {
   )
 }
 
-function Scoreboard({ result }: { result: MatchResult }) {
+export function Scoreboard({ result }: { result: MatchResult }) {
   return [true, false].map(ally => (
     <table key={String(ally)}>
       <caption>{ally ? 'Seu time' : 'Adversários'}</caption>

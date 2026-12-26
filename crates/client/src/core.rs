@@ -5,7 +5,7 @@ use std::time::SystemTime;
 use crate::{
     champion_select::ChampionSelect,
     matchmaking::{Invite, Lobby, Mode, Queue, ReadyCheck, Role},
-    progress::Reward,
+    progress::{RankChange, Reward},
     social::{Friend, Message},
     store::Currency,
 };
@@ -97,6 +97,12 @@ pub struct MatchResult {
     /// Vazio em partidas anteriores às recompensas ou quando a gravação falhou.
     #[serde(default)]
     pub reward: Option<Reward>,
+    /// Só em partidas ranqueadas.
+    #[serde(default)]
+    pub ranking: Option<RankChange>,
+    /// Origem de todos os números. Vazia em partidas antigas.
+    #[serde(default)]
+    pub seed: Option<u32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

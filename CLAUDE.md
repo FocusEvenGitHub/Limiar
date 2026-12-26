@@ -10,7 +10,7 @@ Vitest 5, Playwright 1.66. Sem Electron, sem biblioteca de estado ou de componen
 
 ## Arquitetura (conferida)
 
-- `crates/client`: núcleo sem janela, com os módulos `core`, `account`, `world`, `seat`, `play`, `bots`, `gameflow`,
+- `crates/client`: núcleo sem janela, com os módulos `core`, `account`, `world`, `seat`, `play`, `result`, `bots`, `gameflow`,
   `matchmaking`, `champion_select`, `social`, `collection`, `store`, `storage` e `session`.
 - `World` (um por processo) é dono das contas abertas e do SQLite; `Session` (uma por janela) tem no máximo uma conta.
 - `src-tauri`: módulo `desktop`. Janela, protocolo `art`, alerta. Sem regra de jogo.
