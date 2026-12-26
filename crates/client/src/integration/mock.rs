@@ -11,7 +11,7 @@ use tokio::{
 use super::{Capability, ClientProvider, Command, Fault, Status};
 use crate::{
     champion_select::{ChampionSelect, PICK_ORDER, RUNE_PAGES, Slot, Step},
-    collection::{Collection, Loot, Profile, Ranking, Tournament, catalog},
+    collection::{Collection, Loot, News, Profile, Ranking, Tournament, catalog},
     core::{
         AppError, BoxFuture, Envelope, Event, Match, MatchResult, PROTOCOL, Phase, Player, PlayerResult,
         Result, Signal, Snapshot, now_ms,
@@ -204,6 +204,37 @@ impl ClientProvider for MockProvider {
         Box::pin(async move { Ok(vec![cup("Dia 1", 9), cup("Dia 2", 10)]) })
     }
 
+    fn news(&self) -> BoxFuture<'_, Result<Vec<News>>> {
+        let item = |kind: &str, title: &str, text: &str, page: Option<&str>| News {
+            kind: kind.into(),
+            title: title.into(),
+            text: text.into(),
+            page: page.map(Into::into),
+        };
+        Box::pin(async move {
+            Ok(vec![
+                item(
+                    "Temporada",
+                    "A temporada de demonstração começou",
+                    "Jogue uma partida simulada do lobby ao resultado. Nada aqui altera a sua conta.",
+                    None,
+                ),
+                item(
+                    "Clash",
+                    "Copa de demonstração em dois dias de disputa",
+                    "Veja as datas fictícias e o que o Limiar pode, ou não, fazer no Clash.",
+                    Some("clash"),
+                ),
+                item(
+                    "Coleção",
+                    "Escolha a arte de fundo da sua Home",
+                    "Abra um campeão na mochila e clique em qualquer visual para usá-lo aqui.",
+                    Some("collection"),
+                ),
+            ])
+        })
+    }
+
     fn capabilities(&self) -> Vec<Capability> {
         use Status::*;
         let cap = |name, status, note| Capability { name, status, note };
@@ -214,6 +245,7 @@ impl ClientProvider for MockProvider {
             cap("Amigos e chat", Simulated, "Mensagens ficam só na memória."),
             cap("Perfil e ranking", Simulated, "Há API oficial; exige chave e registro."),
             cap("Coleção e espólios", ReadOnlyDemo, "Catálogo real, posse simulada. Sem abrir ou forjar."),
+            cap("Novidades da Home", Simulated, "Conteúdo fictício. Nenhuma fonte oficial validada."),
             cap("Clash", ReadOnlyDemo, "Sem inscrição nem formação de equipe."),
             cap("Aceite, ban e escolha automáticos", Unsupported, "Não serão implementados."),
             cap("Loja", Unsupported, "Fora do escopo."),

@@ -7,7 +7,7 @@ pub mod league;
 pub mod mock;
 
 use crate::{
-    collection::{Collection, Profile, Tournament},
+    collection::{Collection, News, Profile, Tournament},
     core::{BoxFuture, Result, Signal, Snapshot},
     matchmaking::{Mode, Role},
 };
@@ -20,6 +20,7 @@ pub trait ClientProvider: Send + Sync {
     fn profile(&self) -> BoxFuture<'_, Result<Profile>>;
     fn collection(&self) -> BoxFuture<'_, Result<Collection>>;
     fn clash(&self) -> BoxFuture<'_, Result<Vec<Tournament>>>;
+    fn news(&self) -> BoxFuture<'_, Result<Vec<News>>>;
     fn capabilities(&self) -> Vec<Capability>;
     /// Só o provider simulado provoca falhas.
     fn simulate(&self, _fault: Fault) -> Result<()> {

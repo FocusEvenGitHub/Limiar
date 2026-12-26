@@ -18,7 +18,7 @@ export const Art = memo(function Art({ kind, id, skin = 0, className = '' }: { k
   const status = state?.file === file ? state.status : 'pending'
   const hue = [...id].reduce((sum, c) => (sum * 31 + c.charCodeAt(0)) % 90, 7) + 290
   return (
-    <span className={`art ${className}`} data-status={status} style={{ '--hue': hue } as React.CSSProperties} aria-hidden>
+    <span className={`art ${className}`} data-status={status} data-id={file} style={{ '--hue': hue } as React.CSSProperties} aria-hidden>
       {status !== 'failed' && (
         <img
           key={file}

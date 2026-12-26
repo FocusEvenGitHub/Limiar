@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { MODES, ROLE } from './format'
+import { Icon, type IconName } from './icons'
 import { act, useLoad, useStore } from './store'
 import { TimeBar, Timer } from './timer'
 import { get } from './transport'
@@ -19,23 +20,23 @@ export function Rail({ page, go }: { page: Page; go: (page: Page) => void }) {
   if (!page && (phase.name === 'championSelect' || phase.name === 'loading')) {
     return <nav className="rail-mini" aria-label="Principal"><button className="quiet" onClick={() => go('settings')}>Ajustes</button></nav>
   }
-  const item = (target: Page, label: string) => (
-    <button aria-current={page === target ? 'page' : undefined} onClick={() => go(target)}>{label}</button>
+  const item = (target: Page, icon: IconName, label: string) => (
+    <button className="rail-item" aria-label={label} aria-current={page === target ? 'page' : undefined} onClick={() => go(target)}>
+      <Icon name={icon} /><span className="tip" aria-hidden>{label}</span>
+    </button>
   )
   return (
     <>
       <nav className="rail" aria-label="Principal">
         <div>
-          <p className="brand">Limiar</p>
-          {item(null, phase.name === 'postGame' ? 'Resultado' : phase.name === 'inGame' ? 'Partida' : 'Início')}
-          {item('clash', 'Clash')}
+          {item(null, 'home', phase.name === 'postGame' ? 'Resultado' : phase.name === 'inGame' ? 'Partida' : 'Início')}
+          {item('clash', 'clash', 'Clash')}
         </div>
         <Dock phase={phase} open={open} toggle={() => setOpen(!open)} back={page ? () => go(null) : null} />
         <div>
-          {item('collection', 'Coleção')}
-          {item('settings', 'Ajustes')}
+          {item('collection', 'bag', 'Coleção')}
+          {item('settings', 'gear', 'Ajustes')}
         </div>
-        <p className="legal-short">Projeto não oficial, sem endosso da Riot Games.</p>
       </nav>
       {phase.name === 'home' && open && <Modes />}
       {phase.name === 'lobby' && open && <Party lobby={phase} />}

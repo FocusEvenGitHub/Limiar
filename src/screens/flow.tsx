@@ -3,42 +3,46 @@ import { Art } from '../art'
 import { Banner } from '../banner'
 import { highlight } from '../format'
 import { TeamChat } from '../social'
-import { act, champion, parseSkin, saveSettings, skinName, useStore } from '../store'
+import type { Page } from '../rail'
+import { act, champion, skinName, useLoad, useStore } from '../store'
 import { TimeBar, Timer } from '../timer'
+import { get } from '../transport'
 import type { Match, MatchResult } from '../types'
 import { Select } from './select'
 
 const number = new Intl.NumberFormat('pt-BR')
 
-export function Flow() {
+export function Flow({ go }: { go: (page: Page) => void }) {
   const phase = useStore(s => s.view!.phase)
   switch (phase.name) {
     case 'championSelect': return <Select select={phase} />
     case 'loading': return <Loading match={phase} />
     case 'inGame': return <InGame match={phase} />
     case 'postGame': return <PostGame result={phase} />
-    default: return <Home />
+    default: return <Home go={go} />
   }
 }
 
-/** A arte ocupa a tela. O jogo começa pela barra. */
-function Home() {
-  const { id, skin } = parseSkin(useStore(s => s.settings.backdrop))
-  const subject = champion(id)
-  const others = subject?.skins.filter(s => s.num !== skin).slice(0, 4) ?? []
+/** A arte ocupa a tela e o jogo começa pela barra. As novidades trocam só por clique, sem rotação automática. */
+function Home({ go }: { go: (page: Page) => void }) {
+  const news = useLoad(() => get('news'))
+  const [index, setIndex] = useState(0)
+  const item = news?.[index]
+  const page = item?.page
   return (
     <section className="home">
-      <ul aria-label="Trocar o fundo">
-        {others.map(s => (
-          <li key={s.num}>
-            <button aria-label={`Usar ${s.name} como fundo`} title={s.name} onClick={() => void saveSettings({ backdrop: `${id}:${s.num}` })}>
-              <Art kind="loading" id={id} skin={s.num} />
-            </button>
-          </li>
-        ))}
+      <h1 tabIndex={-1} className="sr">Início</h1>
+      {item && (
+        <article aria-live="polite" key={index}>
+          <p className="kind">{item.kind}</p>
+          <h2>{item.title}</h2>
+          <p>{item.text}</p>
+          {page && <button className="secondary" onClick={() => go(page)}>Abrir {item.kind}</button>}
+        </article>
+      )}
+      <ul className="dots" aria-label="Novidades">
+        {news?.map((n, i) => <li key={n.title}><button aria-pressed={i === index} aria-label={n.title} title={n.title} onClick={() => setIndex(i)} /></li>)}
       </ul>
-      <h1 tabIndex={-1}>{skinName(id, skin)}</h1>
-      <p>{subject?.name}, {subject?.title}</p>
     </section>
   )
 }

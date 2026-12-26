@@ -68,12 +68,6 @@ export async function start() {
 
 export const reportReady = () => transport.ready().then(startupMs => set({ startupMs }), () => undefined)
 
-/** Separa "campeão:visual", o formato do fundo. */
-export function parseSkin(value: string) {
-  const [id = '', skin = '0'] = value.split(':')
-  return { id, skin: Number(skin) }
-}
-
 export const skinName = (id: string, skin: number) => champion(id)?.skins.find(s => s.num === skin)?.name ?? champion(id)?.name ?? id
 
 /** Carrega dados de uma tela ao abri-la. */

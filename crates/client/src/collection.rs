@@ -82,3 +82,12 @@ pub struct Tournament {
     pub day: String,
     pub starts_at: u64,
 }
+
+/// Destaque da Home. `page` leva a uma tela do app; nunca a uma compra.
+#[derive(Debug, Serialize)]
+pub struct News {
+    pub kind: String,
+    pub title: String,
+    pub text: String,
+    pub page: Option<String>,
+}

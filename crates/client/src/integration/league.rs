@@ -4,7 +4,7 @@ use tokio::sync::mpsc;
 
 use super::{Capability, ClientProvider, Command, Status};
 use crate::{
-    collection::{Collection, Profile, Tournament},
+    collection::{Collection, News, Profile, Tournament},
     core::{AppError, BoxFuture, Result, Signal, Snapshot},
 };
 
@@ -33,6 +33,9 @@ impl ClientProvider for LeagueProvider {
         denied()
     }
     fn clash(&self) -> BoxFuture<'_, Result<Vec<Tournament>>> {
+        denied()
+    }
+    fn news(&self) -> BoxFuture<'_, Result<Vec<News>>> {
         denied()
     }
     fn capabilities(&self) -> Vec<Capability> {

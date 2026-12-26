@@ -54,6 +54,7 @@ export interface Catalog { version: string; champions: Champion[]; spells: { id:
 export interface Profile { name: string; tag: string; level: number; queues: { queue: string; tier: string; points: number; wins: number; losses: number }[] }
 export interface Collection { champions: string[]; loot: { name: string; kind: string; count: number }[] }
 export interface Tournament { name: string; day: string; startsAt: number }
+export interface News { kind: string; title: string; text: string; page: 'clash' | 'collection' | null }
 export interface Capability { name: string; status: 'simulated' | 'readOnlyDemo' | 'unsupported'; note: string }
 
 export type Command =

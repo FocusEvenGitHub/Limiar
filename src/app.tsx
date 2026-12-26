@@ -48,11 +48,12 @@ export function App() {
     <div className="app" data-phase={name ?? 'home'} data-page={page ?? 'flow'}>
       <Stage />
       <main ref={main} key={page ?? scene} inert={found}>
-        {!loaded ? !error && <p className="muted">Abrindo…</p> : Screen ? <Suspense fallback={null}><Screen /></Suspense> : <Flow />}
+        {!loaded ? !error && <p className="muted">Abrindo…</p> : Screen ? <Suspense fallback={null}><Screen /></Suspense> : <Flow go={setPage} />}
       </main>
       {loaded && <Social key={`social-${scene}`} compact={!page && (scene === 'championSelect' || scene === 'loading')} />}
       {found && <div className="veil" aria-hidden />}
       {loaded && <Rail page={page} go={setPage} />}
+      <p className="legal-short">Projeto não oficial, sem endosso da Riot Games.</p>
       <div className="corner">
         <DemoPanel />
         {loaded && (page || (scene !== 'championSelect' && scene !== 'loading')) && <ProfileChip current={page === 'profile'} onOpen={() => setPage('profile')} />}
