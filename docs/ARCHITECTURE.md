@@ -1,30 +1,47 @@
 # Arquitetura
 
 ```
-ClientProvider ──Signal──▶ Session ──▶ Machine ──View──▶ Tauri (evento "view") ──▶ store.ts ──▶ telas
-      ▲                      │ │
-      └──────Command─────────┘ └──▶ Storage (SQLite)
+              janela A: Session ──▶ Machine ──View──▶ evento "view" ──▶ store.ts ──▶ telas
+World ──Signal──▶┤
+ │  ▲         janela B: Session ──▶ …
+ │  └──────Command, por conta──────┘
+ └──▶ Storage (SQLite)
 ```
 
 | Módulo pedido | Onde está |
 |---|---|
 | `core` | `crates/client/src/core.rs`: tipos e erros compartilhados |
-| `integration` | `integration/`: trait `ClientProvider`, `MockProvider`, `LeagueProvider` |
+| — | `world.rs`: contas abertas, prazos e banco; todo comando passa por ele, um de cada vez |
+| — | `seat.rs`: a conexão de uma conta aberta, com `epoch`, `seq` e canal próprios |
+| — | `play.rs`: grupos, convites, fila e partidas; calcula a fase que cada conta vê |
+| — | `account.rs`: nome, senha (Argon2id) e bloqueio de tentativas |
+| — | `result.rs`: placar de uma partida, a partir da semente |
+| — | `bots.rs`: participantes simulados, que não são contas |
 | `gameflow` | `gameflow.rs`: máquina de estados |
 | `matchmaking` | `matchmaking.rs`: modos, lobby, fila, confirmação |
 | `champion-select` | `champion_select.rs`: regras de ban, escolha, feitiços e runas |
 | `social` | `social.rs`: amigos e chat |
-| `collection` | `collection.rs`: catálogo, perfil, espólios, Clash |
-| — | `store.rs`: loja de demonstração, só em memória |
-| `storage` | `storage.rs`: configurações e histórico |
-| `desktop` | `src-tauri`: janela, cache de imagens, alerta |
+| `collection` | `collection.rs`: catálogo, perfil, Clash |
+| — | `store.rs`: ofertas e preços; `progress.rs`: nível, recompensas e ranking. Funções puras: quem grava é o `storage.rs` |
+| `storage` | `storage.rs`: contas, ajustes, histórico, migrações e trava de instância |
+| `desktop` | `src-tauri`: uma janela por conta, cache de imagens, alerta |
 | `ui` | `src`: React |
 
-`session.rs` liga as partes e é a única entrada da interface.
+`session.rs` liga uma janela ao `World` e é a única entrada da interface.
+
+## Contas e janelas
+
+- O processo tem um `World`; cada janela tem uma `Session`, com no máximo uma conta. Uma conta fica em uma janela por vez.
+- Sem conta, só `View`, catálogo, ajustes do computador, cadastro e entrada respondem. O resto devolve `unauthenticated`.
+- Entrar cria uma `Machine` nova. Sair, ou fechar a janela, fecha o canal da conta e encerra grupo, fila ou seleção.
+- O resultado é gravado pelo `World` na mesma operação que muda a fase, e não pela janela.
+- O evento `view` vai só para a janela dona, que o escuta pelo próprio rótulo.
+- Um segundo processo é recusado pela trava `limiar.lock`, ao lado do banco. Motivos: [ADR 0008](adr/0008-um-mundo-local-varias-sessoes.md)
+  e [ADR 0009](adr/0009-login-com-senha-propria.md).
 
 ## Ciclo da partida
 
-Home → Lobby → Matchmaking → ReadyCheck → ChampionSelect → Loading → InGame → PostGame → Home ou Lobby.
+Home → Lobby → Matchmaking → ReadyCheck → ChampionSelect → Loading → PostGame → Home ou Lobby.
 Saídas previstas: cancelar a fila, recusar ou perder o aceite e esgotar o tempo de escolha, todas para o Lobby.
 A tabela completa é `can_follow`, em `gameflow.rs`.
 
@@ -41,15 +58,12 @@ Cada evento traz `epoch` (muda a cada conexão) e `seq` (cresce de um em um).
 | Tipo de evento desconhecido | Ignorado e contado, sem abrir lacuna |
 | Versão de protocolo diferente | Mantém a tela e bloqueia ações |
 
-Uma integração real precisará gerar `seq` localmente, porque não há garantia de que a LCU numere eventos.
-Nesse caso, a reconexão com snapshot continua válida, mas a detecção de lacunas não.
-
 ## Interface
 
 - `share()` preserva a identidade das partes iguais do `View`; cada componente só redesenha quando o trecho dele muda.
 - Perfil, Coleção, Loja, Clash e Ajustes são carregados sob demanda.
-- **A barra avança** (`stage.tsx` e `rail.tsx`): fina na Home, abre para o time na seleção, avança no carregamento e cobre
-  a tela na partida. Só `transform`; as posições por fase são `--l` e `--r`, em `styles.css`. Motivo: [ADR 0006](adr/0006-barra-que-avanca.md).
+- **A barra avança** (`stage.tsx` e `rail.tsx`): fina na Home, abre para o time na seleção, avança no carregamento, cobre
+  a tela no fim dele e recua no resultado. Só `transform`; as posições por fase são `--l` e `--r`, em `styles.css`. Motivo: [ADR 0006](adr/0006-barra-que-avanca.md).
 - **Um botão, um lugar** (`Dock`): jogar, procurar, aceitar e jogar de novo. Lobby, fila e aceite não trocam de tela.
 - **Zonas fixas:** navegação à esquerda, perfil no canto superior direito, social no inferior direito.
 - **`Banner`** é a mesma faixa de jogador na seleção, no carregamento e no resultado.
@@ -57,5 +71,6 @@ Nesse caso, a reconexão com snapshot continua válida, mas a detecção de lacu
 ## Ponte de desenvolvimento
 
 `bin/bridge.rs` expõe `Session::handle` por WebSocket em 127.0.0.1, para o Playwright testar a interface contra o
-núcleo real. Exige a feature `bridge` e não entra no executável distribuído. O código correspondente em
+núcleo real. Conexões com o mesmo `?world=nome` são janelas do mesmo mundo; no navegador, o nome vem da URL da página
+(`dev`, se faltar). Exige a feature `bridge` e não entra no executável distribuído. O código correspondente em
 `transport.ts` só existe em modo de desenvolvimento.

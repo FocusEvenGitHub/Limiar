@@ -1,12 +1,13 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { Avatar } from './avatar'
 import { DemoPanel } from './demo'
+import { standing } from './format'
 import { type Page, Rail } from './rail'
+import { Entrance } from './screens/account'
 import { Flow } from './screens/flow'
 import { Social } from './social'
 import { Stage } from './stage'
-import { clearError, reportReady, saveSettings, useLoad, useStore } from './store'
-import { get } from './transport'
+import { clearError, reportReady, saveSettings, useStore } from './store'
 
 const SCREENS = {
   profile: lazy(() => import('./screens/profile')),
@@ -16,24 +17,28 @@ const SCREENS = {
   settings: lazy(() => import('./screens/settings')),
 }
 /** Fases que pedem a tela inteira. Lobby, fila e aceite acontecem na barra, sem interromper a navegação. */
-const IMMERSIVE = ['championSelect', 'loading', 'inGame', 'postGame']
+const IMMERSIVE = ['championSelect', 'loading', 'postGame']
 
 export function App() {
+  const account = useStore(s => s.account)
   const name = useStore(s => s.view?.phase.name)
   const connection = useStore(s => s.view?.connection)
   const settings = useStore(s => s.settings)
   const error = useStore(s => s.error)
+  const unsaved = useStore(s => s.view?.unsaved)
   const [page, setPage] = useState<Page>(null)
   const main = useRef<HTMLElement>(null)
-  const loaded = name !== undefined
+  const opened = account !== undefined
+  const loaded = Boolean(account)
   const scene = name && IMMERSIVE.includes(name) ? name : 'home'
 
   useEffect(() => { document.documentElement.dataset.motion = settings.motion }, [settings.motion])
   useEffect(() => { if (scene !== 'home') setPage(null) }, [scene])
-  useEffect(() => { if (loaded) requestAnimationFrame(() => void reportReady()) }, [loaded])
+  useEffect(() => setPage(null), [account?.id])
+  useEffect(() => { if (opened) requestAnimationFrame(() => void reportReady()) }, [opened])
   useEffect(() => {
     main.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true })
-  }, [scene, page])
+  }, [scene, page, account?.id])
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'F11') return
@@ -47,21 +52,22 @@ export function App() {
   const Screen = page && SCREENS[page]
   const found = name === 'readyCheck'
   return (
-    <div className="app" data-phase={name ?? 'home'} data-page={page ?? 'flow'}>
+    <div className="app" data-phase={name ?? 'home'} data-page={account === null ? 'account' : page ?? 'flow'}>
       <Stage />
-      <main ref={main} key={page ?? scene} inert={found}>
-        {!loaded ? !error && <p className="muted">Abrindo…</p> : Screen ? <Suspense fallback={null}><Screen /></Suspense> : <Flow go={setPage} />}
+      <main ref={main} key={account === null ? 'account' : page ?? scene} inert={found}>
+        {!opened ? !error && <p className="muted">Abrindo…</p> : !loaded ? <Entrance /> : Screen ? <Suspense fallback={null}><Screen /></Suspense> : <Flow go={setPage} />}
       </main>
       {loaded && <Social key={`social-${scene}`} compact={!page && (scene === 'championSelect' || scene === 'loading')} />}
       {found && <div className="veil" aria-hidden />}
       {loaded && <Rail page={page} go={setPage} />}
       <p className="legal-short">Projeto não oficial, sem endosso da Riot Games.</p>
       <div className="corner">
-        <DemoPanel />
+        {loaded && <DemoPanel />}
         {loaded && (page || (scene !== 'championSelect' && scene !== 'loading')) && <ProfileChip current={page === 'profile'} onOpen={() => setPage('profile')} />}
       </div>
       <div className="status" role="status">
         {connection === 'reconnecting' && <p>Conexão perdida. Reconectando; as ações voltam em instantes.</p>}
+        {unsaved && <p>O banco local não abriu. Contas, saldos e compras somem ao fechar o aplicativo.</p>}
         {connection === 'incompatible' && <p>Versão do cliente não suportada. As ações estão bloqueadas.</p>}
       </div>
       <div className="toast" role="alert">
@@ -72,7 +78,7 @@ export function App() {
 }
 
 function ProfileChip({ current, onOpen }: { current: boolean; onOpen: () => void }) {
-  const profile = useLoad(() => get('profile'))
+  const profile = useStore(s => s.profile)
   const online = useStore(s => s.view?.connection === 'connected')
   return (
     <button className="chip" aria-label="Perfil" aria-current={current ? 'page' : undefined} onClick={onOpen}>
@@ -81,8 +87,8 @@ function ProfileChip({ current, onOpen }: { current: boolean; onOpen: () => void
           <span>
             <i data-online={online}>{online ? 'Online' : 'Sem conexão'}</i>
             <strong>{profile.name}</strong>
-            <small>{profile.queues[0]?.queue} <b>{profile.queues[0]?.tier} · {profile.queues[0]?.points} pontos</b></small>
-            <span className="level"><span style={{ '--part': profile.progress / 100 } as React.CSSProperties} /><em>{profile.level}</em></span>
+            <small>{profile.queues[0]?.queue} <b>{standing(profile.queues[0])}</b></small>
+            <span className="level"><span style={{ '--part': profile.xpInLevel / (profile.xpInLevel + profile.xpToNext) } as React.CSSProperties} /><em>{profile.level}</em></span>
           </span>
           <Avatar name={profile.name} />
         </>

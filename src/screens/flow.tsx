@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { Art } from '../art'
 import { Banner } from '../banner'
-import { highlight } from '../format'
+import { highlight, standing } from '../format'
 import { Icon, type IconName } from '../icons'
 import { TeamChat } from '../social'
 import type { Page } from '../rail'
-import { act, champion, skinName, useLoad, useStore } from '../store'
-import { Percent, TimeBar, Timer } from '../timer'
+import { champion, skinName, useLoad, useStore } from '../store'
+import { Percent, TimeBar } from '../timer'
 import { get } from '../transport'
 import type { Match, MatchResult } from '../types'
 import { Select } from './select'
@@ -18,7 +18,6 @@ export function Flow({ go }: { go: (page: Page) => void }) {
   switch (phase.name) {
     case 'championSelect': return <Select select={phase} />
     case 'loading': return <Loading match={phase} />
-    case 'inGame': return <InGame match={phase} />
     case 'postGame': return <PostGame result={phase} />
     default: return <Home go={go} />
   }
@@ -68,19 +67,17 @@ const HINTS = [
 function Loading({ match }: { match: Match }) {
   const team = (ally: boolean) => (
     <ul className="team" aria-label={ally ? 'Seu time' : 'Adversários'}>
-      {match.players.filter(p => p.ally === ally).map(p => (
-        <Banner key={p.name} champion={p.champion} skin={p.skin} side={ally ? 'ally' : 'foe'} title={skinName(p.champion, p.skin)} detail={p.name} me={p.me} />
+      {match.players.filter(p => p.ally === ally).map((p, i) => (
+        <Banner key={i} champion={p.champion} skin={p.skin} side={ally ? 'ally' : 'foe'} title={skinName(p.champion, p.skin)} detail={p.name} me={p.me} spells={p.spells} note={`Runas: ${p.runePage}`} />
       ))}
     </ul>
   )
   return (
     <section className="versus">
       <h1 tabIndex={-1} className="sr">Carregando partida</h1>
-      {match.endsAt && (
-        <div className="progress">
-          <TimeBar from={match.startedAt} to={match.endsAt} /><span><Percent from={match.startedAt} to={match.endsAt} /></span>
-        </div>
-      )}
+      <div className="progress">
+        <TimeBar from={match.startedAt} to={match.endsAt} /><span><Percent from={match.startedAt} to={match.endsAt} /></span>
+      </div>
       <p className="hint">{HINTS[match.startedAt % HINTS.length]}</p>
       <div className="side">{team(true)}<TeamChat id={match.chat} /></div>
       <p className="versus-mode"><strong>VS</strong>{match.mode}</p>
@@ -89,14 +86,14 @@ function Loading({ match }: { match: Match }) {
   )
 }
 
-function InGame({ match }: { match: Match }) {
+function Rewards({ result: { reward: r, ranking } }: { result: MatchResult }) {
+  if (!r) return <p className="notice" role="status">Esta partida não pôde ser gravada: não rendeu IP nem experiência.</p>
   return (
-    <section className="center">
-      <h1 tabIndex={-1}>Partida em andamento</h1>
-      <p className="big"><Timer since={match.startedAt} /></p>
-      <p className="muted">O Limiar fica em repouso enquanto você joga. Esta partida é simulada.</p>
-      <button className="secondary" onClick={() => void act({ type: 'endDemoMatch' })}>Encerrar partida simulada</button>
-    </section>
+    <p className="rewards" role="status">
+      <strong>+{r.ip} IP</strong><strong>+{r.xp} de experiência</strong>
+      {ranking && <strong>{ranking.change > 0 && '+'}{ranking.change} na ranqueada: {standing(ranking)}</strong>}
+      {r.levelUp && <em>Nível {r.levelUp} alcançado: +{r.rp} RP</em>}
+    </p>
   )
 }
 
@@ -108,12 +105,13 @@ function PostGame({ result }: { result: MatchResult }) {
     <section className="post" data-win={result.win}>
       <header>
         <h1 tabIndex={-1}>{result.win ? 'Vitória' : 'Derrota'}</h1>
-        <p><strong>{result.mode}</strong>{Math.round(result.durationSecs / 60)} minutos</p>
+        <p><strong>{result.mode}</strong>Duração simulada de {Math.round(result.durationSecs / 60)} minutos</p>
       </header>
+      <Rewards result={result} />
       {board ? <Scoreboard result={result} /> : (
         <ul className="team" aria-label="Seu time">
-          {team.map(p => (
-            <Banner key={p.name} champion={p.champion} skin={p.skin} side="ally" me={p.me} title={skinName(p.champion, p.skin)} detail={p.name} note={highlight(p, team)}>
+          {team.map((p, i) => (
+            <Banner key={i} champion={p.champion} skin={p.skin} side="ally" me={p.me} title={skinName(p.champion, p.skin)} detail={p.name} note={highlight(p, team)}>
               <span className="score">
                 <strong>{p.kills}/{p.deaths}/{p.assists}</strong>
                 <i style={{ '--part': p.damage / top } as React.CSSProperties} />
@@ -131,14 +129,14 @@ function PostGame({ result }: { result: MatchResult }) {
   )
 }
 
-function Scoreboard({ result }: { result: MatchResult }) {
+export function Scoreboard({ result }: { result: MatchResult }) {
   return [true, false].map(ally => (
     <table key={String(ally)}>
       <caption>{ally ? 'Seu time' : 'Adversários'}</caption>
       <thead><tr><th>Campeão</th><th><abbr title="Abates, mortes e assistências">A/M/A</abbr></th><th>Dano</th><th>Ouro</th><th>Tropas</th></tr></thead>
       <tbody>
-        {result.players.filter(p => p.ally === ally).map(p => (
-          <tr key={p.name} data-me={p.me}>
+        {result.players.filter(p => p.ally === ally).map((p, i) => (
+          <tr key={i} data-me={p.me}>
             <th scope="row"><Art kind="tiles" id={p.champion} skin={p.skin} /><span>{champion(p.champion)?.name}<small>{p.name}</small></span></th>
             <td>{p.kills}/{p.deaths}/{p.assists}</td><td>{number.format(p.damage)}</td><td>{number.format(p.gold)}</td><td>{p.cs}</td>
           </tr>

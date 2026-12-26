@@ -1,17 +1,18 @@
 //! Tipos compartilhados por todos os módulos.
 use serde::{Deserialize, Serialize};
-use std::{future::Future, pin::Pin, time::SystemTime};
+use std::time::SystemTime;
 
 use crate::{
     champion_select::ChampionSelect,
-    matchmaking::{Lobby, Queue, ReadyCheck},
+    matchmaking::{Invite, Lobby, Mode, Queue, ReadyCheck, Role},
+    progress::{RankChange, Reward},
     social::{Friend, Message},
+    store::Currency,
 };
 
-/// Versão do contrato entre provider e núcleo. Um snapshot com outra versão bloqueia as ações.
-pub const PROTOCOL: u32 = 1;
+/// Versão do contrato entre `World` e `Session`. Um snapshot com outra versão bloqueia as ações.
+pub const PROTOCOL: u32 = 2;
 
-pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 pub type Result<T> = std::result::Result<T, AppError>;
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -26,6 +27,13 @@ impl AppError {
     }
     pub fn unavailable(message: impl Into<String>) -> Self {
         Self { code: "unavailable", message: message.into() }
+    }
+    /// A interface volta à tela de entrada.
+    pub fn unauthenticated() -> Self {
+        Self { code: "unauthenticated", message: "Entre em uma conta para continuar.".into() }
+    }
+    pub fn internal(message: impl Into<String>) -> Self {
+        Self { code: "internal", message: message.into() }
     }
     pub fn storage(error: impl std::fmt::Display) -> Self {
         Self { code: "storage", message: format!("Falha no banco local: {error}") }
@@ -48,7 +56,6 @@ pub enum Phase {
     ReadyCheck(ReadyCheck),
     ChampionSelect(ChampionSelect),
     Loading(Match),
-    InGame(Match),
     PostGame(MatchResult),
 }
 
@@ -56,8 +63,7 @@ pub enum Phase {
 #[serde(rename_all = "camelCase")]
 pub struct Match {
     pub started_at: u64,
-    /// `None` quando a duração não é conhecida.
-    pub ends_at: Option<u64>,
+    pub ends_at: u64,
     pub mode: String,
     /// Conversa da equipe, a mesma da seleção.
     pub chat: String,
@@ -72,6 +78,11 @@ pub struct Player {
     pub skin: u32,
     pub ally: bool,
     pub me: bool,
+    /// Vazios em partidas antigas.
+    #[serde(default)]
+    pub spells: Vec<String>,
+    #[serde(default)]
+    pub rune_page: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -83,6 +94,15 @@ pub struct MatchResult {
     pub mode: String,
     pub win: bool,
     pub players: Vec<PlayerResult>,
+    /// Vazio em partidas anteriores às recompensas ou quando a gravação falhou.
+    #[serde(default)]
+    pub reward: Option<Reward>,
+    /// Só em partidas ranqueadas.
+    #[serde(default)]
+    pub ranking: Option<RankChange>,
+    /// Origem de todos os números. Vazia em partidas antigas.
+    #[serde(default)]
+    pub seed: Option<u32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -115,8 +135,16 @@ pub enum Event {
     Friends {
         friends: Vec<Friend>,
     },
+    Invites {
+        invites: Vec<Invite>,
+    },
     Message {
         message: Message,
+    },
+    /// Abriu, trocou ou fechou a conversa com um amigo.
+    Chat {
+        chat: Option<String>,
+        messages: Vec<Message>,
     },
     /// Evento de uma versão mais nova: ignorado, nunca fatal.
     #[serde(other)]
@@ -146,7 +174,93 @@ pub struct Snapshot {
     pub seq: u64,
     pub phase: Phase,
     pub friends: Vec<Friend>,
+    pub invites: Vec<Invite>,
+    pub chat: Option<String>,
     pub messages: Vec<Message>,
+}
+
+/// Toda variante corresponde a um clique do jogador.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum Command {
+    CreateLobby {
+        mode: Mode,
+    },
+    LeaveLobby,
+    /// Só amigos online.
+    Invite {
+        friend: String,
+    },
+    AnswerInvite {
+        party: String,
+        accept: bool,
+    },
+    Kick {
+        member: String,
+    },
+    SetRoles {
+        roles: [Role; 2],
+    },
+    StartQueue,
+    CancelQueue,
+    AcceptMatch,
+    DeclineMatch,
+    Hover {
+        champion: String,
+    },
+    Ban {
+        champion: String,
+    },
+    Pick {
+        champion: String,
+    },
+    SetSpells {
+        spells: [String; 2],
+    },
+    SetRunes {
+        page: String,
+    },
+    SetSkin {
+        skin: u32,
+    },
+    ReturnHome,
+    PlayAgain,
+    /// Compra com moeda fictícia, sem dinheiro real.
+    Buy {
+        champion: String,
+        skin: u32,
+        currency: Currency,
+    },
+    SendMessage {
+        friend: String,
+        text: String,
+    },
+    /// Pelo nome da conta.
+    RequestFriend {
+        name: String,
+    },
+    AnswerFriend {
+        friend: String,
+        accept: bool,
+    },
+    /// Desfaz a amizade ou cancela o pedido enviado.
+    RemoveFriend {
+        friend: String,
+    },
+    /// Conversa à vista; `None` quando nenhuma está.
+    OpenChat {
+        friend: Option<String>,
+    },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Fault {
+    Disconnect,
+    OutOfOrder,
+    Duplicate,
+    UnknownEvent,
+    ToggleVersion,
 }
 
 pub fn now_ms() -> u64 {

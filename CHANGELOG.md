@@ -1,5 +1,65 @@
 # Changelog
 
+## v0.7 — estabilidade (spec 013)
+
+- Abrir o Limiar pela segunda vez mostra um aviso, em vez de fechar em silêncio.
+- O painel do grupo sai da frente ao abrir uma página.
+- `scripts/measure.sh` cria uma conta temporária e mede a Home, com a memória de cada processo.
+
+## v0.7 — resultado, ranking e histórico (spec 012)
+
+- Os números da partida saem de uma semente gravada e batem entre os times: abates de um são as mortes do outro.
+- Resultado, recompensas e ranking de todas as contas da partida são gravados juntos, ou nenhum é.
+- Ranking próprio para solo/duo e flexível, de Bronze IV a Diamante I: +20 por vitória, −15 por derrota.
+- Histórico com filtro por modo e placar completo de cada partida.
+- Sai o elo fictício fixo e a etiqueta "#DEMO" do perfil.
+
+## v0.6 — grupo, fila e seleção entre contas (specs 010 e 011)
+
+- Convite de grupo para amigos online, válido por 30 segundos, com direito de recusar. O grupo tem líder, e cada um define as
+  próprias funções.
+- Fila comum: grupos do mesmo modo caem na mesma partida. Após 8 segundos, participantes "Simulado" completam os lugares.
+- Aceite individual, com a contagem de quem já aceitou. Se alguém recusa ou some, só o grupo dessa pessoa sai da fila.
+- Banimentos e seleção compartilhados. Banimento oculto e intenção de escolha nunca chegam ao adversário.
+- Cada conta só escolhe campeões e visuais da própria mochila.
+- A intenção de escolha dos aliados aparece no time; a conversa da equipe mostra quem escreveu.
+- Carregamento com runas e feitiços dos dez jogadores, o que conclui a spec 004.
+- Uma partida tem um só resultado, visto por cada conta a partir do próprio time.
+- Nomes que começam com "Simulado" são reservados. Sai a mensagem automática "Boa sorte, time!".
+
+## v0.5 — amigos, presença e conversas (spec 009)
+
+- Pedido de amizade pelo nome da conta, com aceitar, recusar, cancelar e desfazer.
+- Presença real: online, em um grupo, em partida ou offline, conforme a janela da outra conta.
+- Conversa entre duas janelas na hora; para quem está offline, a mensagem espera e aparece como não lida.
+- As conversas entre amigos passam a ser gravadas neste computador (200 mensagens cada), sem criptografia. A da equipe, não.
+- Saem os seis amigos fictícios. Convidar para o grupo volta na spec 010, com a pessoa convidada podendo recusar.
+
+## v0.4 — nível, carteira, loja e mochila (specs 007 e 008)
+
+- Cada partida simulada rende IP e experiência; cada nível alcançado rende RP. O resultado mostra os ganhos.
+- Carteira por conta, com extrato no perfil. O saldo é a soma dos lançamentos, e nada é gravado pela metade.
+- Loja com todos os campeões que faltam e os visuais dos que a conta tem, com busca. As compras ficam guardadas.
+- Coleção dividida entre "Minha mochila" e "Todos". Toda conta começa com 20 campeões, 1.500 IP e 1.000 RP.
+- Aviso na tela quando o banco local não abre e nada será guardado.
+- Saem os espólios fictícios e a Essência Azul, que virou IP. Moedas continuam sem valor real.
+
+## v0.3 — contas locais (spec 006)
+
+- Criar conta, entrar, sair, trocar e excluir, com nome e senha só do Limiar. A senha é guardada como hash Argon2id.
+- "Abrir outra conta" abre outra janela: duas contas ao mesmo tempo, cada uma com seus ajustes, histórico, grupo e loja.
+- A primeira conta criada recebe o histórico e os ajustes que já existiam no computador.
+- Cinco senhas erradas seguidas bloqueiam o nome por 30 segundos.
+- Uma segunda abertura do aplicativo é recusada.
+- Dependência nova: `argon2`.
+
+## v0.3 — base independente (spec 005)
+
+- O fim do carregamento leva direto ao resultado: saem a fase, a tela e o botão de partida em andamento.
+- A barra cobre a tela ao fim do carregamento e recua no resultado. A duração aparece como simulada.
+- Saem o encaixe para o cliente da Riot (`LeagueProvider`, feature `league`) e a lista de recursos dos Ajustes.
+- A porta dos testes de ponta a ponta é configurável por `E2E_PORT`.
+
 ## v0.2 — interface mais fiel à referência (spec 004)
 
 - Barra reta e estreita, com o botão Jogar em losango, vagas do grupo, tempo de fila e saldos fictícios.

@@ -10,6 +10,7 @@ export default function Collection() {
   const backdrop = useStore(s => s.settings.backdrop)
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState<string | null>(null)
+  const [all, setAll] = useState(false)
   if (!collection) return null
   const owned = new Set(collection.champions)
   const skins = new Set(collection.skins)
@@ -23,7 +24,7 @@ export default function Collection() {
         {detail.skins.map(s => (
           <li key={s.num}>
             <button aria-pressed={backdrop === `${detail.id}:${s.num}`} onClick={() => void saveSettings({ backdrop: `${detail.id}:${s.num}` })}>
-              <Art kind="loading" id={detail.id} skin={s.num} /><span>{s.name}{skins.has(`${detail.id}:${s.num}`) && <small> obtido na loja</small>}</span>
+              <Art kind="loading" id={detail.id} skin={s.num} /><span>{s.name}{skins.has(`${detail.id}:${s.num}`) && <small> na sua mochila</small>}</span>
             </button>
           </li>
         ))}
@@ -33,11 +34,14 @@ export default function Collection() {
   return (
     <section className="page">
       <h1 tabIndex={-1}>Coleção</h1>
-      <p className="muted">Catálogo real da versão {catalog.version}. Posse e espólios são fictícios.</p>
-      <ul className="loot">{collection.loot.map(l => <li key={l.name}><strong>{l.count}</strong> {l.name}</li>)}</ul>
+      <p className="muted">Você tem {owned.size} de {catalog.champions.length} campeões e {skins.size} {skins.size === 1 ? 'visual' : 'visuais'}. Os outros estão na Loja.</p>
+      <div className="tabs">
+        <button aria-pressed={!all} onClick={() => setAll(false)}>Minha mochila</button>
+        <button aria-pressed={all} onClick={() => setAll(true)}>Todos</button>
+      </div>
       <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar campeão" aria-label="Buscar campeão" />
       <ul className="grid">
-        {catalog.champions.filter(c => matches(c.name, query)).map(c => (
+        {catalog.champions.filter(c => (all || owned.has(c.id)) && matches(c.name, query)).map(c => (
           <li key={c.id} data-owned={owned.has(c.id)}>
             <button onClick={() => setOpen(c.id)}><Art kind="tiles" id={c.id} /><span>{c.name}{!owned.has(c.id) && <small> não obtido</small>}</span></button>
           </li>

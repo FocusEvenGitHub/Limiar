@@ -2,15 +2,25 @@
 use serde::Serialize;
 
 use crate::{
+    account::Account,
     core::{Connection, Envelope, Event, PROTOCOL, Phase, Snapshot},
+    matchmaking::Invite,
     social::{Friend, Message, push_message},
 };
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct View {
+    /// Conta desta janela. `None` antes de entrar.
+    pub account: Option<Account>,
+    /// O banco não abriu: tudo some ao fechar o aplicativo.
+    pub unsaved: bool,
     pub connection: Connection,
     pub phase: Phase,
     pub friends: Vec<Friend>,
+    /// Convites recebidos que ainda valem.
+    pub invites: Vec<Invite>,
+    /// Amigo com a conversa aberta. `messages` só tem essa conversa e a da equipe.
+    pub chat: Option<String>,
     pub messages: Vec<Message>,
     pub diagnostics: Diagnostics,
 }
@@ -37,13 +47,17 @@ pub struct Machine {
     seq: u64,
 }
 
-impl Default for Machine {
-    fn default() -> Self {
+impl Machine {
+    pub fn new(account: Option<Account>, unsaved: bool) -> Self {
         Self {
             view: View {
+                account,
+                unsaved,
                 connection: Connection::Connecting,
                 phase: Phase::Home,
                 friends: Vec::new(),
+                invites: Vec::new(),
+                chat: None,
                 messages: Vec::new(),
                 diagnostics: Diagnostics::default(),
             },
@@ -51,9 +65,7 @@ impl Default for Machine {
             seq: 0,
         }
     }
-}
 
-impl Machine {
     pub fn view(&self) -> &View {
         &self.view
     }
@@ -78,7 +90,12 @@ impl Machine {
                 self.view.phase = phase;
             }
             Event::Friends { friends } => self.view.friends = friends,
+            Event::Invites { invites } => self.view.invites = invites,
             Event::Message { message } => push_message(&mut self.view.messages, message),
+            Event::Chat { chat, messages } => {
+                self.view.chat = chat;
+                self.view.messages = messages;
+            }
             Event::Unknown => {
                 self.seq = envelope.seq;
                 self.view.diagnostics.unknown += 1;
@@ -105,6 +122,8 @@ impl Machine {
         self.view.connection = Connection::Connected;
         self.view.phase = snapshot.phase;
         self.view.friends = snapshot.friends;
+        self.view.invites = snapshot.invites;
+        self.view.chat = snapshot.chat;
         self.view.messages = snapshot.messages;
         self.view.diagnostics.resyncs += 1;
     }
@@ -115,12 +134,11 @@ fn can_follow(from: &Phase, to: &Phase) -> bool {
     matches!(
         (from, to),
         (Home, Home | Lobby(_))
-            | (Lobby(_), Lobby(_) | Home | Matchmaking(_))
+            | (Lobby(_), Lobby(_) | Home | Matchmaking(_) | ReadyCheck(_))
             | (Matchmaking(_), Matchmaking(_) | Lobby(_) | Home | ReadyCheck(_))
             | (ReadyCheck(_), ReadyCheck(_) | Matchmaking(_) | Lobby(_) | Home | ChampionSelect(_))
             | (ChampionSelect(_), ChampionSelect(_) | Matchmaking(_) | Lobby(_) | Home | Loading(_))
-            | (Loading(_), Loading(_) | InGame(_))
-            | (InGame(_), InGame(_) | PostGame(_))
+            | (Loading(_), Loading(_) | PostGame(_))
             | (PostGame(_), PostGame(_) | Home | Lobby(_))
     )
 }
@@ -128,7 +146,11 @@ fn can_follow(from: &Phase, to: &Phase) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{core::MatchResult, matchmaking::Queue, social::Presence};
+    use crate::{
+        core::MatchResult,
+        matchmaking::Queue,
+        social::{Presence, Relation},
+    };
 
     fn queue() -> Phase {
         Phase::Matchmaking(Queue {
@@ -137,6 +159,7 @@ mod tests {
             estimate_secs: 1,
             members: vec![],
             limit: 5,
+            notice: None,
         })
     }
     fn result() -> Phase {
@@ -147,21 +170,39 @@ mod tests {
             mode: "x".into(),
             win: true,
             players: vec![],
+            reward: None,
+            ranking: None,
+            seed: None,
         })
     }
     fn snapshot(epoch: u64, seq: u64, phase: Phase) -> Snapshot {
-        Snapshot { protocol: PROTOCOL, epoch, seq, phase, friends: vec![], messages: vec![] }
+        Snapshot {
+            protocol: PROTOCOL,
+            epoch,
+            seq,
+            phase,
+            friends: vec![],
+            invites: vec![],
+            chat: None,
+            messages: vec![],
+        }
     }
     fn at(epoch: u64, seq: u64, event: Event) -> Envelope {
         Envelope { epoch, seq, event }
     }
     fn friends(name: &str) -> Event {
         Event::Friends {
-            friends: vec![Friend { id: "f".into(), name: name.into(), presence: Presence::Online }],
+            friends: vec![Friend {
+                id: "f".into(),
+                name: name.into(),
+                relation: Relation::Friend,
+                presence: Presence::Online,
+                unread: 0,
+            }],
         }
     }
     fn machine() -> Machine {
-        let mut m = Machine::default();
+        let mut m = Machine::new(None, false);
         m.restore(snapshot(1, 10, Phase::Home));
         m
     }

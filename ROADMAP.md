@@ -14,14 +14,14 @@ Cada versão só começa depois da aprovação da anterior. Cada spec tem um PR.
 
 | Sistema | Hoje | Falta |
 |---|---|---|
-| Contas e login | Não existe; perfil fixo "Visitante" | Specs 006 e 007 |
-| Nível e ranking | Valores fixos no código | Specs 007 e 012 |
-| Carteira e loja | Regras no Rust, só em memória | Specs 007 e 008 |
-| Coleção | Posse inicial fixa e compras em memória | Spec 008 |
-| Amigos e chat | Seis amigos fictícios que não respondem; memória | Spec 009 |
-| Grupo, fila e aceite | Funcionam para um jogador; os demais são simulados | Spec 010 |
-| Bans e seleção | Regras completas para um jogador | Spec 011 |
-| Resultado e histórico | Resultado aleatório; histórico em SQLite, sem dono | Specs 005, 006 e 012 |
+| Contas e login | Contas locais com senha, uma janela por conta | Perfil real: spec 007 |
+| Nível e ranking | Nível e ranking por conta, no banco | — |
+| Carteira e loja | Extrato e compras por conta, no banco | — |
+| Coleção | 20 campeões iniciais e compras no banco; a seleção só oferece esses | — |
+| Amigos e chat | Entre contas do mesmo computador, no banco | — |
+| Grupo, fila e aceite | Entre contas; simulados completam os lugares | — |
+| Bans e seleção | Uma seleção por partida, com visão por conta | — |
+| Resultado e histórico | Um resultado por partida, com números coerentes; histórico por conta | — |
 
 ## v0.1 — Fluxo simulado (concluída)
 
@@ -31,41 +31,41 @@ Cada versão só começa depois da aprovação da anterior. Cada spec tem um PR.
 
 - [x] Barra que avança, Home com novidades e CI ([spec 002](specs/002-advancing-rail.md)).
 - [x] Loja de demonstração, em memória ([spec 003](specs/003-demo-store.md)).
-- [ ] Interface mais fiel à referência ([spec 004](specs/004-reference-fidelity.md)). **Trabalho atual.**
+- [x] Interface mais fiel à referência ([spec 004](specs/004-reference-fidelity.md)).
 
 ## v0.3 — Base independente e contas
 
-- [ ] Sem encaixe da Riot e sem fase de jogo: o carregamento leva ao resultado ([spec 005](specs/005-independent-base.md)).
-- [ ] Contas locais, login do Limiar e várias janelas ([spec 006](specs/006-local-accounts.md)).
+- [x] Sem encaixe da Riot e sem fase de jogo: o carregamento leva ao resultado ([spec 005](specs/005-independent-base.md)).
+- [x] Contas locais, login do Limiar e várias janelas ([spec 006](specs/006-local-accounts.md)).
 - **Aceite:** duas contas no mesmo computador têm perfil, ajustes e histórico separados, e tudo sobrevive a reinício.
 
 ## v0.4 — Progressão e economia
 
-- [ ] Nível, carteira e recompensas por partida ([spec 007](specs/007-progression-and-wallet.md)).
-- [ ] Loja e mochila persistentes ([spec 008](specs/008-persistent-store.md)).
+- [x] Nível, carteira e recompensas por partida ([spec 007](specs/007-progression-and-wallet.md)).
+- [x] Loja e mochila persistentes ([spec 008](specs/008-persistent-store.md)).
 - **Aceite:** o saldo é sempre a soma do extrato, e nenhuma repetição, queda ou clique duplo paga ou cobra duas vezes.
 
 ## v0.5 — Social
 
-- [ ] Amigos, presença e chat entre contas ([spec 009](specs/009-friends-and-chat.md)).
+- [x] Amigos, presença e chat entre contas ([spec 009](specs/009-friends-and-chat.md)).
 - **Aceite:** duas janelas, com contas diferentes, conversam em tempo real e reencontram a conversa após reinício.
 
 ## v0.6 — Partida entre contas
 
-- [ ] Grupo, fila e aceite compartilhados ([spec 010](specs/010-shared-lobby-and-queue.md)).
-- [ ] Banimentos e seleção compartilhados ([spec 011](specs/011-shared-champion-select.md)).
+- [x] Grupo, fila e aceite compartilhados ([spec 010](specs/010-shared-lobby-and-queue.md)).
+- [x] Banimentos e seleção compartilhados ([spec 011](specs/011-shared-champion-select.md)).
 - **Aceite:** duas contas fazem juntas o caminho do convite ao carregamento.
 
 ## v0.7 — Resultados
 
-- [ ] Resultado único por partida, ranking próprio e histórico ([spec 012](specs/012-results-and-ranking.md)).
+- [x] Resultado único por partida, ranking próprio e histórico ([spec 012](specs/012-results-and-ranking.md)).
 - **Aceite:** todos os participantes veem o mesmo resultado, com números coerentes entre os times.
 
 ## v1.0 — Portfólio
 
 - [ ] Licença do repositório e aviso sobre as artes de terceiros.
 - [ ] Instalação, fullscreen, alerta e medições em um PC com Windows.
-- [ ] README com capturas e um roteiro curto de demonstração com duas contas.
+- [x] README com capturas e um roteiro curto de demonstração com duas contas.
 
 ## Fora do escopo
 

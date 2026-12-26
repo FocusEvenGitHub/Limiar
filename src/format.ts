@@ -1,4 +1,4 @@
-import type { Mode, PlayerResult, Presence, Role } from './types'
+import type { Mode, PlayerResult, Profile, Presence, Role } from './types'
 
 export const clock = (seconds: number) => {
   const s = Math.max(0, Math.floor(seconds))
@@ -13,7 +13,7 @@ export const MODES: { mode: Mode; name: string; detail: string }[] = [
 ]
 
 export const ROLE: Record<Role, string> = { top: 'Topo', jungle: 'Selva', mid: 'Meio', bottom: 'Atirador', support: 'Suporte', fill: 'Qualquer' }
-export const PRESENCE: Record<Presence, string> = { online: 'Online', away: 'Ausente', inGame: 'Em partida', offline: 'Offline' }
+export const PRESENCE: Record<Presence, string> = { online: 'Online', inParty: 'Em um grupo', inGame: 'Em partida', offline: 'Offline' }
 
 const plain = (text: string) => text.normalize('NFD').replace(/[^a-zA-Z0-9]/g, '').toLowerCase()
 /** Ignora acentos, espaços e apóstrofos: "kaisa" encontra "Kai'Sa". */
@@ -34,3 +34,7 @@ export function highlight(player: PlayerResult, team: PlayerResult[]): string {
   const kills = team.reduce((sum, p) => sum + p.kills, 0)
   return `Participou de ${Math.min(100, Math.round(((player.kills + player.assists) / Math.max(1, kills)) * 100))}% dos abates`
 }
+
+/** Posição em uma fila ranqueada simulada. */
+export const standing = (queue?: Pick<Profile['queues'][number], 'tier' | 'points'>) =>
+  queue?.tier ? `${queue.tier} · ${queue.points} ${queue.points === 1 ? 'ponto' : 'pontos'}` : 'Sem classificação'

@@ -6,9 +6,18 @@ do Studio Fifty em um aplicativo desktop funcional, com Rust, Tauri 2 e React. "
 O Limiar é independente: não usa servidores da Riot, não abre o League of Legends, não pede a conta da Riot e não envolve
 dinheiro real. A única rede usada é o Data Dragon, para imagens de campeões.
 
-**Hoje:** o ciclo completo funciona para um jogador, com os demais simulados, e a loja usa moedas fictícias em memória.
-**A caminho:** contas locais, progressão, carteira, coleção persistente, amigos, chat e partidas entre contas. A ordem está no
-[roadmap](ROADMAP.md).
+**Hoje:** contas locais com senha própria, uma janela por conta. As contas do mesmo computador viram amigas, conversam, formam
+grupo e jogam a mesma partida, do convite ao resultado; participantes simulados completam os lugares. Jogar rende experiência,
+moedas fictícias e pontos de ranking, e as moedas compram campeões e visuais. Não há gameplay: o carregamento leva ao resultado.
+**A caminho:** licença e testes em um PC com Windows. A ordem está no [roadmap](ROADMAP.md).
+
+## Demonstração com duas contas
+
+1. Crie uma conta e, em Ajustes, escolha "Abrir outra conta". Crie a segunda na janela nova.
+2. Em Amigos, peça amizade pelo nome; aceite na outra janela e troque mensagens.
+3. Em uma delas, Jogar → Escolha alternada → convide pela lista de amigos. A outra tem 30 segundos para entrar.
+4. Procure partida e aceite nas duas janelas. Bana, escolha e veja o mesmo resultado nas duas.
+5. Gaste os ganhos na Loja e confira nível, ranking, histórico e extrato no Perfil.
 
 ## Telas
 
@@ -19,6 +28,8 @@ dinheiro real. A única rede usada é o Data Dragon, para imagens de campeões.
 | ![Seleção com os dois times, visuais e feitiços](docs/screenshots/selecao.jpg) | ![Resultado com as faixas do time](docs/screenshots/resultado.jpg) |
 | **Loja** | **Coleção** |
 | ![Loja com saldos e preços fictícios](docs/screenshots/loja.jpg) | ![Coleção de campeões](docs/screenshots/colecao.jpg) |
+| **Entrada** | **Perfil e extrato** |
+| ![Tela de entrada com nome e senha do Limiar](docs/screenshots/entrada.jpg) | ![Perfil com nível, histórico e extrato](docs/screenshots/perfil.jpg) |
 
 Dados, saldos e jogadores são fictícios. As artes de campeões são da Riot Games, obtidas pelo Data Dragon.
 
@@ -37,6 +48,8 @@ docker compose exec dev npm install
 docker compose exec -e LIMIAR_BRIDGE=0.0.0.0:1421 dev cargo run -p limiar-client --features bridge --bin bridge
 docker compose exec dev npm run dev
 ```
+
+Abas com o mesmo endereço são janelas do mesmo mundo; `?world=outro` cria um separado. Os dados duram até a ponte parar.
 
 **Aplicativo desktop:**
 
@@ -62,7 +75,7 @@ docker compose exec dev cargo test --features bridge     # núcleo
 docker compose exec dev cargo test -p limiar             # desktop (antes: npm run build)
 docker compose exec dev npm test                         # interface
 docker compose exec dev npm run e2e                      # ponta a ponta, sem rede externa
-docker compose exec dev cargo clippy --workspace --all-targets --features limiar-client/bridge,limiar/league
+docker compose exec dev cargo clippy --workspace --all-targets --features limiar-client/bridge
 docker compose exec dev scripts/measure.sh               # RAM, CPU e inicialização
 ```
 

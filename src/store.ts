@@ -1,16 +1,19 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { get, transport } from './transport'
-import type { Catalog, Champion, Command, Fault, Settings, Store, View } from './types'
+import type { Account, Catalog, Champion, Command, Fault, Profile, Settings, View, Wallet } from './types'
 
-interface State { view: View | null; settings: Settings; catalog: Catalog; error: string | null; startupMs: number | null; shop: Store | null }
+/** `account`: a conta cujos ajustes estão em `settings`. `undefined` até a primeira resposta. */
+interface State { account: Account | null | undefined; view: View | null; settings: Settings; catalog: Catalog; error: string | null; startupMs: number | null; wallet: Wallet | null; profile: Profile | null }
 
 let state: State = {
+  account: undefined,
   view: null,
   settings: { motion: 'system', fullscreen: false, socialOpen: false, matchAlert: true, backdrop: 'Kindred:0' },
   catalog: { version: '', champions: [], spells: [] },
   error: null,
   startupMs: null,
-  shop: null,
+  wallet: null,
+  profile: null,
 }
 let champions = new Map<string, Champion>()
 const listeners = new Set<() => void>()
@@ -40,7 +43,7 @@ export function share(previous: View | null, next: View): View {
   return result
 }
 
-const messageOf = (error: unknown) =>
+export const messageOf = (error: unknown) =>
   typeof error === 'object' && error && 'message' in error ? String(error.message) : 'Algo deu errado. Tente de novo.'
 
 export const fail = (error: unknown) => set({ error: messageOf(error) })
@@ -48,10 +51,12 @@ export const clearError = () => set({ error: null })
 export const act = (command: Command) => transport.call({ type: 'command', command }).then(clearError, fail)
 export const simulate = (fault: Fault) => transport.call({ type: 'simulate', fault }).then(clearError, fail)
 
-/** Saldos e ofertas, vistos na barra e na loja. */
-export const loadShop = () => get('store').then(shop => set({ shop }), fail)
+/** Saldos, extrato e nível: mudam ao entrar, ao comprar e ao fim de uma partida. */
+export const loadProgress = () => Promise.all([get('wallet'), get('profile')]).then(([wallet, profile]) => set({ wallet, profile }), fail)
 
 export function saveSettings(patch: Partial<Settings>) {
+  // Entre a troca de conta e a chegada dos ajustes dela, salvar gravaria os da anterior.
+  if (state.account?.id !== state.view?.account?.id) return Promise.resolve()
   const previous = state.settings
   const settings = { ...previous, ...patch }
   set({ settings })
@@ -61,27 +66,45 @@ export function saveSettings(patch: Partial<Settings>) {
   })
 }
 
+/** Troca de conta: a tela só muda depois de carregar os ajustes dela. */
+async function enter(account: Account | null) {
+  const settings = await get('settings')
+  if (state.view?.account?.id !== account?.id) return
+  set({ account, settings, wallet: null, profile: null, error: null })
+  if (account) void loadProgress()
+}
+
+function receive(view: View) {
+  const known = state.view && state.view.account?.id === view.account?.id
+  const finished = known && view.phase.name === 'postGame' && state.view?.phase.name !== 'postGame'
+  set({ view: share(state.view, view) })
+  if (!known) enter(view.account).catch(fail)
+  if (finished) void loadProgress()
+}
+
 export async function start() {
-  const receive = (view: View) => set({ view: share(state.view, view) })
-  await transport.onView(receive)
-  const [catalog, settings, view] = await Promise.all([get('catalog'), get('settings'), get('view')])
+  // Antes do catálogo não há nomes para mostrar. Um evento recebido durante a espera é mais novo que a resposta.
+  let latest: View | undefined
+  let ready = false
+  await transport.onView(view => { if (ready) receive(view); else latest = view })
+  const [catalog, view] = await Promise.all([get('catalog'), get('view')])
   champions = new Map(catalog.champions.map(c => [c.id, c]))
-  // Um evento recebido durante a espera é mais novo que esta resposta.
-  set({ catalog, settings, view: state.view ?? view })
-  void loadShop()
+  set({ catalog })
+  ready = true
+  receive(latest ?? view)
 }
 
 export const reportReady = () => transport.ready().then(startupMs => set({ startupMs }), () => undefined)
 
 export const skinName = (id: string, skin: number) => champion(id)?.skins.find(s => s.num === skin)?.name ?? champion(id)?.name ?? id
 
-/** Carrega dados de uma tela ao abri-la. */
-export function useLoad<T>(load: () => Promise<T>) {
+/** Carrega dados de uma tela ao abri-la e de novo quando `version` muda. */
+export function useLoad<T>(load: () => Promise<T>, version?: unknown) {
   const [data, setData] = useState<T | null>(null)
   useEffect(() => {
     let alive = true
     load().then(value => { if (alive) setData(value) }, fail)
     return () => { alive = false }
-  }, [])
+  }, [version])
   return data
 }

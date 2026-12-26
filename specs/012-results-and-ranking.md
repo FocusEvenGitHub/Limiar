@@ -2,7 +2,7 @@
 
 ## Metadata
 
-- Status: Draft
+- Status: Implemented
 - Created: 2026-12-26
 - Owner: Henry
 - Related branch: `feat/012-results-and-ranking`
@@ -48,13 +48,25 @@ Partidas antigas não contam para o ranking.
 
 ## Acceptance criteria
 
-- [ ] AC1. Para mil sementes, a regra 3 vale em todas.
-- [ ] AC2. A mesma semente e os mesmos jogadores geram o mesmo resultado.
-- [ ] AC3. Duas contas da mesma partida veem placares iguais e vitória ou derrota conforme o time.
-- [ ] AC4. Repetir a gravação não duplica histórico, recompensa nem pontos.
-- [ ] AC5. Derrota com 10 pontos leva a 0; 90 pontos mais uma vitória levam a Bronze III, com 10 pontos.
-- [ ] AC6. Modos não ranqueados não mudam o ranking.
+- [x] AC1. Para mil sementes, a regra 3 vale em todas.
+- [x] AC2. A mesma semente e os mesmos jogadores geram o mesmo resultado.
+- [x] AC3. Duas contas da mesma partida veem placares iguais e vitória ou derrota conforme o time.
+- [x] AC4. Repetir a gravação não duplica histórico, recompensa nem pontos.
+- [x] AC5. Derrota com 10 pontos leva a 0; 90 pontos mais uma vitória levam a Bronze III, com 10 pontos.
+- [x] AC6. Modos não ranqueados não mudam o ranking.
 
 ## Non-goals
 
 Temporadas, queda por inatividade, nota de desempenho, "MVP" e replay.
+
+## Implementation log
+
+- Pontos e faixas propostos foram adotados, na autonomia dada pelo Henry em 2026-12-26. Continuam fáceis de mudar em `progress.rs`.
+- Cada abate simulado tem um autor, uma vítima e possíveis ajudantes; os totais são a soma disso, então não há o que corrigir depois.
+- `MatchResult.ranking` guarda a variação e a posição depois da partida. Conta sem partidas na fila aparece "Sem classificação".
+
+## Validation evidence
+
+- AC1 e AC2: `teams_always_add_up`, com mil sementes.
+- AC3: `a_party_plays_together_and_a_closed_window_still_gets_the_result`.
+- AC4 e AC6: `ranking_counts_each_ranked_match_once`. AC5: `ranked_points_climb_divisions_and_stop_at_zero`.

@@ -15,8 +15,11 @@ export type Page = 'collection' | 'store' | 'clash' | 'profile' | 'settings' | n
  */
 export function Rail({ page, go }: { page: Page; go: (page: Page) => void }) {
   const phase = useStore(s => s.view!.phase)
+  const invites = useStore(s => s.view!.invites)
   const [open, setOpen] = useState(phase.name === 'lobby')
   useEffect(() => setOpen(phase.name === 'lobby'), [phase.name])
+  // Ao abrir uma página, o painel do grupo sai da frente dela; volta na Home.
+  useEffect(() => setOpen(phase.name === 'lobby' && !page), [page])
   // Seleção e carregamento usam a barra para mostrar o time.
   if (!page && (phase.name === 'championSelect' || phase.name === 'loading')) {
     return <nav className="rail-mini" aria-label="Principal"><button aria-label="Ajustes" title="Ajustes" onClick={() => go('settings')}><Icon name="gear" /></button></nav>
@@ -30,7 +33,7 @@ export function Rail({ page, go }: { page: Page; go: (page: Page) => void }) {
     <>
       <nav className="rail" aria-label="Principal">
         <div className="rail-top">
-          {item(null, 'home', phase.name === 'postGame' ? 'Resultado' : phase.name === 'inGame' ? 'Partida' : 'Início')}
+          {item(null, 'home', phase.name === 'postGame' ? 'Resultado' : 'Início')}
           {item('clash', 'clash', 'Clash')}
         </div>
         <Dock phase={phase} open={open} toggle={() => setOpen(!open)} back={page ? () => go(null) : null} />
@@ -43,9 +46,22 @@ export function Rail({ page, go }: { page: Page; go: (page: Page) => void }) {
       </nav>
       {phase.name === 'home' && open && <Modes />}
       {phase.name === 'lobby' && open && <Party lobby={phase} />}
+      {phase.name === 'matchmaking' && phase.notice && !page && <p className="notice requeue" role="status">{phase.notice}</p>}
+      {invites.length > 0 && (
+        <ul className="invites" aria-label="Convites" aria-live="polite">
+          {invites.map(i => (
+            <li key={i.party}>
+              <Avatar name={i.from} />
+              <span><strong>{i.from}</strong> convidou você<small>{i.modeLabel} · <Timer until={i.endsAt} /></small></span>
+              <button className="primary" aria-label={`Entrar no grupo de ${i.from}`} onClick={() => void act({ type: 'answerInvite', party: i.party, accept: true })}>Entrar</button>
+              <button className="quiet" aria-label={`Recusar convite de ${i.from}`} onClick={() => void act({ type: 'answerInvite', party: i.party, accept: false })}>Recusar</button>
+            </li>
+          ))}
+        </ul>
+      )}
       {phase.name === 'readyCheck' && (
         <section className="found" role="alertdialog" aria-label="Partida encontrada">
-          <div><h2>Partida encontrada</h2><p>{phase.modeLabel}</p></div>
+          <div><h2>Partida encontrada</h2><p>{phase.modeLabel}, {phase.ready} de 10 aceitaram</p></div>
           {phase.accepted ? <p>Você aceitou. Aguardando os outros jogadores.</p> : (
             <>
               <p className="big"><Timer until={phase.endsAt} /></p>
@@ -62,11 +78,11 @@ export function Rail({ page, go }: { page: Page; go: (page: Page) => void }) {
 const number = new Intl.NumberFormat('pt-BR')
 
 function Wallet() {
-  const shop = useStore(s => s.shop)
+  const wallet = useStore(s => s.wallet)
   return (
     <div className="wallet">
-      <p title="Essência Azul fictícia"><Icon name="essence" />{shop && number.format(shop.essence)}<span className="sr"> de Essência Azul, saldo fictício</span></p>
-      <p title="RP fictício"><Icon name="rp" />{shop && number.format(shop.rp)}<span className="sr"> RP, saldo fictício</span></p>
+      <p title="IP fictício"><Icon name="ip" />{wallet && number.format(wallet.ip)}<span className="sr"> IP, saldo fictício</span></p>
+      <p title="RP fictício"><Icon name="rp" />{wallet && number.format(wallet.rp)}<span className="sr"> RP, saldo fictício</span></p>
     </div>
   )
 }
@@ -85,10 +101,12 @@ function Dock({ phase, open, toggle, back }: { phase: Phase; open: boolean; togg
   switch (phase.name) {
     case 'home': return dock(main('Jogar', toggle, { 'aria-expanded': open }))
     case 'lobby': return dock(
-      main('Procurar', () => void act({ type: 'startQueue' }), { 'aria-label': 'Procurar partida' }),
+      leads(phase)
+        ? main('Procurar', () => void act({ type: 'startQueue' }), { 'aria-label': 'Procurar partida' })
+        : main('Aguarde', () => undefined, { disabled: true, 'aria-label': 'Só quem lidera o grupo procura partida', title: 'Só quem lidera o grupo procura partida' }),
       <Pips {...phase} />,
       <>
-        {phase.mode !== 'aram' && <p className="stem-roles" role="img" aria-label={`Funções: ${phase.roles.map(r => ROLE[r]).join(' e ')}`}>{phase.roles.map(r => <Icon key={r} name={r} />)}</p>}
+        {phase.mode !== 'aram' && <p className="stem-roles" role="img" aria-label={`Funções: ${mine(phase).roles.map(r => ROLE[r]).join(' e ')}`}>{mine(phase).roles.map(r => <Icon key={r} name={r} />)}</p>}
         <button aria-expanded={open} aria-label={open ? 'Fechar grupo' : 'Ver grupo'} onClick={toggle}>Grupo</button>
       </>,
     )
@@ -98,7 +116,9 @@ function Dock({ phase, open, toggle, back }: { phase: Phase; open: boolean; togg
       <>
         <strong><Timer since={phase.startedAt} /></strong>
         <small>de ~{clock(phase.estimateSecs)}</small>
-        <button aria-label="Cancelar busca" onClick={() => void act({ type: 'cancelQueue' })}>Cancelar</button>
+        {leads(phase)
+          ? <button aria-label="Cancelar busca" onClick={() => void act({ type: 'cancelQueue' })}>Cancelar</button>
+          : <button aria-label="Sair do grupo" onClick={() => void act({ type: 'leaveLobby' })}>Sair</button>}
       </>,
     )
     case 'readyCheck': return dock(main(phase.accepted ? 'Aceito' : 'Aceitar', () => void act({ type: 'acceptMatch' }), { disabled: phase.accepted }))
@@ -110,6 +130,9 @@ function Dock({ phase, open, toggle, back }: { phase: Phase; open: boolean; togg
     default: return dock(back && main('Voltar', back, { 'aria-label': 'Voltar à partida' }))
   }
 }
+
+const mine = ({ members }: Pick<Lobby, 'members'>) => members.find(m => m.me)!
+const leads = (group: Pick<Lobby, 'members'>) => mine(group).leader
 
 function Pips({ members, limit }: Pick<Lobby, 'members' | 'limit'>) {
   return (
@@ -141,11 +164,12 @@ function Modes() {
 }
 
 function Party({ lobby }: { lobby: Lobby }) {
+  const [roles, leader] = [mine(lobby).roles, leads(lobby)]
   const setRole = (index: 0 | 1, role: Role) => {
-    const [first, second] = lobby.roles
+    const [first, second] = roles
     // Repetir uma função troca as duas de lugar.
     const other = index === 0 ? second : first
-    const swapped = other === role ? lobby.roles[index] : other
+    const swapped = other === role ? roles[index] : other
     void act({ type: 'setRoles', roles: index === 0 ? [role, swapped] : [swapped, role] })
   }
   return (
@@ -155,17 +179,18 @@ function Party({ lobby }: { lobby: Lobby }) {
       <ul className="party">
         {lobby.members.map(m => (
           <li key={m.id}>
-            <Avatar name={m.name} /><span>{m.name}</span>
-            {m.me ? <small>Você</small> : <button className="quiet" onClick={() => void act({ type: 'kick', member: m.id })} aria-label={`Remover ${m.name}`}>Remover</button>}
+            <Avatar name={m.name} /><span>{m.name}{m.leader && <small> Líder</small>}</span>
+            {lobby.mode !== 'aram' && <span className="party-roles" role="img" aria-label={m.roles.map(r => ROLE[r]).join(' e ')}>{m.roles.map(r => <Icon key={r} name={r} />)}</span>}
+            {m.me ? <small>Você</small> : leader && <button className="quiet" onClick={() => void act({ type: 'kick', member: m.id })} aria-label={`Remover ${m.name}`}>Remover</button>}
           </li>
         ))}
       </ul>
-      {lobby.members.length < lobby.limit && <p className="muted">Cabem mais {lobby.limit - lobby.members.length}. Convide pela lista de amigos.</p>}
+      {lobby.members.length < lobby.limit && <p className="muted">Cabem mais {lobby.limit - lobby.members.length}. {leader ? 'Convide pela lista de amigos. ' : ''}Lugares vazios ficam com jogadores simulados.</p>}
       {lobby.mode !== 'aram' && (
         <div className="roles">
           {(['Primeira função', 'Segunda função'] as const).map((label, i) => (
             <label key={label}>{label}
-              <select value={lobby.roles[i]} onChange={e => setRole(i as 0 | 1, e.target.value as Role)}>
+              <select value={roles[i]} onChange={e => setRole(i as 0 | 1, e.target.value as Role)}>
                 {(Object.keys(ROLE) as Role[]).map(r => <option key={r} value={r}>{ROLE[r]}</option>)}
               </select>
             </label>

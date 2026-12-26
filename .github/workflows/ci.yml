@@ -19,9 +19,9 @@ jobs:
       - name: Interface
         run: npm run build && npm test
       - name: Formatação e lint do Rust
-        run: cargo fmt --all --check && cargo clippy --workspace --all-targets --features limiar-client/bridge,limiar/league -- -D warnings
+        run: cargo fmt --all --check && cargo clippy --workspace --all-targets --features limiar-client/bridge -- -D warnings
       - name: Testes do Rust
-        run: cargo test --workspace --features limiar-client/bridge,limiar/league
+        run: cargo test --workspace --features limiar-client/bridge
       - name: Ponta a ponta
         run: npx playwright install --with-deps chromium && npm run e2e
 
