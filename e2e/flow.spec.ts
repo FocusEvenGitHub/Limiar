@@ -51,6 +51,7 @@ test('percorre o ciclo inteiro e registra a partida', async ({ page }) => {
   await expect(page.locator('.party')).toContainText('Marola')
   await shot(page, '02-grupo')
   await click(page, 'Procurar partida')
+  await expect(page.getByRole('img', { name: 'Grupo com 2 de 5' })).toBeVisible()
   // A fila não prende o jogador: dá para navegar enquanto espera.
   await click(page, 'Coleção')
   await heading(page, 'Coleção')
@@ -135,6 +136,8 @@ test('chat, painel social e páginas', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Mensagem para Marola' }).fill('  bora  ')
   await click(page, 'Enviar')
   await expect(page.locator('.chat ol')).toContainText('bora')
+  await expect(page.getByRole('button', { name: 'Convidar Marola' })).toBeVisible()
+  await shot(page, '00-conversa')
   await page.getByRole('button', { name: /^Amigos/ }).click()
   await expect(page.locator('.chat')).toBeHidden()
   await click(page, 'Coleção')

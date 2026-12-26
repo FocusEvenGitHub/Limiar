@@ -1,8 +1,8 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { get, transport } from './transport'
-import type { Catalog, Champion, Command, Fault, Settings, View } from './types'
+import type { Catalog, Champion, Command, Fault, Settings, Store, View } from './types'
 
-interface State { view: View | null; settings: Settings; catalog: Catalog; error: string | null; startupMs: number | null }
+interface State { view: View | null; settings: Settings; catalog: Catalog; error: string | null; startupMs: number | null; shop: Store | null }
 
 let state: State = {
   view: null,
@@ -10,6 +10,7 @@ let state: State = {
   catalog: { version: '', champions: [], spells: [] },
   error: null,
   startupMs: null,
+  shop: null,
 }
 let champions = new Map<string, Champion>()
 const listeners = new Set<() => void>()
@@ -47,6 +48,9 @@ export const clearError = () => set({ error: null })
 export const act = (command: Command) => transport.call({ type: 'command', command }).then(clearError, fail)
 export const simulate = (fault: Fault) => transport.call({ type: 'simulate', fault }).then(clearError, fail)
 
+/** Saldos e ofertas, vistos na barra e na loja. */
+export const loadShop = () => get('store').then(shop => set({ shop }), fail)
+
 export function saveSettings(patch: Partial<Settings>) {
   const previous = state.settings
   const settings = { ...previous, ...patch }
@@ -64,19 +68,20 @@ export async function start() {
   champions = new Map(catalog.champions.map(c => [c.id, c]))
   // Um evento recebido durante a espera é mais novo que esta resposta.
   set({ catalog, settings, view: state.view ?? view })
+  void loadShop()
 }
 
 export const reportReady = () => transport.ready().then(startupMs => set({ startupMs }), () => undefined)
 
 export const skinName = (id: string, skin: number) => champion(id)?.skins.find(s => s.num === skin)?.name ?? champion(id)?.name ?? id
 
-/** Carrega dados de uma tela ao abri-la e de novo quando `version` muda. */
-export function useLoad<T>(load: () => Promise<T>, version = 0) {
+/** Carrega dados de uma tela ao abri-la. */
+export function useLoad<T>(load: () => Promise<T>) {
   const [data, setData] = useState<T | null>(null)
   useEffect(() => {
     let alive = true
     load().then(value => { if (alive) setData(value) }, fail)
     return () => { alive = false }
-  }, [version])
+  }, [])
   return data
 }

@@ -1,6 +1,13 @@
 # Changelog
 
-## v0.6 — em andamento (spec 003)
+## v0.2 — interface mais fiel à referência (spec 004, em andamento)
+
+- Barra reta e estreita, com o botão Jogar em losango, vagas do grupo, tempo de fila e saldos fictícios.
+- Home com cards de novidades; perfil com avatar, status e nível; amigos e conversa visíveis juntos.
+- Avatares próprios e títulos em Cinzel (OFL), no lugar da Bricolage Grotesque.
+- `measure.sh` não deixa mais processos `dbus-daemon` para trás.
+
+## v0.2 — loja (spec 003)
 
 - Loja de demonstração: campeões e visuais com saldos e preços fictícios de Essência Azul e RP.
 - Itens obtidos aparecem na Coleção até o app ser fechado.

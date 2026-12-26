@@ -50,6 +50,8 @@ pub struct Profile {
     pub name: String,
     pub tag: String,
     pub level: u32,
+    /// Avanço até o próximo nível, de 0 a 100.
+    pub progress: u32,
     pub queues: Vec<Ranking>,
 }
 

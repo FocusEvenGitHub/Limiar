@@ -7,6 +7,18 @@ Cliente desktop alternativo e **não oficial** para League of Legends, em Rust, 
 > Data Dragon, para imagens de campeões. O que cada integração real exigiria está em
 > [docs/API_CAPABILITIES.md](docs/API_CAPABILITIES.md).
 
+## Telas
+
+| Home, amigos e conversa | Grupo |
+|---|---|
+| ![Home com novidades, lista de amigos e conversa aberta](docs/screenshots/home.jpg) | ![Painel do grupo ao lado da barra](docs/screenshots/grupo.jpg) |
+| **Seleção de campeões** | **Resultado** |
+| ![Seleção com os dois times, visuais e feitiços](docs/screenshots/selecao.jpg) | ![Resultado com as faixas do time](docs/screenshots/resultado.jpg) |
+| **Loja** | **Coleção** |
+| ![Loja com saldos e preços fictícios](docs/screenshots/loja.jpg) | ![Coleção de campeões](docs/screenshots/colecao.jpg) |
+
+Dados, saldos e jogadores são fictícios. As artes de campeões são da Riot Games, obtidas pelo Data Dragon.
+
 ## Rodar
 
 Só é preciso Docker. Na raiz do projeto:

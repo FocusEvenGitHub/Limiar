@@ -1,4 +1,4 @@
-import '@fontsource-variable/bricolage-grotesque/wdth.css'
+import '@fontsource-variable/cinzel/wght.css'
 import '@fontsource-variable/instrument-sans/wght.css'
 import './styles.css'
 import { StrictMode } from 'react'
