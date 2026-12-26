@@ -22,3 +22,4 @@ Status: `Draft` → `Approved` → `In Progress` → `Implemented` → `Verified
 | [013](013-stability.md) | Estabilidade e medições | Implemented |
 | [014](014-license-and-rito-gomes.md) | Licença, créditos e Rito Gomes | Implemented |
 | [015](015-limiar-analytics.md) | Limiar Analytics | In Progress |
+| [016](016-visual-finish.md) | Acabamento visual | Implemented |

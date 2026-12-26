@@ -1,9 +1,9 @@
-import { useState } from 'react'
-import mark from '../assets/rito-gomes.svg'
+import { useEffect, useState } from 'react'
 import { Art } from '../art'
 import { Banner } from '../banner'
 import { highlight, standing } from '../format'
 import { Icon, type IconName } from '../icons'
+import { scene } from '../scenes'
 import { TeamChat } from '../social'
 import type { Page } from '../rail'
 import { champion, skinName, useLoad, useStore } from '../store'
@@ -14,24 +14,25 @@ import { Select } from './select'
 
 const number = new Intl.NumberFormat('pt-BR')
 
-export function Flow({ go }: { go: (page: Page) => void }) {
+export function Flow({ go, setArt }: { go: (page: Page) => void; setArt: (art: string) => void }) {
   const phase = useStore(s => s.view!.phase)
   switch (phase.name) {
     case 'championSelect': return <Select select={phase} />
     case 'loading': return <Loading match={phase} />
     case 'postGame': return <PostGame result={phase} />
-    default: return <Home go={go} />
+    default: return <Home go={go} setArt={setArt} />
   }
 }
 
 const COVER: Record<string, IconName> = { clash: 'clash', collection: 'bag' }
 
 /** A arte ocupa a tela e o jogo começa pela barra. As novidades trocam só por clique, sem rotação automática. */
-function Home({ go }: { go: (page: Page) => void }) {
+function Home({ go, setArt }: { go: (page: Page) => void; setArt: (art: string) => void }) {
   const news = useLoad(() => get('news'))
   const [index, setIndex] = useState(0)
   const item = news?.[index]
   const page = item?.page
+  useEffect(() => setArt(scene(page).wide), [page])
   return (
     <section className="home">
       <h1 tabIndex={-1} className="sr">Início</h1>
@@ -40,7 +41,7 @@ function Home({ go }: { go: (page: Page) => void }) {
           {news?.map((n, i) => (
             <li key={n.title}>
               <button aria-pressed={i === index} aria-label={n.title} onClick={() => setIndex(i)}>
-                <span className="cover" data-tone={i % 3}>{n.page ? <Icon name={COVER[n.page] ?? 'home'} /> : <img src={mark} alt="" />}</span>{n.kind}
+                <span className="cover"><img src={scene(n.page).card} alt="" draggable={false} /></span>{n.kind}
               </button>
             </li>
           ))}
@@ -71,7 +72,7 @@ function Loading({ match }: { match: Match }) {
   const team = (ally: boolean) => (
     <ul className="team" aria-label={ally ? 'Seu time' : 'Adversários'}>
       {match.players.filter(p => p.ally === ally).map((p, i) => (
-        <Banner key={i} champion={p.champion} skin={p.skin} side={ally ? 'ally' : 'foe'} title={skinName(p.champion, p.skin)} detail={p.name} me={p.me} spells={p.spells} note={`Runas: ${p.runePage}`} />
+        <Banner key={i} champion={p.champion} skin={p.skin} side={ally ? 'ally' : 'foe'} title={skinName(p.champion, p.skin)} detail={p.name} me={p.me} spells={p.spells} rune={p.runePage} emblem={champion(p.champion)?.tags[0]} />
       ))}
     </ul>
   )

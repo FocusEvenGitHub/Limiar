@@ -97,3 +97,19 @@ A página Análise soma 7,5 KB gzip, carregados só ao abri-la. A primeira tela 
 - Durante a partida, o fundo e o painel social são desmontados; resta um relógio que atualiza a cada segundo.
 - Limites: imagens em disco 150 MB (descarta as menos usadas), 4 MB por imagem, 6 downloads simultâneos,
   200 partidas e 200 mensagens.
+
+Spec 016, cenas próprias na Home e no carregamento (2026-12-26). Versões alternadas na mesma máquina, com o executável de
+desenvolvimento e a mesma origem dos arquivos; o release foi medido em seguida:
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Primeira tela, alternadas, 1ª rodada | 413 a 434 ms | 431 a 483 ms |
+| Primeira tela, alternadas, 2ª rodada | 536 a 597 ms | 521 a 654 ms |
+| Primeira tela no release, mediana de 5 | 537 ms (spec 015) | 605 ms |
+| CPU parado na Home, 15 s | 0,40% | 0,27% |
+| Memória na Home (PSS) | 393 MB | 407 MB |
+| JavaScript inicial, gzip | 87,1 KB | 87,8 KB |
+| Executável Linux | 11,0 MB | 11,3 MB |
+
+As cenas somam 333 KB em WebP. Uma medição feita logo depois de compilar deu 1,5 s nas duas versões: o estado da máquina pesa mais
+do que a mudança, e só a comparação alternada vale.

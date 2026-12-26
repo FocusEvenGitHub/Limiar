@@ -8,7 +8,7 @@ interface State { account: Account | null | undefined; view: View | null; settin
 let state: State = {
   account: undefined,
   view: null,
-  settings: { motion: 'system', fullscreen: false, socialOpen: false, matchAlert: true, backdrop: 'Kindred:0' },
+  settings: { motion: 'system', fullscreen: false, socialOpen: false, matchAlert: true, backdrop: '' },
   catalog: { version: '', champions: [], spells: [] },
   error: null,
   startupMs: null,

@@ -73,6 +73,13 @@ Cada versão só começa depois da aprovação da anterior. Cada spec tem um PR.
 - [ ] Consulta real com chave pessoal, só no computador do Henry ([requisitos](docs/RIOT_API.md)).
 - **Aceite:** consultar um perfil não muda nada na simulação, e a simulação funciona sem o módulo.
 
+## v1.2 — Partida completa
+
+- [x] Acabamento visual, com cenas próprias ([spec 016](specs/016-visual-finish.md)).
+- [ ] Treino, partidas contra simulados e personalizadas.
+- [ ] Pós-jogo avançado, honra e destaques.
+- [ ] Seleção com filtro por função e emotes.
+
 ## Fora do escopo
 
 | Item | Motivo |

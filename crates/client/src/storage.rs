@@ -103,6 +103,7 @@ pub struct Settings {
     pub social_open: bool,
     pub match_alert: bool,
     /// Arte de fundo da Home, como "campeão:visual".
+    /// "Campeão:visual", ou vazio para as cenas do Limiar.
     pub backdrop: String,
 }
 
@@ -113,7 +114,7 @@ impl Default for Settings {
             fullscreen: false,
             social_open: false,
             match_alert: true,
-            backdrop: "Kindred:0".into(),
+            backdrop: String::new(),
         }
     }
 }

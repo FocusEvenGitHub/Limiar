@@ -1,10 +1,10 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { Avatar } from './avatar'
-import { DemoPanel } from './demo'
 import { standing } from './format'
 import { type Page, Rail } from './rail'
 import { Entrance } from './screens/account'
 import { Flow } from './screens/flow'
+import { scene as sceneOf } from './scenes'
 import { Social } from './social'
 import { Stage } from './stage'
 import { clearError, reportReady, saveSettings, useStore } from './store'
@@ -28,6 +28,7 @@ export function App() {
   const error = useStore(s => s.error)
   const unsaved = useStore(s => s.view?.unsaved)
   const [page, setPage] = useState<Page>(null)
+  const [art, setArt] = useState(sceneOf().wide)
   const main = useRef<HTMLElement>(null)
   const opened = account !== undefined
   const loaded = Boolean(account)
@@ -52,20 +53,19 @@ export function App() {
 
   const Screen = page && SCREENS[page]
   const found = name === 'readyCheck'
-  // A Análise mostra perfis reais: ranking e controles da conta simulada não aparecem ao lado deles.
+  // A Análise mostra perfis reais: o ranking da conta simulada não aparece ao lado deles.
   const simulated = loaded && page !== 'analytics'
   return (
     <div className="app" data-phase={name ?? 'home'} data-page={account === null ? 'account' : page ?? 'flow'}>
-      <Stage />
+      <Stage scene={art} />
       <main ref={main} key={account === null ? 'account' : page ?? scene} inert={found}>
-        {!opened ? !error && <p className="muted">Abrindo…</p> : !loaded ? <Entrance /> : Screen ? <Suspense fallback={null}><Screen /></Suspense> : <Flow go={setPage} />}
+        {!opened ? !error && <p className="muted">Abrindo…</p> : !loaded ? <Entrance /> : Screen ? <Suspense fallback={null}><Screen /></Suspense> : <Flow go={setPage} setArt={setArt} />}
       </main>
       {loaded && <Social key={`social-${scene}`} compact={!page && (scene === 'championSelect' || scene === 'loading')} />}
       {found && <div className="veil" aria-hidden />}
       {loaded && <Rail page={page} go={setPage} />}
       <p className="legal-short">Projeto não oficial, sem endosso da Riot Games.</p>
       <div className="corner">
-        {simulated && <DemoPanel />}
         {simulated && (page || (scene !== 'championSelect' && scene !== 'loading')) && <ProfileChip current={page === 'profile'} onOpen={() => setPage('profile')} />}
       </div>
       <div className="status" role="status">
