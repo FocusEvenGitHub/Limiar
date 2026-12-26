@@ -40,6 +40,21 @@ Spec 004 completa, contra a versão anterior a ela, medidas em sequência (2026-
 Havia outra compilação na máquina durante a medição. O tempo absoluto não se compara com o da tabela anterior; a memória
 subiu cerca de 10 MB nas duas.
 
+Specs 005 a 012, contra a versão da spec 004, alternando as duas na mesma máquina (2026-12-26, duas rodadas):
+
+| Medida | Antes | Depois |
+|---|---|---|
+| Primeira tela, mediana de 5 | 418 e 414 ms (Home) | 368 e 370 ms (tela de entrada) |
+| CPU parado na Home, 15 s | 0,20% e 0,33% | 0,33% e 0,33% |
+| Memória na Home (PSS) | 371 e 367 MB | 393 e 394 MB |
+| Memória na tela de entrada (PSS) | não existia | 342 MB |
+| JavaScript inicial, gzip | 79,0 KB | 85,2 KB |
+| CSS, gzip | 11,6 KB | 12,1 KB |
+| Executável Linux | 10,5 MB | 10,9 MB |
+
+A primeira tela agora é a de entrada, mais simples: os tempos não provam que o app ficou mais rápido. A memória da Home subiu
+cerca de 6%, no processo do motor web; o processo em Rust ficou igual (97 e 98 MB).
+
 Quase toda a memória é do motor web, e não do Rust: usar Tauri reduz o tamanho do app, mas não elimina esse custo.
 O Windows usa outro motor (WebView2), então **estes números não valem para ele**.
 

@@ -18,6 +18,8 @@ export function Rail({ page, go }: { page: Page; go: (page: Page) => void }) {
   const invites = useStore(s => s.view!.invites)
   const [open, setOpen] = useState(phase.name === 'lobby')
   useEffect(() => setOpen(phase.name === 'lobby'), [phase.name])
+  // Ao abrir uma página, o painel do grupo sai da frente dela; volta na Home.
+  useEffect(() => setOpen(phase.name === 'lobby' && !page), [page])
   // Seleção e carregamento usam a barra para mostrar o time.
   if (!page && (phase.name === 'championSelect' || phase.name === 'loading')) {
     return <nav className="rail-mini" aria-label="Principal"><button aria-label="Ajustes" title="Ajustes" onClick={() => go('settings')}><Icon name="gear" /></button></nav>

@@ -65,7 +65,7 @@ Cada versão só começa depois da aprovação da anterior. Cada spec tem um PR.
 
 - [ ] Licença do repositório e aviso sobre as artes de terceiros.
 - [ ] Instalação, fullscreen, alerta e medições em um PC com Windows.
-- [ ] README com capturas e um roteiro curto de demonstração com duas contas.
+- [x] README com capturas e um roteiro curto de demonstração com duas contas.
 
 ## Fora do escopo
 

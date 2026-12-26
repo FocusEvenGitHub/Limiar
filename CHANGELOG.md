@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.7 — estabilidade (spec 013)
+
+- Abrir o Limiar pela segunda vez mostra um aviso, em vez de fechar em silêncio.
+- O painel do grupo sai da frente ao abrir uma página.
+- `scripts/measure.sh` cria uma conta temporária e mede a Home, com a memória de cada processo.
+
 ## v0.7 — resultado, ranking e histórico (spec 012)
 
 - Os números da partida saem de uma semente gravada e batem entre os times: abates de um são as mortes do outro.

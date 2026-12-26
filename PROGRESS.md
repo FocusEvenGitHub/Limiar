@@ -4,15 +4,16 @@ Diário para retomar o trabalho. O plano está no [ROADMAP.md](ROADMAP.md) e o d
 
 ## Última atividade concluída
 
-Spec 012: resultado coerente, ranking e histórico.
+Spec 013: estabilidade e medições. Com ela, todas as specs do roadmap viável estão implementadas.
 
 ## Em execução
 
-- Configurações, performance e estabilidade: medir de novo e compilar a versão final (cópia de trabalho em `.worktrees/core`).
+Nada. A cópia de trabalho `.worktrees/core` está em `feat/013-stability`.
 
 ## Próximas tarefas
 
-1. README com o roteiro de demonstração com duas contas.
+1. Henry: revisar e integrar os PRs #3 a #10, nesta ordem.
+2. Henry: escolher a licença e testar em um PC com Windows.
 
 ## Bloqueios
 
@@ -32,6 +33,7 @@ Spec 012: resultado coerente, ranking e histórico.
 | 2026-12-26, spec 009 | 38 | 5 | 10 |
 | 2026-12-26, specs 010 e 011 | 44 | 5 | 11 |
 | 2026-12-26, spec 012 | 47 | 5 | 11 |
+| 2026-12-26, spec 013 | 48 | 5 | 11 |
 
 ## Commits e PRs
 
@@ -43,6 +45,7 @@ Spec 012: resultado coerente, ranking e histórico.
 - PR #7 (spec 009): empilhado sobre o PR #6.
 - PR #8 (specs 010 e 011): empilhado sobre o PR #7.
 - PR #9 (spec 012): empilhado sobre o PR #8.
+- PR #10 (spec 013): empilhado sobre o PR #9.
 
 ## Decisões tomadas autonomamente
 

@@ -20,11 +20,18 @@ for i in $(seq "$runs"); do
   for _ in $(seq 100); do grep -q startup_ms "$log" && break; sleep .1; done
   grep startup_ms "$log" || { echo "a janela não ficou pronta em 10 s" >&2; kill $pid; exit 1; }
   if [ "$i" = "$runs" ]; then
+    # CPU e memória são da Home: entra com uma conta nova, no banco temporário. ENTRAR=0 mede a tela de entrada.
+    if [ "${ENTRAR:-1}" = 1 ]; then
+      sleep 1; xdotool mousemove 240 586 click 1
+      sleep 1; xdotool mousemove 240 330 click 1; xdotool type Medida
+      xdotool mousemove 240 440 click 1; xdotool type senha-de-medida; xdotool key Return
+    fi
     sleep 5
     before=$(ticks $pid); sleep "$idle"; after=$(ticks $pid)
     echo "cpu_ociosa_pct=$(awk -v d=$((after - before)) -v s="$idle" -v hz="$(getconf CLK_TCK)" 'BEGIN{printf "%.2f", d/hz/s*100}')"
     pss=0; for p in $(tree $pid); do pss=$((pss + $(awk '/^Pss:/{print $2}' "/proc/$p/smaps_rollup" 2>/dev/null || echo 0))); done
     echo "memoria_pss_mb=$((pss / 1024))"
+    for p in $(tree $pid); do echo "  $(cat /proc/$p/comm) $(($(awk '/^Pss:/{print $2}' /proc/$p/smaps_rollup) / 1024)) MB"; done
     [ -n "${SHOT:-}" ] && import -window root "$SHOT"
   fi
   kill $pid; wait $pid 2>/dev/null || true
