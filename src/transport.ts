@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
-import type { Capability, Catalog, Collection, Command, Fault, MatchResult, Profile, Settings, Tournament, View } from './types'
+import type { Capability, Catalog, Collection, Command, Fault, MatchResult, News, Profile, Settings, Tournament, View } from './types'
 
 interface Replies {
   view: View
@@ -8,6 +8,7 @@ interface Replies {
   profile: Profile
   collection: Collection
   clash: Tournament[]
+  news: News[]
   capabilities: Capability[]
   history: MatchResult[]
   settings: Settings
@@ -31,7 +32,7 @@ const tauri: Transport = {
 
 /** Só em desenvolvimento: fala com `crates/client/src/bin/bridge.rs`, o mesmo núcleo do app. */
 function bridge(): Transport {
-  const socket = new WebSocket('ws://127.0.0.1:1421')
+  const socket = new WebSocket(import.meta.env.VITE_BRIDGE ?? 'ws://127.0.0.1:1421')
   const pending = new Map<number, PromiseWithResolvers<unknown>>()
   const listeners: ((view: View) => void)[] = []
   const open = new Promise<void>((resolve, reject) => {

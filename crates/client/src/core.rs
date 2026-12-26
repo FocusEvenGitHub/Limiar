@@ -59,6 +59,8 @@ pub struct Match {
     /// `None` quando a duração não é conhecida.
     pub ends_at: Option<u64>,
     pub mode: String,
+    /// Conversa da equipe, a mesma da seleção.
+    pub chat: String,
     pub players: Vec<Player>,
 }
 

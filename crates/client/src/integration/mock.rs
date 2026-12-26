@@ -11,7 +11,7 @@ use tokio::{
 use super::{Capability, ClientProvider, Command, Fault, Status};
 use crate::{
     champion_select::{ChampionSelect, PICK_ORDER, RUNE_PAGES, Slot, Step},
-    collection::{Collection, Loot, Profile, Ranking, Tournament, catalog},
+    collection::{Collection, Loot, News, Profile, Ranking, Tournament, catalog},
     core::{
         AppError, BoxFuture, Envelope, Event, Match, MatchResult, PROTOCOL, Phase, Player, PlayerResult,
         Result, Signal, Snapshot, now_ms,
@@ -204,6 +204,37 @@ impl ClientProvider for MockProvider {
         Box::pin(async move { Ok(vec![cup("Dia 1", 9), cup("Dia 2", 10)]) })
     }
 
+    fn news(&self) -> BoxFuture<'_, Result<Vec<News>>> {
+        let item = |kind: &str, title: &str, text: &str, page: Option<&str>| News {
+            kind: kind.into(),
+            title: title.into(),
+            text: text.into(),
+            page: page.map(Into::into),
+        };
+        Box::pin(async move {
+            Ok(vec![
+                item(
+                    "Temporada",
+                    "A temporada de demonstração começou",
+                    "Jogue uma partida simulada do lobby ao resultado. Nada aqui altera a sua conta.",
+                    None,
+                ),
+                item(
+                    "Clash",
+                    "Copa de demonstração em dois dias de disputa",
+                    "Veja as datas fictícias e o que o Limiar pode, ou não, fazer no Clash.",
+                    Some("clash"),
+                ),
+                item(
+                    "Coleção",
+                    "Escolha a arte de fundo da sua Home",
+                    "Abra um campeão na mochila e clique em qualquer visual para usá-lo aqui.",
+                    Some("collection"),
+                ),
+            ])
+        })
+    }
+
     fn capabilities(&self) -> Vec<Capability> {
         use Status::*;
         let cap = |name, status, note| Capability { name, status, note };
@@ -214,6 +245,7 @@ impl ClientProvider for MockProvider {
             cap("Amigos e chat", Simulated, "Mensagens ficam só na memória."),
             cap("Perfil e ranking", Simulated, "Há API oficial; exige chave e registro."),
             cap("Coleção e espólios", ReadOnlyDemo, "Catálogo real, posse simulada. Sem abrir ou forjar."),
+            cap("Novidades da Home", Simulated, "Conteúdo fictício. Nenhuma fonte oficial validada."),
             cap("Clash", ReadOnlyDemo, "Sem inscrição nem formação de equipe."),
             cap("Aceite, ban e escolha automáticos", Unsupported, "Não serão implementados."),
             cap("Loja", Unsupported, "Fora do escopo."),
@@ -286,6 +318,22 @@ impl Sim {
         self.lobby.as_ref().map_or(Mode::Draft, |l| l.mode)
     }
 
+    fn say(&mut self, chat: String, mine: bool, text: String) {
+        let message = Message { id: self.next_message, friend_id: chat, mine, text, sent_at: now_ms() };
+        self.next_message += 1;
+        push_message(&mut self.messages, message.clone());
+        self.emit(Event::Message { message });
+    }
+
+    /// Conversa da equipe, enquanto ela existe.
+    fn team_chat(&self) -> Option<&str> {
+        match &self.phase {
+            Phase::ChampionSelect(s) => Some(&s.chat),
+            Phase::Loading(m) => Some(&m.chat),
+            _ => None,
+        }
+    }
+
     fn enter_lobby(&mut self, notice: Option<&str>) {
         if let Some(mut lobby) = self.lobby.clone() {
             lobby.notice = notice.map(Into::into);
@@ -341,6 +389,7 @@ impl Sim {
             })
             .collect();
         let now = now_ms();
+        let chat = format!("team-{now}");
         self.go(
             Phase::ChampionSelect(ChampionSelect {
                 step: Step::Ban,
@@ -356,9 +405,11 @@ impl Sim {
                 spells: ["SummonerFlash".into(), "SummonerDot".into()],
                 rune_page: RUNE_PAGES[0].into(),
                 rune_pages: RUNE_PAGES.map(Into::into).to_vec(),
+                chat: chat.clone(),
             }),
             Some(Duration::from_secs(BAN_SECS)),
         );
+        self.say(chat, false, "Boa sorte, time!".into());
     }
 
     fn free_champion(&mut self, s: &ChampionSelect, role: usize) -> String {
@@ -377,14 +428,12 @@ impl Sim {
     fn advance_selection(&mut self, mut s: ChampionSelect) {
         match s.step {
             Step::Ban => {
-                if let Some(mine) = s.my_ban.clone() {
-                    s.bans.push(mine);
+                for cell in 0..10 {
+                    let ban =
+                        if cell == s.me { s.my_ban.clone() } else { Some(self.free_champion(&s, cell % 5)) };
+                    s.bans.push(ban);
                 }
-                for role in [0, 1, 3, 4] {
-                    let id = self.free_champion(&s, role);
-                    s.bans.push(id);
-                }
-                s.hover = s.hover.filter(|h| !s.bans.contains(h));
+                s.hover = s.hover.filter(|h| !s.bans.iter().flatten().any(|b| b == h));
                 s.step = Step::Pick;
                 self.begin_turn(s);
             }
@@ -420,6 +469,7 @@ impl Sim {
                         started_at: now,
                         ends_at: Some(now + wait.as_millis() as u64),
                         mode: self.mode().label().into(),
+                        chat: s.chat,
                         players,
                     }),
                     Some(wait),
@@ -482,14 +532,10 @@ impl Sim {
         match command {
             Command::SendMessage { friend, text } => {
                 let text = validate_message(&text)?.to_owned();
-                if !self.friends.iter().any(|f| f.id == friend) {
-                    return Err(AppError::invalid("Amigo desconhecido."));
+                if self.team_chat() != Some(&friend) && !self.friends.iter().any(|f| f.id == friend) {
+                    return Err(AppError::invalid("Esta conversa não está disponível."));
                 }
-                let message =
-                    Message { id: self.next_message, friend_id: friend, mine: true, text, sent_at: now_ms() };
-                self.next_message += 1;
-                push_message(&mut self.messages, message.clone());
-                self.emit(Event::Message { message });
+                self.say(friend, true, text);
                 return Ok(());
             }
             Command::CreateLobby { mode } => {

@@ -5,10 +5,13 @@ const test = base.extend({
   page: async ({ page }, use) => {
     const errors: string[] = []
     page.on('pageerror', error => errors.push(error.message))
+    // Avisos do React, como chaves repetidas; imagens bloqueadas de propósito não contam.
+    page.on('console', message => { if (message.type() === 'error' && !message.text().includes('Failed to load resource')) errors.push(message.text()) })
     if (!process.env.SHOTS) await page.route('https://ddragon.leagueoflegends.com/**', route => route.abort())
     await page.goto('/')
-    await expect(page.getByRole('heading', { name: 'O que vamos jogar?' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Jogar', exact: true })).toBeVisible()
     await use(page)
+    await expect(page.locator('main')).toHaveCount(1)
     expect(errors).toEqual([])
   },
 })
@@ -21,11 +24,18 @@ const shot = async (page: Page, name: string) => {
   await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` })
 }
 
+async function openLobby(page: Page, mode: RegExp) {
+  await click(page, 'Jogar')
+  await page.getByRole('region', { name: 'Modos de jogo' }).getByRole('button', { name: mode }).click()
+  await expect(page.getByRole('region', { name: 'Grupo' })).toBeVisible()
+}
+
+const found = (page: Page) => page.getByRole('alertdialog', { name: 'Partida encontrada' })
+
 async function reachReadyCheck(page: Page) {
-  await click(page, /Escolha alternada/)
-  await heading(page, 'Escolha alternada')
+  await openLobby(page, /Escolha alternada/)
   await click(page, 'Procurar partida')
-  await heading(page, 'Partida encontrada')
+  await expect(found(page)).toBeVisible({ timeout: 10_000 })
 }
 
 async function choose(page: Page, name: string) {
@@ -35,13 +45,17 @@ async function choose(page: Page, name: string) {
 
 test('percorre o ciclo inteiro e registra a partida', async ({ page }) => {
   await shot(page, '01-home')
-  await click(page, /Escolha alternada/)
+  await openLobby(page, /Escolha alternada/)
+  await page.getByRole('button', { name: /^Amigos/ }).click()
   await click(page, 'Convidar Marola')
   await expect(page.locator('.party')).toContainText('Marola')
-  await shot(page, '02-lobby')
+  await shot(page, '02-grupo')
   await click(page, 'Procurar partida')
-  await heading(page, 'Procurando partida')
-  await heading(page, 'Partida encontrada')
+  // A fila não prende o jogador: dá para navegar enquanto espera.
+  await click(page, 'Coleção')
+  await heading(page, 'Coleção')
+  await shot(page, '03-fila')
+  await expect(found(page)).toBeVisible({ timeout: 10_000 })
   await shot(page, '04-aceite')
   await click(page, 'Aceitar')
   await heading(page, 'Escolha um banimento')
@@ -54,12 +68,19 @@ test('percorre o ciclo inteiro e registra a partida', async ({ page }) => {
   await click(page, 'Confirmar Teemo')
   await page.getByRole('list', { name: 'Visuais' }).getByRole('button').nth(1).click()
   await expect(page.getByRole('list', { name: 'Visuais' }).getByRole('button').nth(1)).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('textbox', { name: 'Mensagem para a equipe' }).fill('boa')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.team-chat')).toContainText('boa')
+  await expect(page.locator('.bans li .art')).toHaveCount(10)
   await shot(page, '07-ajustes')
   await heading(page, 'Partida em andamento')
   await expect(page.getByRole('complementary', { name: 'Amigos' })).toBeHidden()
   await click(page, 'Encerrar partida simulada')
   await heading(page, /Vitória|Derrota/)
+  await expect(page.locator('.post .banner em')).toHaveCount(5)
   await shot(page, '09-resultado')
+  await click(page, 'Placar completo')
+  await expect(page.locator('.post tbody tr')).toHaveCount(10)
   await click(page, 'Voltar ao início')
   await click(page, 'Perfil')
   await expect(page.locator('.history li')).toHaveCount(1)
@@ -70,9 +91,9 @@ test('percorre o ciclo inteiro e registra a partida', async ({ page }) => {
 test('não aceitar devolve ao lobby com explicação', async ({ page }) => {
   await reachReadyCheck(page)
   await click(page, 'Recusar')
-  await heading(page, 'Escolha alternada')
+  await expect(page.getByRole('region', { name: 'Grupo' })).toBeVisible()
   await click(page, 'Procurar partida')
-  await heading(page, 'Partida encontrada')
+  await expect(found(page)).toBeVisible({ timeout: 10_000 })
   await expect(page.getByText('A partida não foi aceita a tempo')).toBeVisible({ timeout: 16_000 })
 })
 
@@ -96,14 +117,20 @@ test('eventos ruins são contados e versão incompatível bloqueia ações', asy
   await expect(page.getByTestId('stale')).toHaveText('2')
   await click(page, 'Alternar versão incompatível')
   await expect(page.getByRole('status')).toContainText('não suportada')
+  await page.getByText('Demonstração', { exact: true }).click()
+  await click(page, 'Jogar')
   await click(page, /ARAM/)
   await expect(page.getByRole('alert')).toContainText('bloqueadas')
+  await page.getByText('Demonstração', { exact: true }).click()
   await click(page, 'Alternar versão incompatível')
+  await expect(page.getByRole('status').filter({ hasText: 'não suportada' })).toHaveCount(0)
+  await page.getByText('Demonstração', { exact: true }).click()
   await click(page, /ARAM/)
-  await heading(page, 'ARAM')
+  await expect(page.getByRole('region', { name: 'Grupo' })).toContainText('ARAM')
 })
 
 test('chat, painel social e páginas', async ({ page }) => {
+  await page.getByRole('button', { name: /^Amigos/ }).click()
   await click(page, /Conversar com Marola/)
   await page.getByRole('textbox', { name: 'Mensagem para Marola' }).fill('  bora  ')
   await click(page, 'Enviar')
@@ -113,7 +140,18 @@ test('chat, painel social e páginas', async ({ page }) => {
   await click(page, 'Coleção')
   await page.getByRole('searchbox').fill('kaisa')
   await expect(page.locator('.grid li')).toHaveCount(1)
-  await page.getByRole('searchbox').fill('')
+  await page.locator('.grid button').click()
+  await page.locator('.gallery button').nth(1).click()
+  await click(page, 'Início')
+  await expect(page.locator('.stage .art')).toHaveAttribute('data-id', /^Kaisa_/)
+  await expect(page.locator('main').getByRole('img')).toHaveCount(0)
+  await page.getByRole('button', { name: /arte de fundo/ }).click()
+  await click(page, 'Abrir Coleção')
+  await heading(page, 'Coleção')
+  await click(page, 'Início')
+  await page.getByRole('button', { name: 'Ajustes' }).hover()
+  await expect(page.locator('.rail-item:hover .tip')).toHaveCSS('opacity', '1')
+  await click(page, 'Coleção')
   await shot(page, '11-colecao')
   await click(page, 'Clash')
   await expect(page.getByText('use o cliente oficial')).toBeVisible()
@@ -134,8 +172,8 @@ for (const [width, height] of [[1024, 640], [2560, 1440]] as const) {
     await heading(page, 'Escolha um banimento')
     await choose(page, 'Ahri')
     await expect(page.getByRole('button', { name: 'Banir Ahri' })).toBeInViewport({ ratio: 1 })
-    await expect(page.locator('.team[data-side=foe] li').last()).toBeInViewport({ ratio: 1 })
-    await expect(page.locator('.team[data-side=ally] li').first()).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('list', { name: 'Adversários', exact: true }).locator('li').last()).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('list', { name: 'Seu time', exact: true }).locator('li').first()).toBeInViewport({ ratio: 1 })
     expect(await page.locator('.app').evaluate(e => { e.scrollLeft = 500; return e.scrollLeft })).toBe(0)
     await shot(page, `${width}-selecao`)
   })

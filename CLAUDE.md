@@ -41,9 +41,10 @@ Tudo no container `dev`; a lista completa está no README. Um teste só:
 
 A versão vem do `ROADMAP.md`. Tag só com confirmação. CHANGELOG, README, docs e ROADMAP são atualizados no mesmo passe.
 
-## Trello
+## Specs e PRs
 
-Ainda sem board. Criar um, com uma lista por versão do ROADMAP, quando o Henry pedir.
+Fluxo em `specs/README.md`: spec numerada, uma branch e no máximo um PR por spec. Mensagens de commit como no GastroFlow
+(`✨ feat(ui): …`, título com até 72 caracteres). O projeto **não usa Trello** (decisão do Henry, 2026-12-26).
 
 ## Gerais
 

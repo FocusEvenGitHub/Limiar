@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { clock, highlights, matches } from './format'
+import { clock, highlight, matches } from './format'
 import { share } from './store'
 import type { PlayerResult, View } from './types'
 
@@ -33,10 +33,9 @@ test('busca ignora acentos e apóstrofos', () => {
   expect(matches('Ahri', 'zed')).toBe(false)
 })
 
-test('destaques acumulam no mesmo jogador', () => {
-  const player = (name: string, damage: number, assists: number, deaths: number) => ({ name, damage, assists, deaths }) as PlayerResult
-  const [a, b] = [player('a', 10, 9, 5), player('b', 5, 1, 0)]
-  const result = highlights([a, b])
-  expect(result.get(a)).toBe('Mais dano · Mais assistências')
-  expect(result.get(b)).toBe('Menos mortes')
+test('todo aliado recebe um destaque verdadeiro', () => {
+  const player = (damage: number, assists: number, deaths: number, kills = 1) => ({ damage, assists, deaths, kills, gold: 0, cs: 0 }) as PlayerResult
+  const [a, b, c] = [{ ...player(10, 9, 5), gold: 5, cs: 5 }, player(5, 1, 0), player(4, 1, 3)]
+  const team = [a, b, c]
+  expect(team.map(p => highlight(p, team))).toEqual(['Mais dano', 'Menos mortes', 'Participou de 67% dos abates'])
 })

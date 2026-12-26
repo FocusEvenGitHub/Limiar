@@ -44,10 +44,26 @@ Viabilidade: **Oficial** (API suportada), **Só LCU** (tecnicamente conhecida, s
 | Pré-partida | LCU | Só LCU | Médio | Simulada |
 | Dados durante a partida | Live Client Data API (local) | Oficial, com restrições de integridade | Médio | Simulada |
 | Pós-partida | Riot API (match) ou LCU | Oficial | Baixo | Simulada |
+| Loja e saldos (Essência Azul e RP) | Nenhuma API oficial encontrada | Só simulada; compra real vedada | Muito alto (dinheiro) | Não existe |
+| Entrar com a conta Riot | RSO, com backend próprio | Oficial, só com chave de produção | Médio | Não existe |
 | Clash | Riot API (clash), leitura; inscrição só na LCU | Oficial para leitura | Médio | Somente leitura, simulada |
 | Notificações locais | Sistema operacional | Oficial | Baixo | Alerta na barra de tarefas |
 
 A coluna "Só LCU" vem do conhecimento geral da comunidade sobre a LCU, não de documentação da Riot. Nenhum endpoint foi testado.
+
+## Loja e conta
+
+Conferido em 2026-12-26 nos [Docs LoL](https://developer.riotgames.com/docs/lol) e nas
+[políticas gerais](https://developer.riotgames.com/policies/general).
+
+- **Loja:** não encontramos API de compra nem de saldo de RP ou Essência Azul. Parte da página dos Docs LoL foi lida só em
+  resumo. A loja do Limiar pode existir como demonstração; a compra real fica no cliente da Riot.
+- **Conta:** o caminho oficial é o RSO. O jogador é levado a `auth.riotgames.com`, entra lá e volta ao aplicativo com uma
+  autorização, sem que o Limiar veja a senha. "This access is only available to developers with Production Level API Keys."
+- **Chave de produção:** a Riot a descreve como "meant for larger-size, professional projects" e avalia o produto antes.
+  Um projeto de uso pessoal provavelmente não a obtém.
+- **O que o RSO entrega:** identifica quem entrou. Não encontramos indicação de que permita comprar, entrar na fila ou abrir o jogo.
+- **Tela de login própria:** vedada pelo projeto, que não coleta credenciais da Riot.
 
 ## Portões para sair da simulação
 
@@ -60,3 +76,21 @@ O projeto é de uso pessoal (decisão de 2026-12-26).
 
 Uso pessoal reduz a exposição, mas não é uma isenção: não encontramos exceção para ele nas regras da LCU, e o risco
 para a conta é de quem usa. Em caso de dúvida, consultar a Riot antes de habilitar ações.
+
+## Proposta para a v0.3: leitura local
+
+**Estado: adiada pelo Henry em 2026-12-26 ("ainda não"). Nada implementado.**
+
+O cliente oficial aberto grava um arquivo local (lockfile) com porta e senha temporária. O app leria esse arquivo e faria
+consultas em `127.0.0.1`. Primeira etapa, só leitura: conexão, fase da partida, nome do invocador e ranking.
+
+Limitações:
+
+- **O cliente oficial precisa continuar aberto.** O Limiar seria outra tela para ele, não um substituto.
+- **A senha do lockfile dá acesso à sessão da conta.** Ficaria só na memória do Rust, sem log e sem chegar à interface.
+- **Sem suporte da Riot.** Endpoints podem mudar em qualquer atualização; a versão desconhecida bloquearia o recurso.
+- **Risco para a conta.** Não encontramos autorização nem exceção para uso pessoal. Não é possível garantir ausência de punição.
+- **Só dá para testar no Windows**, com o jogo instalado. O computador de desenvolvimento é Linux.
+- **Sem numeração de eventos garantida.** A perda de um evento só seria corrigida na próxima mudança ou reconexão.
+
+Ficaria de fora: qualquer escrita (lobby, fila, aceite, seleção, chat) e qualquer dado de jogadores ocultos.

@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.2 — em andamento (spec 002)
+
+- Interface refeita a partir da referência: a barra lateral avança da Home até a partida.
+- Modo, grupo, fila e aceite na própria barra; dá para navegar enquanto procura partida.
+- Faixas com arte para os jogadores, banimentos dos dois times e conversa da equipe.
+- Resultado com um destaque por aliado e placar completo em aba separada.
+- Home com novidades (fictícias) no lugar de campeões; o fundo é escolhido na Coleção.
+- Barra só com ícones próprios e dica com o nome.
+- CI no GitHub, com o app executado em Windows.
+- Testes de ponta a ponta em portas próprias, sem disputar com o app aberto.
+- Script de medição para Windows (`scripts/measure.ps1`).
+- Proposta de leitura local, com limitações, adiada.
+
 ## v0.1 — não lançada
 
 - Ciclo completo simulado, da Home ao resultado, com aceite, ban e escolha sempre manuais.

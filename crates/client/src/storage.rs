@@ -32,11 +32,19 @@ pub struct Settings {
     pub fullscreen: bool,
     pub social_open: bool,
     pub match_alert: bool,
+    /// Arte de fundo da Home, como "campeão:visual".
+    pub backdrop: String,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { motion: Motion::System, fullscreen: false, social_open: true, match_alert: true }
+        Self {
+            motion: Motion::System,
+            fullscreen: false,
+            social_open: false,
+            match_alert: true,
+            backdrop: "Kindred:0".into(),
+        }
     }
 }
 

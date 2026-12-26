@@ -6,7 +6,7 @@ interface State { view: View | null; settings: Settings; catalog: Catalog; error
 
 let state: State = {
   view: null,
-  settings: { motion: 'system', fullscreen: false, socialOpen: true, matchAlert: true },
+  settings: { motion: 'system', fullscreen: false, socialOpen: false, matchAlert: true, backdrop: 'Kindred:0' },
   catalog: { version: '', champions: [], spells: [] },
   error: null,
   startupMs: null,
@@ -67,6 +67,8 @@ export async function start() {
 }
 
 export const reportReady = () => transport.ready().then(startupMs => set({ startupMs }), () => undefined)
+
+export const skinName = (id: string, skin: number) => champion(id)?.skins.find(s => s.num === skin)?.name ?? champion(id)?.name ?? id
 
 /** Carrega dados de uma tela ao abri-la. */
 export function useLoad<T>(load: () => Promise<T>) {

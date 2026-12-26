@@ -23,7 +23,7 @@ e a identidade visual com dados simulados, sem tocar no cliente da Riot.
 - [x] Queda mantém a última tela, bloqueia ações e volta ao estado correto após reconectar.
 - [x] Evento desconhecido é ignorado e contado; protocolo incompatível bloqueia ações com aviso claro.
 - [x] Selo de demonstração sempre visível; aviso legal da Riot visível.
-- [ ] Fullscreen conferido em uma sessão gráfica real (implementado, não testado).
+- [x] Fullscreen por F11 conferido na janela real (Linux, Openbox), inclusive ao reabrir.
 - [x] Modo janela; utilizável em 1024×640 e 2560×1440; movimento reduzido respeitado.
 - [x] Histórico e configurações sobrevivem a reinício; histórico e cache de imagens têm limite.
 - [x] RAM, CPU e inicialização medidos e registrados.

@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Art } from '../art'
 import { matches } from '../format'
-import { useLoad, useStore } from '../store'
+import { saveSettings, useLoad, useStore } from '../store'
 import { get } from '../transport'
 
 export default function Collection() {
   const catalog = useStore(s => s.catalog)
   const collection = useLoad(() => get('collection'))
+  const backdrop = useStore(s => s.settings.backdrop)
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState<string | null>(null)
   if (!collection) return null
@@ -16,9 +17,15 @@ export default function Collection() {
     <section className="page">
       <button className="quiet" onClick={() => setOpen(null)}>Voltar à coleção</button>
       <h1 tabIndex={-1}>{detail.name}</h1>
-      <p className="muted">{detail.title}</p>
+      <p className="muted">{detail.title}. Clique em um visual para usá-lo como fundo da Home.</p>
       <ul className="gallery">
-        {detail.skins.map(s => <li key={s.num}><Art kind="loading" id={detail.id} skin={s.num} /><span>{s.name}</span></li>)}
+        {detail.skins.map(s => (
+          <li key={s.num}>
+            <button aria-pressed={backdrop === `${detail.id}:${s.num}`} onClick={() => void saveSettings({ backdrop: `${detail.id}:${s.num}` })}>
+              <Art kind="loading" id={detail.id} skin={s.num} /><span>{s.name}</span>
+            </button>
+          </li>
+        ))}
       </ul>
     </section>
   )
