@@ -19,3 +19,4 @@ Status: `Draft` → `Approved` → `In Progress` → `Implemented` → `Verified
 | [010](010-shared-lobby-and-queue.md) | Grupo, fila e aceite entre contas | Implemented |
 | [011](011-shared-champion-select.md) | Banimentos e seleção entre contas | Implemented |
 | [012](012-results-and-ranking.md) | Resultado único, ranking e histórico | Implemented |
+| [013](013-stability.md) | Estabilidade e medições | Implemented |

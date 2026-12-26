@@ -644,3 +644,29 @@ async fn a_party_plays_together_and_a_closed_window_still_gets_the_result() {
     ana.join(&mut bia).await;
     ana.send(Command::StartQueue).await.unwrap();
 }
+
+#[tokio::test(start_paused = true)]
+async fn ten_accounts_start_at_once_without_simulated_players() {
+    let world = world();
+    let mut apps = vec![];
+    for n in 0..10 {
+        apps.push(App::enter(&world, "signUp", &format!("Conta {n}")).await);
+    }
+    let start = tokio::time::Instant::now();
+    for app in &apps {
+        app.send(Command::CreateLobby { mode: Mode::Aram }).await.unwrap();
+        app.send(Command::StartQueue).await.unwrap();
+    }
+    for app in &mut apps {
+        assert_eq!(app.ready().await.ready, 0);
+        assert_eq!(app.view.borrow().diagnostics.resyncs, 1, "só o snapshot da entrada");
+    }
+    assert!(start.elapsed() < Duration::from_secs(1));
+    for app in &apps {
+        app.send(Command::AcceptMatch).await.unwrap();
+    }
+    for app in &mut apps {
+        let select = app.select(|_| true).await;
+        assert!(select.slots.iter().all(|s| s.name.starts_with("Conta ")));
+    }
+}

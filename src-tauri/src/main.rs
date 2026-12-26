@@ -18,7 +18,8 @@ use std::{
     time::Instant,
 };
 use tauri::{
-    AppHandle, Emitter, Manager, State, UserAttentionType, WebviewWindow, WebviewWindowBuilder, WindowEvent,
+    AppHandle, Emitter, Manager, State, UserAttentionType, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
+    WindowEvent,
 };
 
 /// Milissegundos entre o início do processo e a primeira tela pronta.
@@ -91,11 +92,20 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn Error>> {
     let data = app.path().app_data_dir()?;
     std::fs::create_dir_all(&data)?;
     let database = data.join("limiar.db");
-    let lock = storage::lock(&database).unwrap_or_else(|e| {
-        // Duas instâncias sobre o mesmo banco teriam dois mundos: a segunda não abre.
-        eprintln!("{e}");
-        std::process::exit(1)
-    });
+    // Duas instâncias sobre o mesmo banco teriam dois mundos: a segunda só avisa, em uma janela sem núcleo.
+    let lock = match storage::lock(&database) {
+        Ok(lock) => lock,
+        Err(e) => {
+            eprintln!("{e}");
+            WebviewWindowBuilder::new(app, "busy", WebviewUrl::App("aberto.html".into()))
+                .title("Limiar")
+                .inner_size(460.0, 220.0)
+                .resizable(false)
+                .center()
+                .build()?;
+            return Ok(());
+        }
+    };
     let storage = Storage::open_or_memory(&database)?;
     let world = tauri::async_runtime::block_on(async { World::start(storage, now_ms(), 1) });
     app.manage(Windows { world, sessions: Mutex::default(), _lock: lock });

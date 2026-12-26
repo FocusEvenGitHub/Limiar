@@ -6,9 +6,18 @@ do Studio Fifty em um aplicativo desktop funcional, com Rust, Tauri 2 e React. "
 O Limiar é independente: não usa servidores da Riot, não abre o League of Legends, não pede a conta da Riot e não envolve
 dinheiro real. A única rede usada é o Data Dragon, para imagens de campeões.
 
-**Hoje:** contas locais com senha própria, uma janela por conta; o ciclo completo funciona para cada jogador, com os demais
-simulados. Jogar rende experiência e moedas fictícias, que compram campeões e visuais, tudo guardado por conta.
-**A caminho:** amigos, chat e partidas entre contas. A ordem está no [roadmap](ROADMAP.md).
+**Hoje:** contas locais com senha própria, uma janela por conta. As contas do mesmo computador viram amigas, conversam, formam
+grupo e jogam a mesma partida, do convite ao resultado; participantes simulados completam os lugares. Jogar rende experiência,
+moedas fictícias e pontos de ranking, e as moedas compram campeões e visuais. Não há gameplay: o carregamento leva ao resultado.
+**A caminho:** licença e testes em um PC com Windows. A ordem está no [roadmap](ROADMAP.md).
+
+## Demonstração com duas contas
+
+1. Crie uma conta e, em Ajustes, escolha "Abrir outra conta". Crie a segunda na janela nova.
+2. Em Amigos, peça amizade pelo nome; aceite na outra janela e troque mensagens.
+3. Em uma delas, Jogar → Escolha alternada → convide pela lista de amigos. A outra tem 30 segundos para entrar.
+4. Procure partida e aceite nas duas janelas. Bana, escolha e veja o mesmo resultado nas duas.
+5. Gaste os ganhos na Loja e confira nível, ranking, histórico e extrato no Perfil.
 
 ## Telas
 
