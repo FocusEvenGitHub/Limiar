@@ -84,7 +84,8 @@ impl Session {
             Request::DeleteAccount { password } => json(self.leave(Some(password)).await?),
             Request::Profile => {
                 let account = self.signed_in()?;
-                json(profile(account.name, self.world.progress(account.id)?))
+                let (progress, queues) = (self.world.progress(account.id)?, self.world.rankings(account.id)?);
+                json(profile(account.name, progress, queues))
             }
             Request::Collection => json(self.world.collection(id()?)?),
             Request::Clash => json(id().map(|_| clash())?),

@@ -9,8 +9,10 @@ use std::{
 
 use crate::{
     account::{Account, AccountId},
+    collection::Ranking,
     core::{AppError, MatchResult, Result, now_ms},
-    progress::{Progress, RP_PER_LEVEL, START_IP, START_RP, reward},
+    matchmaking::Mode,
+    progress::{Progress, RP_PER_LEVEL, RankChange, START_IP, START_RP, rank, reward, tier},
     social::{CHAT_CAPACITY, FRIEND_LIMIT, Message, REQUEST_LIMIT, Relation},
     store::{Currency, Owned, starters},
 };
@@ -74,6 +76,14 @@ const MIGRATIONS: &[&str] = &[
         text TEXT NOT NULL, sent_at INTEGER NOT NULL, read_at INTEGER);
     CREATE INDEX messages_pair ON messages (min(sender, recipient), max(sender, recipient), id);
     CREATE INDEX messages_unread ON messages (recipient, sender) WHERE read_at IS NULL;
+",
+    "
+    CREATE TABLE rankings (
+        account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+        queue TEXT NOT NULL CHECK (queue IN ('rankedSolo', 'rankedFlex')),
+        points INTEGER NOT NULL CHECK (points >= 0),
+        wins INTEGER NOT NULL, losses INTEGER NOT NULL,
+        PRIMARY KEY (account_id, queue));
 ",
 ];
 
@@ -263,43 +273,30 @@ impl Storage {
         Ok(())
     }
 
-    /// Grava partida, experiência, IP e prêmios de nível, ou nada. Repetir o mesmo resultado devolve o já gravado.
-    pub fn finish_match(&self, account: AccountId, mut result: MatchResult) -> Result<MatchResult> {
+    /// Grava a partida para todas as contas dela, ou para nenhuma. Devolve os resultados na mesma ordem.
+    pub fn finish_match(&self, entries: &[(AccountId, Mode, MatchResult)]) -> Result<Vec<MatchResult>> {
         let mut db = self.db();
         let tx = db.transaction().map_err(AppError::storage)?;
-        let known: Option<String> = tx
-            .query_row(
-                "SELECT json FROM history WHERE account_id = ?1 AND match_id = ?2",
-                params![account, result.id],
-                |r| r.get(0),
-            )
-            .optional()
-            .map_err(AppError::storage)?;
-        if let Some(json) = known {
-            return serde_json::from_str(&json).map_err(AppError::storage);
-        }
-        let xp = balance(&tx, account, "xp")?;
-        let gain = reward(xp, result.win);
-        post(&tx, account, "xp", gain.xp as i64, "match", &result.id)?;
-        post(&tx, account, "ip", gain.ip as i64, "match", &result.id)?;
-        for level in Progress::from_xp(xp).level + 1..=gain.level_up.unwrap_or(0) {
-            post(&tx, account, "rp", RP_PER_LEVEL as i64, "level", &level.to_string())?;
-        }
-        result.reward = Some(gain);
-        let json = serde_json::to_string(&result).map_err(AppError::storage)?;
-        tx.execute(
-            "INSERT INTO history (account_id, match_id, played_at, json) VALUES (?1, ?2, ?3, ?4)",
-            params![account, result.id, result.played_at as i64, json],
-        )
-        .map_err(AppError::storage)?;
-        tx.execute(
-            "DELETE FROM history WHERE account_id = ?1 AND match_id NOT IN
-             (SELECT match_id FROM history WHERE account_id = ?1 ORDER BY played_at DESC, match_id DESC LIMIT ?2)",
-            params![account, HISTORY_LIMIT],
-        )
-        .map_err(AppError::storage)?;
+        let saved = entries
+            .iter()
+            .map(|(account, mode, result)| finish_one(&tx, *account, *mode, result.clone()))
+            .collect::<Result<_>>()?;
         tx.commit().map_err(AppError::storage)?;
-        Ok(result)
+        Ok(saved)
+    }
+
+    /// As duas filas ranqueadas, inclusive as que a conta ainda não jogou.
+    pub fn rankings(&self, account: AccountId) -> Result<Vec<Ranking>> {
+        let db = self.db();
+        [Mode::RankedSolo, Mode::RankedFlex]
+            .into_iter()
+            .map(|mode| {
+                let row = standing(&db, account, mode.ranked().unwrap_or_default())?;
+                let (total, wins, losses) = row.unwrap_or_default();
+                let (name, points) = tier(total);
+                Ok(Ranking { queue: mode.label().into(), tier: row.map(|_| name), points, wins, losses })
+            })
+            .collect()
     }
 
     pub fn progress(&self, account: AccountId) -> Result<Progress> {
@@ -529,6 +526,71 @@ impl Storage {
     }
 }
 
+/// Experiência, IP, prêmios de nível, ranking e histórico de uma conta. Repetir devolve o que já foi gravado.
+fn finish_one(
+    tx: &Transaction<'_>,
+    account: AccountId,
+    mode: Mode,
+    mut result: MatchResult,
+) -> Result<MatchResult> {
+    let known: Option<String> = tx
+        .query_row(
+            "SELECT json FROM history WHERE account_id = ?1 AND match_id = ?2",
+            params![account, result.id],
+            |r| r.get(0),
+        )
+        .optional()
+        .map_err(AppError::storage)?;
+    if let Some(json) = known {
+        return serde_json::from_str(&json).map_err(AppError::storage);
+    }
+    let xp = balance(tx, account, "xp")?;
+    let gain = reward(xp, result.win);
+    post(tx, account, "xp", gain.xp as i64, "match", &result.id)?;
+    post(tx, account, "ip", gain.ip as i64, "match", &result.id)?;
+    for level in Progress::from_xp(xp).level + 1..=gain.level_up.unwrap_or(0) {
+        post(tx, account, "rp", RP_PER_LEVEL as i64, "level", &level.to_string())?;
+    }
+    result.reward = Some(gain);
+    if let Some(queue) = mode.ranked() {
+        let (before, wins, losses) = standing(tx, account, queue)?.unwrap_or_default();
+        let after = rank(before, result.win);
+        tx.execute(
+            "INSERT INTO rankings (account_id, queue, points, wins, losses) VALUES (?1, ?2, ?3, ?4, ?5)
+                 ON CONFLICT DO UPDATE SET points = ?3, wins = ?4, losses = ?5",
+            params![account, queue, after, wins + u32::from(result.win), losses + u32::from(!result.win)],
+        )
+        .map_err(AppError::storage)?;
+        let (tier, points) = tier(after);
+        let change = i64::from(after) - i64::from(before);
+        result.ranking = Some(RankChange { change, tier, points });
+    }
+    let json = serde_json::to_string(&result).map_err(AppError::storage)?;
+    tx.execute(
+        "INSERT INTO history (account_id, match_id, played_at, json) VALUES (?1, ?2, ?3, ?4)",
+        params![account, result.id, result.played_at as i64, json],
+    )
+    .map_err(AppError::storage)?;
+    tx.execute(
+            "DELETE FROM history WHERE account_id = ?1 AND match_id NOT IN
+             (SELECT match_id FROM history WHERE account_id = ?1 ORDER BY played_at DESC, match_id DESC LIMIT ?2)",
+            params![account, HISTORY_LIMIT],
+        )
+        .map_err(AppError::storage)?;
+    Ok(result)
+}
+
+/// Pontos, vitórias e derrotas em uma fila.
+fn standing(db: &Connection, account: AccountId, queue: &str) -> Result<Option<(u32, u32, u32)>> {
+    db.query_row(
+        "SELECT points, wins, losses FROM rankings WHERE account_id = ?1 AND queue = ?2",
+        params![account, queue],
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+    )
+    .optional()
+    .map_err(AppError::storage)
+}
+
 /// Amizade ou pedido, do ponto de vista de uma conta.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Contact {
@@ -664,7 +726,13 @@ mod tests {
             win: true,
             players: vec![],
             reward: None,
+            ranking: None,
+            seed: None,
         }
+    }
+
+    fn finish(s: &Storage, account: AccountId, result: MatchResult) -> Result<MatchResult> {
+        s.finish_match(&[(account, Mode::RankedSolo, result)]).map(|mut saved| saved.remove(0))
     }
 
     fn temp_dir(name: &str) -> std::path::PathBuf {
@@ -678,11 +746,11 @@ mod tests {
         let s = Storage::in_memory().unwrap();
         let ana = s.create_account("Ana", "ana", "h").unwrap().id;
         let bia = s.create_account("Bia", "bia", "h").unwrap().id;
-        s.finish_match(bia, result(1)).unwrap();
+        finish(&s, bia, result(1)).unwrap();
         for n in 0..HISTORY_LIMIT + 5 {
-            s.finish_match(ana, result(n)).unwrap();
+            finish(&s, ana, result(n)).unwrap();
         }
-        s.finish_match(ana, result(HISTORY_LIMIT + 4)).unwrap();
+        finish(&s, ana, result(HISTORY_LIMIT + 4)).unwrap();
         let history = s.history(ana).unwrap();
         assert_eq!(history.len(), HISTORY_LIMIT as usize);
         assert_eq!(history[0].id, format!("m{}", HISTORY_LIMIT + 4));
@@ -743,7 +811,7 @@ mod tests {
         let ana = s.create_account("Ana", "ana", "h").unwrap().id;
         let bia = s.create_account("Bia", "bia", "h").unwrap().id;
         for id in [ana, bia] {
-            s.finish_match(id, result(1)).unwrap();
+            finish(&s, id, result(1)).unwrap();
             s.save_settings(Some(id), &Settings::default()).unwrap();
             s.buy(id, "Ahri", 1, Currency::Rp, 800).unwrap();
         }
@@ -760,7 +828,7 @@ mod tests {
             .unwrap()
             .flatten()
             .collect();
-        assert_eq!(owned.len(), 4);
+        assert_eq!(owned.len(), 5);
         let count = |sql: String, id: AccountId| db.query_row(&sql, [id], |r| r.get::<_, u32>(0)).unwrap();
         for table in owned {
             let sql = format!("SELECT COUNT(*) FROM {table} WHERE account_id = ?1");
@@ -779,11 +847,41 @@ mod tests {
         let s = Storage::in_memory().unwrap();
         let ana = s.create_account("Ana", "ana", "h").unwrap().id;
         assert_eq!(totals(&s, ana), (1500, 1000, Progress::from_xp(0)));
-        let paid = s.finish_match(ana, result(1)).unwrap();
+        let paid = finish(&s, ana, result(1)).unwrap();
         assert_eq!(paid.reward.unwrap().level_up, Some(2));
         assert_eq!(totals(&s, ana), (1750, 1100, Progress::from_xp(200)));
-        assert_eq!(s.finish_match(ana, result(1)).unwrap(), paid);
+        assert_eq!(finish(&s, ana, result(1)).unwrap(), paid);
         assert_eq!(totals(&s, ana), (1750, 1100, Progress::from_xp(200)));
+    }
+
+    #[test]
+    fn ranking_counts_each_ranked_match_once() {
+        let s = Storage::in_memory().unwrap();
+        let [ana, bia] = ["ana", "bia"].map(|n| s.create_account(n, n, "h").unwrap().id);
+        let of = |id| {
+            let queues = s.rankings(id).unwrap();
+            let solo = &queues[0];
+            assert!(queues[1].tier.is_none(), "a flexível é separada");
+            (solo.tier.clone(), solo.points, solo.wins, solo.losses)
+        };
+        assert_eq!(of(ana), (None, 0, 0, 0));
+        s.finish_match(&[(ana, Mode::Draft, result(1)), (bia, Mode::Aram, result(1))]).unwrap();
+        assert_eq!(of(ana), (None, 0, 0, 0), "modo sem pontos");
+        let lost = MatchResult { win: false, ..result(2) };
+        let entries = [(ana, Mode::RankedSolo, result(2)), (bia, Mode::RankedSolo, lost)];
+        let saved = s.finish_match(&entries).unwrap();
+        assert_eq!(saved[0].ranking.as_ref().map(|r| (r.change, r.points)), Some((20, 20)));
+        assert_eq!(saved[1].ranking.as_ref().map(|r| (r.change, r.points)), Some((0, 0)));
+        assert_eq!(s.finish_match(&entries).unwrap(), saved);
+        let bronze = || Some("Bronze IV".to_owned());
+        assert_eq!((of(ana), of(bia)), ((bronze(), 20, 1, 0), (bronze(), 0, 0, 1)));
+        // Uma conta que falha impede a gravação de todas.
+        let wallet = s.wallet(ana).unwrap().ip;
+        assert!(
+            s.finish_match(&[(ana, Mode::RankedSolo, result(3)), (999, Mode::RankedSolo, result(3))])
+                .is_err()
+        );
+        assert_eq!((of(ana), s.wallet(ana).unwrap().ip), ((bronze(), 20, 1, 0), wallet));
     }
 
     #[test]
@@ -798,7 +896,7 @@ mod tests {
                  CREATE TRIGGER i BEFORE INSERT ON inventory BEGIN SELECT RAISE(ABORT, 'falha'); END;",
             )
             .unwrap();
-        assert!(s.finish_match(ana, result(1)).is_err());
+        assert!(finish(&s, ana, result(1)).is_err());
         assert!(s.buy(ana, "Teemo", 0, Currency::Ip, 1500).is_err());
         assert_eq!(totals(&s, ana), before);
         assert!(s.history(ana).unwrap().is_empty());

@@ -4,15 +4,15 @@ Diário para retomar o trabalho. O plano está no [ROADMAP.md](ROADMAP.md) e o d
 
 ## Última atividade concluída
 
-Specs 010 e 011: grupo, fila, aceite e seleção entre contas.
+Spec 012: resultado coerente, ranking e histórico.
 
 ## Em execução
 
-- Spec 012: resultado coerente, ranking e histórico (cópia de trabalho em `.worktrees/core`).
+- Configurações, performance e estabilidade: medir de novo e compilar a versão final (cópia de trabalho em `.worktrees/core`).
 
 ## Próximas tarefas
 
-1. Configurações, performance e estabilidade: medir de novo e compilar a versão final.
+1. README com o roteiro de demonstração com duas contas.
 
 ## Bloqueios
 
@@ -31,6 +31,7 @@ Specs 010 e 011: grupo, fila, aceite e seleção entre contas.
 | 2026-12-26, specs 007 e 008 | 36 | 5 | 9 |
 | 2026-12-26, spec 009 | 38 | 5 | 10 |
 | 2026-12-26, specs 010 e 011 | 44 | 5 | 11 |
+| 2026-12-26, spec 012 | 47 | 5 | 11 |
 
 ## Commits e PRs
 
@@ -41,6 +42,7 @@ Specs 010 e 011: grupo, fila, aceite e seleção entre contas.
 - PR #6 (specs 007 e 008): empilhado sobre o PR #5.
 - PR #7 (spec 009): empilhado sobre o PR #6.
 - PR #8 (specs 010 e 011): empilhado sobre o PR #7.
+- PR #9 (spec 012): empilhado sobre o PR #8.
 
 ## Decisões tomadas autonomamente
 
@@ -48,4 +50,4 @@ Specs 010 e 011: grupo, fila, aceite e seleção entre contas.
   participantes simulados identificados.
 - Os nomes RP e IP ficam, como o Henry pediu, sempre marcados como fictícios.
 - Conversas entre amigos são gravadas (até 200 mensagens por conversa); a da equipe fica em memória.
-- Valores da economia: os propostos na spec 007.
+- Valores da economia: os propostos na spec 007. Pontos do ranking: os da spec 012.

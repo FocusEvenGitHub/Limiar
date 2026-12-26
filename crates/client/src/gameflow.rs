@@ -171,6 +171,8 @@ mod tests {
             win: true,
             players: vec![],
             reward: None,
+            ranking: None,
+            seed: None,
         })
     }
     fn snapshot(epoch: u64, seq: u64, phase: Phase) -> Snapshot {

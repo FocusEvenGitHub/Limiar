@@ -335,14 +335,14 @@ main > section { animation: enter .45s var(--ease) both; }
 .tabs button { color: var(--muted); font: 700 1rem/1.4 var(--display); text-transform: uppercase; padding: .4rem 0; border-bottom: 2px solid transparent; }
 .tabs [aria-pressed=true] { color: var(--text); border-color: var(--ember); }
 .post[data-win=true] h1 { color: var(--ok); }
-.post table { table-layout: fixed; font-variant-numeric: tabular-nums; }
-.post th:first-child { width: 46%; }
-.post tbody th .art, .post tbody th > span:last-child { display: inline-block; vertical-align: middle; }
-.post tbody th .art { margin-right: .7rem; }
-.post tbody .art { width: 2.4rem; aspect-ratio: 1; border-radius: 3px; flex: none; }
-.post th small { display: block; color: var(--muted); }
-.post tr[data-me=true] { background: var(--raised); }
-.post tr[data-me=true] th { color: var(--ember); }
+:is(.post, .board) table { table-layout: fixed; font-variant-numeric: tabular-nums; }
+:is(.post, .board) th:first-child { width: 46%; }
+:is(.post, .board) tbody th .art, :is(.post, .board) tbody th > span:last-child { display: inline-block; vertical-align: middle; }
+:is(.post, .board) tbody th .art { margin-right: .7rem; }
+:is(.post, .board) tbody .art { width: 2.4rem; aspect-ratio: 1; border-radius: 3px; flex: none; }
+:is(.post, .board) th small { display: block; color: var(--muted); }
+:is(.post, .board) tr[data-me=true] { background: var(--raised); }
+:is(.post, .board) tr[data-me=true] th { color: var(--ember); }
 
 .rewards { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; font-variant-numeric: tabular-nums; }
 .rewards em { font-style: normal; font-weight: 700; color: var(--warn); }
@@ -356,7 +356,9 @@ main > section { animation: enter .45s var(--ease) both; }
 .page > table { border-collapse: separate; border-spacing: 0; padding: .4rem 1.2rem; }
 .ranks { display: flex; flex-wrap: wrap; gap: 1rem 4rem; margin-top: 1.5rem; }
 .ranks strong { font: 700 2rem/1.2 var(--display); }
-.history li { display: grid; grid-template-columns: 2.6rem 5rem 1fr 1fr 2fr auto; gap: 1rem; align-items: center; padding: .5rem 0; border-top: 1px solid var(--line); }
+.history li { display: grid; grid-template-columns: 2.6rem 5rem 1fr 1fr 2fr auto auto; gap: 1rem; align-items: center; padding: .5rem 0; border-top: 1px solid var(--line); }
+.board { grid-column: 1 / -1; padding-bottom: 1rem; }
+.filter { display: flex; align-items: center; gap: .8rem; margin-bottom: .8rem; }
 .history .art { aspect-ratio: 1; border-radius: 3px; }
 .history [data-win=true] strong { color: var(--ok); }
 .page > .grid { margin-top: 1rem; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); overflow: visible; }

@@ -8,6 +8,7 @@ pub mod gameflow;
 pub mod matchmaking;
 mod play;
 pub mod progress;
+pub mod result;
 mod seat;
 pub mod session;
 pub mod social;
