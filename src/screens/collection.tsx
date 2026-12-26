@@ -1,0 +1,40 @@
+import { useState } from 'react'
+import { Art } from '../art'
+import { matches } from '../format'
+import { useLoad, useStore } from '../store'
+import { get } from '../transport'
+
+export default function Collection() {
+  const catalog = useStore(s => s.catalog)
+  const collection = useLoad(() => get('collection'))
+  const [query, setQuery] = useState('')
+  const [open, setOpen] = useState<string | null>(null)
+  if (!collection) return null
+  const owned = new Set(collection.champions)
+  const detail = catalog.champions.find(c => c.id === open)
+  if (detail) return (
+    <section className="page">
+      <button className="quiet" onClick={() => setOpen(null)}>Voltar à coleção</button>
+      <h1 tabIndex={-1}>{detail.name}</h1>
+      <p className="muted">{detail.title}</p>
+      <ul className="gallery">
+        {detail.skins.map(s => <li key={s.num}><Art kind="loading" id={detail.id} skin={s.num} /><span>{s.name}</span></li>)}
+      </ul>
+    </section>
+  )
+  return (
+    <section className="page">
+      <h1 tabIndex={-1}>Coleção</h1>
+      <p className="muted">Catálogo real da versão {catalog.version}. Posse e espólios são fictícios e somente para leitura.</p>
+      <ul className="loot">{collection.loot.map(l => <li key={l.name}><strong>{l.count}</strong> {l.name}</li>)}</ul>
+      <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar campeão" aria-label="Buscar campeão" />
+      <ul className="grid">
+        {catalog.champions.filter(c => matches(c.name, query)).map(c => (
+          <li key={c.id} data-owned={owned.has(c.id)}>
+            <button onClick={() => setOpen(c.id)}><Art kind="tiles" id={c.id} /><span>{c.name}{!owned.has(c.id) && <small> não obtido</small>}</span></button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

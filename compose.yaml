@@ -1,0 +1,15 @@
+services:
+  dev:
+    build: { context: docker }
+    user: "${UID:-1000}:${GID:-1000}"
+    init: true
+    ipc: host
+    command: sleep infinity
+    volumes:
+      - .:/app
+      - cache:/cache
+    ports:
+      - "127.0.0.1:1420:1420"
+      - "127.0.0.1:1421:1421"
+volumes:
+  cache:

@@ -1,0 +1,50 @@
+# CLAUDE.md — Limiar
+
+Cliente desktop não oficial para LoL. Uso pessoal. Na v0.1 tudo é simulado.
+
+## Stack (conferida)
+
+Rust 2024, Tauri 2, Tokio, rusqlite (SQLite embutido), Reqwest (só Data Dragon), React 19, TypeScript 7, Vite 8,
+Vitest 5, Playwright 1.66. Sem Electron, sem biblioteca de estado ou de componentes.
+
+## Arquitetura (conferida)
+
+- `crates/client`: núcleo sem janela, com os módulos `core`, `integration`, `gameflow`, `matchmaking`,
+  `champion_select`, `social`, `collection`, `storage` e `session`.
+- `src-tauri`: módulo `desktop`. Janela, protocolo `art`, alerta. Sem regra de jogo.
+- `src`: módulo `ui`. Só exibe o `View` e envia `Command`.
+- Fluxo: provider → `Machine` (`gameflow.rs`) → `watch` → evento `view` → `store.ts`.
+- `Session::handle(Request)` é a única entrada, usada pelo Tauri e pela ponte de testes.
+- Só `gameflow::Machine` altera o estado exibido. Não criar estado de partida no React.
+- `src/types.ts` espelha à mão os tipos do Rust: mudou um, mude o outro.
+
+## Comandos
+
+Tudo no container `dev`; a lista completa está no README. Um teste só:
+`docker compose exec -T dev cargo test --features bridge nome_do_teste` ou
+`docker compose exec -T dev npx playwright test -g "trecho do nome"`.
+
+## Convenções
+
+- `cargo fmt` e `clippy` sem avisos; `tsc` estrito. Interface, comentários e erros em pt-BR; identificadores em inglês.
+- Nomes de campeões e modos seguem o cliente em português.
+- Animar só `transform` e `opacity`. Toda animação precisa parar com movimento reduzido.
+
+## Segurança
+
+- **Integração real só com aprovação do Henry**, depois dos portões em `docs/API_CAPABILITIES.md`.
+- Nunca: ler memória, injetar, alterar arquivos do jogo, contornar o Vanguard, automatizar aceite, ban ou escolha.
+- Nunca registrar tokens em log nem guardar credenciais. Chat não vai para o disco.
+- Nunca ler ou imprimir `.env`. Schema só por migração nova em `storage.rs`. Commit e push só com pedido.
+
+## Versão e documentação
+
+A versão vem do `ROADMAP.md`. Tag só com confirmação. CHANGELOG, README, docs e ROADMAP são atualizados no mesmo passe.
+
+## Trello
+
+Ainda sem board. Criar um, com uma lista por versão do ROADMAP, quando o Henry pedir.
+
+## Gerais
+
+Sem dependência nova ou bump sem pedido. Não afirmar que um teste passou sem rodar. Conflito entre código e doc: apontar.

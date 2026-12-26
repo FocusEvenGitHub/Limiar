@@ -1,0 +1,80 @@
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { get, transport } from './transport'
+import type { Catalog, Champion, Command, Fault, Settings, View } from './types'
+
+interface State { view: View | null; settings: Settings; catalog: Catalog; error: string | null; startupMs: number | null }
+
+let state: State = {
+  view: null,
+  settings: { motion: 'system', fullscreen: false, socialOpen: true, matchAlert: true },
+  catalog: { version: '', champions: [], spells: [] },
+  error: null,
+  startupMs: null,
+}
+let champions = new Map<string, Champion>()
+const listeners = new Set<() => void>()
+
+function set(patch: Partial<State>) {
+  state = { ...state, ...patch }
+  listeners.forEach(listener => listener())
+}
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener)
+  return () => { listeners.delete(listener) }
+}
+
+/** Só renderiza de novo quando o trecho selecionado muda de identidade. */
+export const useStore = <T,>(select: (state: State) => T) => useSyncExternalStore(subscribe, () => select(state))
+
+export const champion = (id: string | null) => (id ? champions.get(id) : undefined)
+
+/** Mantém a identidade das partes iguais, para o React não redesenhar o que não mudou. */
+export function share(previous: View | null, next: View): View {
+  if (!previous) return next
+  const result = { ...next }
+  for (const key of Object.keys(next) as (keyof View)[]) {
+    if (JSON.stringify(previous[key]) === JSON.stringify(next[key])) Object.assign(result, { [key]: previous[key] })
+  }
+  return result
+}
+
+const messageOf = (error: unknown) =>
+  typeof error === 'object' && error && 'message' in error ? String(error.message) : 'Algo deu errado. Tente de novo.'
+
+export const fail = (error: unknown) => set({ error: messageOf(error) })
+export const clearError = () => set({ error: null })
+export const act = (command: Command) => transport.call({ type: 'command', command }).then(clearError, fail)
+export const simulate = (fault: Fault) => transport.call({ type: 'simulate', fault }).then(clearError, fail)
+
+export function saveSettings(patch: Partial<Settings>) {
+  const previous = state.settings
+  const settings = { ...previous, ...patch }
+  set({ settings })
+  return transport.call({ type: 'saveSettings', settings }).catch(error => {
+    set({ settings: previous })
+    fail(error)
+  })
+}
+
+export async function start() {
+  const receive = (view: View) => set({ view: share(state.view, view) })
+  await transport.onView(receive)
+  const [catalog, settings, view] = await Promise.all([get('catalog'), get('settings'), get('view')])
+  champions = new Map(catalog.champions.map(c => [c.id, c]))
+  // Um evento recebido durante a espera é mais novo que esta resposta.
+  set({ catalog, settings, view: state.view ?? view })
+}
+
+export const reportReady = () => transport.ready().then(startupMs => set({ startupMs }), () => undefined)
+
+/** Carrega dados de uma tela ao abri-la. */
+export function useLoad<T>(load: () => Promise<T>) {
+  const [data, setData] = useState<T | null>(null)
+  useEffect(() => {
+    let alive = true
+    load().then(value => { if (alive) setData(value) }, fail)
+    return () => { alive = false }
+  }, [])
+  return data
+}

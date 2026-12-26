@@ -1,0 +1,29 @@
+[package]
+name = "limiar-client"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[features]
+# Provider real, desligado por padrão. Na v0.1 ele só responde "não autorizado".
+league = []
+# Servidor WebSocket local usado pelo navegador em desenvolvimento e pelo Playwright.
+bridge = ["dep:tokio-tungstenite", "dep:futures-util", "tokio/net", "tokio/rt-multi-thread", "tokio/signal"]
+
+[dependencies]
+futures-util = { version = "0.3", optional = true, default-features = false, features = ["sink", "std"] }
+rusqlite = { version = "0.37", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
+tokio-tungstenite = { version = "0.27", optional = true }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["test-util"] }
+
+[[bin]]
+name = "bridge"
+required-features = ["bridge"]
+
+[lints]
+workspace = true

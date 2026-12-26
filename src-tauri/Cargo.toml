@@ -1,0 +1,22 @@
+[package]
+name = "limiar"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[features]
+league = ["limiar-client/league"]
+custom-protocol = ["tauri/custom-protocol"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+limiar-client = { path = "../crates/client" }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }
+tokio = { version = "1", features = ["sync"] }
+
+[lints]
+workspace = true

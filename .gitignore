@@ -1,0 +1,11 @@
+node_modules/
+target/
+dist/
+test-results/
+playwright-report/
+src-tauri/gen/
+*.db
+*.log
+.env*
+.claude/settings.local.json
+.shots/
