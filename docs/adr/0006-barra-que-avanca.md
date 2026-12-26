@@ -15,7 +15,10 @@ do Studio Fifty. A primeira versão da interface foi feita a partir de miniatura
 **O que não adotamos**
 
 - Dourado, turquesa, molduras e logotipos: são elementos da Riot, que proíbe produtos parecidos com os dela "in style or function".
-  Usamos a borda inclinada, brasa sobre ameixa e tipografia própria.
+  Usamos ameixa, osso e brasa, avatares e ícones próprios e Cinzel nos títulos.
 - "MVP da equipe": exigiria uma nota de desempenho. Os destaques são só fatos da partida (mais dano, menos mortes).
 - Vitrine de visuais na Home: a Home mostra novidades, e campeões ficam na mochila (decisão do Henry).
 - Abrir o jogo sem carregar outro cliente: depende da Riot, não é possível por fora.
+
+**Revisão em 2026-12-26 (spec 004).** O Henry pediu mais fidelidade e aprovou a direção. A borda inclinada virou reta, o botão Jogar
+virou losango e as telas seguem as proporções da referência. A identidade própria fica nas cores, letras, ícones e avatares.

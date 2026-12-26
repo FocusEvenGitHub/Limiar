@@ -78,5 +78,5 @@ export function Conversation({ id, to }: { id: string; to: string }) {
 }
 
 export function TeamChat({ id }: { id: string }) {
-  return <section className="chat team-chat" aria-label="Conversa da equipe"><Conversation id={id} to="a equipe" /></section>
+  return <section className="chat team-chat" aria-label="Conversa da equipe"><header><strong>Conversa da equipe</strong></header><Conversation id={id} to="a equipe" /></section>
 }
