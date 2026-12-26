@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.2 (em andamento) — polimento visual e movimento (spec 020)
+
+- **Honra na faixa:** clique no colega e escolha a medalha. O selo entra com animação de confirmação.
+- Seletores visuais no lugar das listas: funções, nível dos adversários, lugares da personalizada, runas, feitiços, modo e animações.
+- Ícones próprios para modos, níveis, honras e conta.
+- **Análise** virou seção do Perfil, com a arte do campeão de maior maestria e partidas em faixas. O campo de busca, que a folha de
+  estilos da seleção escondia, voltou a aparecer.
+- Transições entre páginas, painéis que abrem e recolhem, e passagem contínua entre seleção, carregamento e resultado.
+- Retorno animado em compra, escolha de campeão, recompensa e honra.
+- Com movimento reduzido nada se anima: a barra de tempo anda uma vez por segundo.
+
 ## v1.2 (em andamento) — seleção e emotes (spec 019)
 
 - Filtro por função na seleção, somado ao de classe e à busca, com atalho para limpar tudo. Enter pré-seleciona o primeiro.

@@ -79,6 +79,7 @@ Cada versão só começa depois da aprovação da anterior. Cada spec tem um PR.
 - [x] Treino, partidas contra simulados e personalizadas ([spec 017](specs/017-practice-bots-custom.md)).
 - [x] Pós-jogo avançado, honra e destaques ([spec 018](specs/018-advanced-post-game.md)).
 - [x] Seleção com filtro por função e emotes ([spec 019](specs/019-select-emotes.md)).
+- [x] Polimento visual e movimento ([spec 020](specs/020-visual-polish.md)). Falta a aprovação visual do Henry.
 - **Aceite:** os sete modos vão do grupo ao resultado, e o pós-jogo mostra destaque, comparação e honra.
 
 ## Fora do escopo

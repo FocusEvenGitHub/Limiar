@@ -46,7 +46,8 @@ Emotes à venda, animados ou da Riot; roda de emotes; sugestão de campeão.
 - Quem reabre a janela não revê sobre a faixa os emotes antigos, só na conversa.
 - O painel de modos animava `padding`; passou a animar `transform`, como manda a convenção.
 - **Conflito apontado:** o `CLAUDE.md` diz que toda animação para com movimento reduzido, mas a barra de tempo continua, por
-  exceção escrita em `styles.css`. Mantida, porque mostra o prazo; o número ao lado diz o mesmo. Decisão do Henry.
+  exceção escrita em `styles.css`. Mantida, porque mostra o prazo; o número ao lado diz o mesmo. **Resolvido na spec 020:** o Henry decidiu que ela não se
+  anima; anda uma vez por segundo.
 
 ## Evidência
 

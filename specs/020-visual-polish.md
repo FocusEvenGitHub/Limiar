@@ -2,7 +2,7 @@
 
 ## Metadata
 
-- Status: In Progress
+- Status: Implemented
 - Created: 2026-12-26
 - Owner: Henry
 - Related branch: `feat/020-visual-polish`
@@ -47,13 +47,33 @@ Som, vídeo de fundo, partículas em tela inteira, animação contínua de enfei
 
 ## Acceptance criteria
 
-- [ ] AC1. Nenhuma classe da Análise recebe regra da simulação por acidente, nem o contrário; um teste confere os dois sentidos.
-- [ ] AC2. A Análise abre pelo Perfil, com volta em um clique, e o ranking simulado não aparece junto.
-- [ ] AC3. Honrar funciona por ponteiro e teclado sem lista, com confirmação animada, e segue gravando uma vez.
-- [ ] AC4. Fora o servidor da Análise, não há lista nativa.
-- [ ] AC5. Páginas, painéis, compra, escolha, recompensa e honra têm transição; gravações registradas.
-- [ ] AC6. Com movimento reduzido nada se move por animação, e a barra de tempo segue correta.
-- [ ] AC7. As telas cabem em 1024×640 e 2560×1440, com capturas.
-- [ ] AC8. Testes anteriores preservados; benchmarks comparados com os da spec 019.
+- [x] AC1. Nenhuma classe da Análise recebe regra da simulação por acidente, nem o contrário; um teste confere os dois sentidos.
+- [x] AC2. A Análise abre pelo Perfil, com volta em um clique, e o ranking simulado não aparece junto.
+- [x] AC3. Honrar funciona por ponteiro e teclado sem lista, com confirmação animada, e segue gravando uma vez.
+- [x] AC4. Fora o servidor da Análise, não há lista nativa.
+- [x] AC5. Páginas, painéis, compra, escolha, recompensa e honra têm transição; gravações registradas.
+- [x] AC6. Com movimento reduzido nada se move por animação, e a barra de tempo segue correta.
+- [x] AC7. As telas cabem em 1024×640 e 2560×1440, com capturas.
+- [x] AC8. Testes anteriores preservados; benchmarks comparados com os da spec 019.
 
 ## Implementation log
+
+- **Conflito raiz:** a regra global `.search`, da seleção, deixava o campo da Análise transparente e fora do lugar. Tudo da Análise
+  está aninhado em `.analytics`, e `src/styles.test.ts` recusa nome repetido fora de uma lista curta de peças comuns.
+- **Troca de tela** com a View Transitions API do navegador, sem dependência. O estado muda na hora; só o aviso à tela passa pela
+  transição, para que nenhum `View` velho passe na frente de um novo. Sem suporte, a troca é direta.
+- **Honra:** clicar na faixa abre as medalhas, Escape fecha e devolve o foco. Depois de honrar, o foco vai para a confirmação.
+- **Movimento reduzido:** a regra antiga não alcançava `::before` e `::after`, e a onda do aceite ainda se movia. Corrigido.
+- A caixa de marcar virou interruptor só no desenho; continua sendo a caixa nativa.
+- Dizer "quem é honrado" pela cor não basta: o selo tem nome acessível, e a frase de confirmação repete a escolha.
+
+## Evidência
+
+- Rust 77, Vitest 14 e Playwright 19, todos passando em 2026-12-26. `fmt`, `clippy` e `tsc` sem avisos.
+- AC1: `src/styles.test.ts`. AC3: "honra" pelo teclado, no teste do ciclo completo. AC6: o teste só com o teclado confere que não há
+  animação em curso e que a barra de tempo anda. AC4: busca por `<select>` só encontra o servidor.
+- AC5: [páginas](../docs/motion/paginas.webp), [painéis](../docs/motion/paineis.webp), [partida](../docs/motion/partida.webp) e
+  [honra](../docs/motion/honra.webp), gravados da tela em funcionamento. Compra e escolha foram gravadas e conferidas, sem publicação.
+- AC7: Perfil, Análise, partidas, personalizada, simulados, equipamento e honra em 1024×640 e 2560×1440, sem rolagem lateral.
+- AC8: tabela em [PERFORMANCE.md](../docs/PERFORMANCE.md). As transições foram conferidas também no executável Linux (WebKitGTK).
+- **A aprovação visual é do Henry:** esta spec não fecha a AC1 da spec 004.

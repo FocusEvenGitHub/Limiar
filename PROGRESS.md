@@ -4,15 +4,15 @@ Diário para retomar o trabalho. O plano está no [ROADMAP.md](ROADMAP.md) e o d
 
 ## Última atividade concluída
 
-Spec 019: filtro por função e emotes, com a revisão das specs 004 e 007. Antes dela, as specs 016, 017 e 018.
+Spec 020: polimento visual e movimento. Antes dela, as specs 017 a 019 foram consolidadas na `main` (PR #18).
 
 ## Em execução
 
-Nada. A cópia de trabalho `.worktrees/core` está em `feat/019-select-emotes`.
+Nada. A cópia de trabalho `.worktrees/core` está em `feat/020-visual-polish`.
 
 ## Próximas tarefas
 
-1. Henry: integrar os PRs #14 a #17, nesta ordem, e dizer se a AC1 da spec 004 está aprovada.
+1. Henry: ver a spec 020 em funcionamento e dizer se a aprovação visual (AC1 da spec 004) está dada ou o que falta.
 2. Henry: registrar o produto na Riot e obter a chave pessoal. Depois, a etapa 3 da spec 015, com aprovação própria.
 3. Henry: testar em um PC com Windows (várias janelas, aviso de segunda abertura e medições).
 
@@ -40,13 +40,15 @@ Nada. A cópia de trabalho `.worktrees/core` está em `feat/019-select-emotes`.
 | 2026-12-26, spec 017 | 73 | 8 | 17 |
 | 2026-12-26, spec 018 | 76 | 10 | 18 |
 | 2026-12-26, spec 019 | 77 | 12 | 19 |
+| 2026-12-26, spec 020 | 77 | 14 | 19 |
 
 ## Commits e PRs
 
 - PR #1 (spec 002) e PR #2 (spec 003): integrados.
 - PRs #3 a #10 (specs 004 a 013): aprovados pelo Henry. Do #4 em diante, cada um foi integrado no ramo do anterior, e não na `main`.
 - PR #11: levou as specs 005 a 013 para a `main`. PR #12: spec 014. Ambos integrados.
-- PR #13: spec 015, integrado. PR #14 (spec 016), #15 (017), #16 (018) e #17 (019): abertos, cada um sobre o anterior.
+- PR #13 (spec 015) e PR #14 (spec 016): integrados. #15 a #17 (specs 017 a 019) entraram no ramo anterior; o PR #18 levou os três
+  para a `main`, com a árvore conferida. A spec 020 parte da `main` e tem PR direto para ela.
 
 ## Decisões tomadas autonomamente
 

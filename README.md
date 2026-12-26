@@ -25,7 +25,7 @@ moedas fictícias e pontos de ranking, e as moedas compram campeões e visuais. 
 |---|---|
 | ![Home com novidades, lista de amigos e conversa aberta](docs/screenshots/home.jpg) | ![Painel do grupo ao lado da barra](docs/screenshots/grupo.jpg) |
 | **Seleção de campeões** | **Resultado** |
-| ![Seleção com os dois times, visuais e feitiços](docs/screenshots/selecao.jpg) | ![Resultado com as faixas do time](docs/screenshots/resultado.jpg) |
+| ![Seleção com os dois times, visuais e feitiços](docs/screenshots/selecao.jpg) | ![Resultado com as faixas do time e as medalhas de honra](docs/screenshots/resultado.jpg) |
 | **Loja** | **Coleção** |
 | ![Loja com saldos e preços fictícios](docs/screenshots/loja.jpg) | ![Coleção de campeões](docs/screenshots/colecao.jpg) |
 | **Entrada** | **Perfil e extrato** |
@@ -34,6 +34,14 @@ moedas fictícias e pontos de ranking, e as moedas compram campeões e visuais. 
 | ![Página de análise com ranking, evolução, campeões e itens](docs/screenshots/analise.jpg) | ![Carregamento no vale, com os dois times](docs/screenshots/carregamento.jpg) |
 | **Partida personalizada** | **Estatísticas da partida** |
 | ![Dez lugares, com simulados e níveis à escolha](docs/screenshots/personalizada.jpg) | ![Ouro de cada jogador, em barras, nos dois times](docs/screenshots/estatisticas.jpg) |
+
+### Em movimento
+
+| Da seleção ao resultado | Honra |
+|---|---|
+| ![As folhas se fecham, abrem no vale e recuam no resultado](docs/motion/partida.webp) | ![Clique na faixa, escolha da medalha e selo](docs/motion/honra.webp) |
+| **Entre páginas** | **Painéis e seletores** |
+| ![Troca entre Home, Loja, Perfil e Análise](docs/motion/paginas.webp) | ![Painel de modos, grupo e nível dos adversários](docs/motion/paineis.webp) |
 
 Dados, saldos e jogadores são fictícios. As artes de campeões são da Riot Games, obtidas pelo Data Dragon. As cenas da Home e do
 carregamento são originais do Limiar: código em `scripts/scenes.glsl`, renderizado por `scripts/scenes.sh`.
@@ -56,7 +64,7 @@ docker compose exec dev npm run dev
 
 Abas com o mesmo endereço são janelas do mesmo mundo; `?world=outro` cria um separado. Os dados duram até a ponte parar.
 
-**Limiar Analytics** (opcional; sem ele, só a página Análise fica indisponível):
+**Limiar Analytics** (opcional; sem ele, só a aba Análise, no Perfil, fica indisponível):
 
 ```bash
 docker compose exec dev cargo run -p limiar-analytics --bin gateway
