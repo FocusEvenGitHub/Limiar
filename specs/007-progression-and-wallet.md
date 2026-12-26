@@ -2,7 +2,7 @@
 
 ## Metadata
 
-- Status: Draft
+- Status: Implemented
 - Created: 2026-12-26
 - Owner: Henry
 - Related branch: `feat/007-progression-and-wallet`
@@ -57,12 +57,28 @@ Motivos desta spec: `start`, `match` (referência: partida) e `level` (referênc
 
 ## Acceptance criteria
 
-- [ ] AC1. Conta nova: nível 1, 1.500 IP e 1.000 RP.
-- [ ] AC2. Os três casos da regra 2 passam, e a subida de vários níveis de uma vez paga cada nível.
-- [ ] AC3. Processar o mesmo resultado duas vezes, inclusive após queda, não muda saldo nem XP.
-- [ ] AC4. Se a gravação falhar no meio, nada fica registrado: nem partida, nem recompensa.
-- [ ] AC5. Saldos e nível são iguais antes e depois de reiniciar.
+- [x] AC1. Conta nova: nível 1, 1.500 IP e 1.000 RP.
+- [ ] AC2 (parcial, ver evidência). Os três casos da regra 2 passam, e a subida de vários níveis de uma vez paga cada nível.
+- [x] AC3. Processar o mesmo resultado duas vezes, inclusive após queda, não muda saldo nem XP.
+- [x] AC4. Se a gravação falhar no meio, nada fica registrado: nem partida, nem recompensa.
+- [x] AC5. Saldos e nível são iguais antes e depois de reiniciar.
 
 ## Non-goals
 
 Missões, bônus diário, passe, honra e presentes entre contas.
+
+## Implementation log
+
+- Feita junto com a [spec 008](008-persistent-store.md), no mesmo PR: saldo gravado com itens em memória faria a conta perder moedas.
+- O resultado só aparece depois de gravado. Se a gravação falhar, a tela mostra a partida e avisa que ela não rendeu nada.
+- `Profile` leva `xpInLevel` e `xpToNext`. O elo continua fixo até a spec 012.
+- `View` ganhou `unsaved`, para avisar quando o banco não abre e tudo fica só em memória.
+
+## Validation evidence
+
+- AC1: `a_match_pays_once` e `accounts_from_before_the_wallet_get_the_starting_balance`.
+- AC2: `nivel_segue_a_tabela` e `partida_rende_e_paga_o_nivel`. Vários níveis de uma vez não ocorrem com os valores atuais (no máximo
+  200 XP por partida, e todo nível custa 200 ou mais): o laço existe, mas esse caso não tem teste.
+- AC3: `a_match_pays_once` e `drop_during_loading_shows_the_result_and_saves_it_once`.
+- AC4: `a_failed_write_leaves_nothing_behind`.
+- AC5: `account_survives_a_restart`.

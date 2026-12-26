@@ -62,11 +62,11 @@ export function Rail({ page, go }: { page: Page; go: (page: Page) => void }) {
 const number = new Intl.NumberFormat('pt-BR')
 
 function Wallet() {
-  const shop = useStore(s => s.shop)
+  const wallet = useStore(s => s.wallet)
   return (
     <div className="wallet">
-      <p title="Essência Azul fictícia"><Icon name="essence" />{shop && number.format(shop.essence)}<span className="sr"> de Essência Azul, saldo fictício</span></p>
-      <p title="RP fictício"><Icon name="rp" />{shop && number.format(shop.rp)}<span className="sr"> RP, saldo fictício</span></p>
+      <p title="IP fictício"><Icon name="ip" />{wallet && number.format(wallet.ip)}<span className="sr"> IP, saldo fictício</span></p>
+      <p title="RP fictício"><Icon name="rp" />{wallet && number.format(wallet.rp)}<span className="sr"> RP, saldo fictício</span></p>
     </div>
   )
 }

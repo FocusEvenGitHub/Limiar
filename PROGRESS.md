@@ -4,16 +4,15 @@ Diário para retomar o trabalho. O plano está no [ROADMAP.md](ROADMAP.md) e o d
 
 ## Última atividade concluída
 
-Spec 004 completa em três etapas, em revisão no PR #3 (D17 parcial: runa e feitiços no carregamento ficam para a spec 011).
+Specs 007 e 008: nível, carteira, recompensas, loja e mochila persistentes.
 
 ## Em execução
 
-- Spec 006, contas locais (cópia em `.worktrees/core`, branch `feat/006-local-accounts`).
-- Spec 007: regras de nível e recompensa prontas em `progress.rs` (branch `feat/007-progression-and-wallet`); falta gravar.
+- Spec 009: amigos, presença e chat entre contas (cópia de trabalho em `.worktrees/core`).
 
 ## Próximas tarefas
 
-1. Integrar a spec 006. Depois, 007, 008, 009, 010, 011 e 012, nesta ordem.
+1. Specs 010, 011 e 012, nesta ordem.
 
 ## Bloqueios
 
@@ -28,12 +27,16 @@ Spec 004 completa em três etapas, em revisão no PR #3 (D17 parcial: runa e fei
 | 2026-12-26, etapa 2 da 004 | 14 (só o núcleo; sem mudança em Rust) | 5 | 7 |
 | 2026-12-26, etapa 3 da 004 | sem mudança em Rust; não repetido | 5 | 7 |
 | 2026-12-26, 004 e 005 juntas | 15 (só o núcleo) | 5 | 7 |
+| 2026-12-26, spec 006 | 29 | 5 | 9 |
+| 2026-12-26, specs 007 e 008 | 36 | 5 | 9 |
 
 ## Commits e PRs
 
 - PR #1 (spec 002) e PR #2 (spec 003): integrados.
 - PR #3 (spec 004): pronto para revisão.
 - PR #4 (spec 005): empilhado sobre o PR #3.
+- PR #5 (spec 006): empilhado sobre o PR #4.
+- PR #6 (specs 007 e 008): empilhado sobre o PR #5.
 
 ## Decisões tomadas autonomamente
 
