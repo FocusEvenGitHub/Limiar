@@ -5,7 +5,7 @@ import { Icon } from './icons'
 import type { Role } from './types'
 
 /** Faixa de um jogador: a mesma peça na seleção, no carregamento e no resultado. */
-export function Banner({ champion, skin = 0, side, title, detail, active, intent, me, role, spells, rune, emblem, note, children }: {
+export function Banner({ champion, skin = 0, side, title, detail, active, intent, me, role, spells, rune, emblem, note, overlay, children }: {
   champion?: string | null
   skin?: number
   side: 'ally' | 'foe'
@@ -22,6 +22,8 @@ export function Banner({ champion, skin = 0, side, title, detail, active, intent
   /** Classe do campeão, na moldura do topo. */
   emblem?: string
   note?: string
+  /** Por cima de tudo, como as medalhas de honra. */
+  overlay?: ReactNode
   children?: ReactNode
 }) {
   const kind = CLASSES.find(([tag]) => tag === emblem)
@@ -39,6 +41,7 @@ export function Banner({ champion, skin = 0, side, title, detail, active, intent
       <span className="banner-text"><strong>{title}</strong><small>{detail}</small>{note && <em>{note}</em>}</span>
       {rune && <span className="rune" role="img" aria-label={`Runas: ${rune}`} title={`Runas: ${rune}`}><Icon name={RUNE[rune] ?? 'conqueror'} /></span>}
       {role && <span className="banner-role" title={ROLE[role]}><Icon name={role} /></span>}
+      {overlay}
     </li>
   )
 }

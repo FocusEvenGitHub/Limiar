@@ -38,6 +38,17 @@ const test = base.extend({
 
 const heading = (page: Page, name: string | RegExp) => expect(page.getByRole('heading', { level: 1, name })).toBeVisible({ timeout: 20_000 })
 const click = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' }).click()
+/** Seletor visual: o botão de um grupo, que fica marcado. */
+async function option(page: Page, group: string, name: string) {
+  const button = page.getByRole('group', { name: group, exact: true }).getByRole('button', { name, exact: true })
+  await button.click()
+  await expect(button).toHaveAttribute('aria-pressed', 'true')
+}
+/** A Análise é uma seção do Perfil. */
+async function openAnalysis(page: Page) {
+  await click(page, 'Perfil')
+  await click(page, 'Análise')
+}
 const shot = async (page: Page, name: string) => {
   if (!process.env.SHOTS) return
   await page.waitForTimeout(1200)
@@ -136,8 +147,26 @@ test('percorre o ciclo inteiro e registra a partida', async ({ page }) => {
   await expect(page.locator('.stats tbody tr')).toHaveCount(10)
   await expect(page.locator('.stats td').first()).toContainText('%')
   await shot(page, '18-estatisticas')
-  await page.getByRole('group', { name: 'Honrar um colega' }).getByRole('button', { name: 'Parceria' }).click()
-  await expect(page.locator('.honor')).toContainText(/Você honrou Simulado \d por parceria/)
+  await click(page, 'Seu time')
+  // Só com o teclado: abrir, desistir, abrir de novo e dar a honra.
+  const mate = page.getByRole('button', { name: /^Honrar Simulado/ }).first()
+  await expect(page.getByRole('button', { name: /^Honrar / })).toHaveCount(4)
+  await mate.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('group', { name: /^Honra para Simulado/ }).getByRole('button')).toHaveCount(3)
+  await shot(page, '34-honra')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('group', { name: /^Honra para/ })).toHaveCount(0)
+  await expect(mate).toBeFocused()
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Calma' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.honor-line')).toContainText(/Você honrou Simulado \d por parceria/)
+  await expect(page.locator('.seal')).toHaveAttribute('data-fresh', 'true')
+  await expect(page.getByRole('button', { name: /^Honrar / })).toHaveCount(0)
+  await shot(page, '35-honrado')
   await click(page, 'Voltar ao início')
   await click(page, 'Perfil')
   await expect(page.locator('.history li')).toHaveCount(1)
@@ -149,9 +178,9 @@ test('percorre o ciclo inteiro e registra a partida', async ({ page }) => {
   await expect(page.locator('.ranks')).toContainText('Sem classificação')
   await click(page, 'Placar')
   await expect(page.locator('.board tbody tr')).toHaveCount(10)
-  await page.getByLabel('Modo').selectOption('ARAM')
+  await option(page, 'Modo', 'ARAM')
   await expect(page.getByText('Nenhuma partida neste modo')).toBeVisible()
-  await page.getByLabel('Modo').selectOption('Todos')
+  await option(page, 'Modo', 'Todos')
   await expect(page.locator('.ledger tbody tr')).toHaveCount(win ? 4 : 3)
   await shot(page, '10-perfil')
 })
@@ -281,7 +310,7 @@ test('painel social vazio e páginas', async ({ page }) => {
   await click(page, 'Ajustes')
   await expect(page.getByText('Limiar is not endorsed by Riot Games')).toBeVisible()
   await expect(page.getByText('Código sob a licença Apache-2.0')).toBeVisible()
-  await page.getByLabel('Animações').selectOption('reduced')
+  await option(page, 'Animações', 'Reduzidas')
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduced')
   expect(await page.locator('.leaf-left').evaluate(e => getComputedStyle(e).transitionDuration)).toBe('0s')
   await shot(page, '12-ajustes')
@@ -334,7 +363,7 @@ test('duas contas em duas janelas do mesmo mundo', async ({ page }) => {
 
   // Ajuste e grupo de uma não chegam à outra.
   await click(page, 'Ajustes')
-  await page.getByLabel('Animações').selectOption('reduced')
+  await option(page, 'Animações', 'Reduzidas')
   await openLobby(page, /ARAM/)
   await expect(other.locator('html')).toHaveAttribute('data-motion', 'system')
   await home(other)
@@ -411,7 +440,7 @@ test('grupo por convite, mesma partida e seleção compartilhada', async ({ page
   await expect(page.locator('.party')).toContainText('Bia')
   await expect(other.locator('.party')).toContainText('Visitante Líder')
   await expect(other.getByRole('button', { name: 'Só quem lidera o grupo procura partida' })).toBeDisabled()
-  await other.getByLabel('Primeira função').selectOption('support')
+  await option(other, 'Primeira função', 'Suporte')
   await expect(page.getByRole('img', { name: 'Suporte e Qualquer' })).toBeVisible()
   await shot(page, '24-grupo')
   await click(page, 'Procurar partida')
@@ -460,7 +489,7 @@ const consult = async (page: Page, riotId: string) => {
 test('análise de um perfil de demonstração, separada da conta', async ({ page }) => {
   await expect(page.locator('.wallet')).toContainText('1.500')
   const wallet = await page.locator('.wallet').innerText()
-  await click(page, 'Análise')
+  await openAnalysis(page)
   await heading(page, 'Análise')
   await expect(page.getByText('não prova que ele seja seu')).toBeVisible()
   await shot(page, '30-analise-vazia')
@@ -483,7 +512,7 @@ test('análise de um perfil de demonstração, separada da conta', async ({ page
   const first = await page.locator('.chart output').nth(1).innerText()
   await page.keyboard.press('ArrowRight')
   await expect(page.locator('.chart output').nth(1)).not.toHaveText(first)
-  await page.getByLabel('Medida').selectOption('Farm por minuto')
+  await option(page, 'Medida', 'Farm por minuto')
   await expect(page.getByRole('group', { name: /^Gráfico: Farm por minuto/ })).toBeVisible()
   await page.getByRole('button', { name: /^Detalhes da partida/ }).first().click()
   await expect(page.getByRole('group', { name: /^Gráfico: Ouro acumulado/ })).toBeVisible()
@@ -498,13 +527,13 @@ test('análise de um perfil de demonstração, separada da conta', async ({ page
   // A última consulta continua na janela; a conta do Limiar não muda.
   await click(page, 'Início')
   await expect(page.locator('.wallet')).toHaveText(wallet, { useInnerText: true })
-  await click(page, 'Análise')
+  await openAnalysis(page)
   await click(page, 'Apagar este perfil')
   await expect(page.locator('.who')).toHaveCount(0)
 })
 
 test('análise explica perfil inexistente, limite e serviço parado', async ({ page }) => {
-  await click(page, 'Análise')
+  await openAnalysis(page)
   await consult(page, 'sem tag')
   await expect(page.locator('.trouble')).toContainText('Nome#TAG')
   await consult(page, 'Alguém Real#BR1')
@@ -516,7 +545,7 @@ test('análise explica perfil inexistente, limite e serviço parado', async ({ p
   await expect(page.getByText('Sem classificação').last()).toBeVisible()
   await page.route('**/analytics/**', route => route.abort())
   await click(page, 'Início')
-  await click(page, 'Análise')
+  await openAnalysis(page)
   await expect(page.getByText('não está rodando neste computador')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Novato de Teste #DEMO' })).toBeVisible()
   await openLobby(page, /ARAM/)
@@ -524,8 +553,8 @@ test('análise explica perfil inexistente, limite e serviço parado', async ({ p
 
 test('treino começa sem fila, com qualquer campeão e sem recompensa', async ({ page }) => {
   await openLobby(page, /^Treino/)
-  await page.getByLabel('Adversários').selectOption('hard')
-  await expect(page.getByLabel('Adversários')).toHaveValue('hard')
+  await option(page, 'Adversários', 'Difícil')
+  await expect(page.getByRole('group', { name: 'Adversários' }).getByRole('button', { name: 'Difícil' })).toHaveAttribute('aria-pressed', 'true')
   await shot(page, '17-treino')
   await click(page, 'Começar partida')
   await heading(page, 'Sua vez de escolher')
@@ -562,8 +591,8 @@ test('personalizada: monta os times e respeita os lugares vazios', async ({ page
   await expect(page.getByText('Cada time precisa de pelo menos um participante.')).toBeVisible()
   await click(page, 'Ir para Meio, time violeta')
   await expect(page.getByRole('list', { name: 'Time violeta' })).toContainText('Visitante')
-  await page.getByLabel('Lugar: Topo, time brasa').selectOption('easy')
-  await page.getByLabel('Lugar: Suporte, time brasa').selectOption('hard')
+  await option(page, 'Simulado em Topo, time brasa', 'Simulado fácil')
+  await option(page, 'Simulado em Suporte, time brasa', 'Simulado difícil')
   await page.getByLabel('Com banimentos').click()
   await expect(page.getByLabel('Com banimentos')).not.toBeChecked()
   await shot(page, '17-personalizada')
@@ -591,7 +620,7 @@ test('honra e pedido de amizade entre contas depois da partida', async ({ page }
   await click(page, 'Convidar Bia')
   await click(other, 'Entrar no grupo de Visitante')
   await click(other, 'Ir para Selva, time brasa')
-  await page.getByLabel('Lugar: Topo, time violeta').selectOption('easy')
+  await option(page, 'Simulado em Topo, time violeta', 'Simulado fácil')
   await page.getByLabel('Com banimentos').click()
   await click(page, 'Começar partida')
   await heading(page, 'Sua vez de escolher')
@@ -606,8 +635,9 @@ test('honra e pedido de amizade entre contas depois da partida', async ({ page }
     await click(window, `Confirmar ${name}`)
   }
   for (const window of [page, other]) await heading(window, /Vitória|Derrota/)
+  await click(page, 'Honrar Bia')
   await click(page, 'Calma')
-  await expect(page.locator('.honor')).toContainText('Você honrou Bia por calma')
+  await expect(page.locator('.honor-line')).toContainText('Você honrou Bia por calma')
   await click(page, 'Placar completo')
   await expect(page.getByRole('button', { name: 'Pedir amizade' })).toHaveCount(0)
   await click(page, /Conversar com Bia/)
@@ -631,9 +661,9 @@ test('só com o teclado, com nomes acessíveis e sem movimento', async ({ page }
     await expect(target).toBeFocused()
     await page.keyboard.press('Enter')
   }
-  /** Todo controle visível tem nome, e nada se move além da barra de tempo, que é informação. */
+  /** Todo controle visível tem nome, e nada se move por animação, nem a barra de tempo. */
   const check = async () => {
-    expect(await page.evaluate(() => document.getAnimations().filter(a => a.playState === 'running').map(a => (a as CSSAnimation).animationName ?? 'transição').filter(name => !['drain', 'fill'].includes(name)))).toEqual([])
+    expect(await page.evaluate(() => document.getAnimations().filter(a => a.playState === 'running').map(a => (a as CSSAnimation).animationName ?? 'transição'))).toEqual([])
     const nameless = (await page.locator('body').ariaSnapshot()).split('\n').filter(line => /- (button|combobox|searchbox|textbox|checkbox|link)(?! ")/.test(line))
     expect(nameless).toEqual([])
   }
@@ -643,6 +673,10 @@ test('só com o teclado, com nomes acessíveis e sem movimento', async ({ page }
   await check()
   await press('Começar partida')
   await heading(page, 'Sua vez de escolher')
+  // Sem animação, a barra anda aos passos.
+  const left = () => page.locator('.select-top .timebar span').evaluate(e => new DOMMatrix(getComputedStyle(e).transform).a)
+  const before = await left()
+  await expect.poll(left).toBeLessThan(before)
   await page.getByRole('searchbox', { name: 'Buscar campeão' }).focus()
   await page.keyboard.type('teemo')
   await page.keyboard.press('Enter')

@@ -1,5 +1,6 @@
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react'
 import { Art } from '../art'
+import { Choices, Presence } from '../controls'
 import { clock } from '../format'
 import type * as Api from './api'
 import { faultOf, forget, matches, profile, status, timeline } from './api'
@@ -92,7 +93,7 @@ export default function Analytics() {
         </div>
       ) : service && (
         <>
-          <form className="search" onSubmit={submit}>
+          <form className="lookup" onSubmit={submit}>
             <label>Riot ID <input value={riotId} onChange={e => setRiotId(e.target.value)} placeholder="Nome#TAG" required spellCheck={false} autoComplete="off" /></label>
             <label>Servidor
               <select value={server} onChange={e => setServer(e.target.value)}>{service.servers.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
@@ -132,11 +133,13 @@ function Trouble({ fault, retry }: { fault: Api.Fault; retry: () => void }) {
 }
 
 function Result({ shown: { who, profile, page, queue }, busy, pick, erase }: { shown: Shown; busy: boolean; pick: (queue: Api.Queue | '') => void; erase: () => void }) {
+  const best = profile.mastery?.value[0]?.champion
   const old = [profile.summoner, profile.ranks, profile.mastery, page].some(part => part?.stale)
   const oldest = Math.min(...[profile.summoner, profile.ranks, profile.mastery, page].flatMap(part => (part ? [part.fetchedAt] : [])))
   return (
     <>
       <header className="who">
+        {best && <Art kind="splash" id={best.key ?? best.name} />}
         <div>
           <h2>{profile.name} <small>#{profile.tag}</small></h2>
           <p>Nível {profile.summoner.value.level} · {profile.server}</p>
@@ -218,17 +221,20 @@ function Games({ who, page: { games, report }, profile }: { who: Api.Who; page: 
           <div className="split">
             <div>
               <h2>Evolução</h2>
-              <label className="filter">Medida
-                <select value={measure.id} onChange={e => setMeasure(MEASURES.find(m => m.id === e.target.value)!)}>{MEASURES.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
-              </label>
+              <Choices label="Medida" options={MEASURES.map(m => ({ value: m.id, label: m.name }))} value={measure.id} onChange={id => setMeasure(MEASURES.find(m => m.id === id)!)} />
               {dots.length ? <Chart title={measure.name} dots={dots} format={measure.format} valueName={measure.name} lineName="Média de 5" /> : <p className="muted">Esta medida não se aplica ao ARAM.</p>}
             </div>
             <div>
               <h2>Campeões</h2>
-              <table>
-                <thead><tr><th>Campeão</th><th>Partidas</th><th>Vitórias</th><th>KDA</th></tr></thead>
-                <tbody>{report.champions.map(c => <tr key={c.id}><th scope="row"><Art kind="tiles" id={c.key ?? c.name} /> {c.name}</th><td>{c.games}</td><td>{c.wins}</td><td>{c.kda === null ? 'Perfeito' : one(c.kda)}</td></tr>)}</tbody>
-              </table>
+              <ul className="pool">
+                {report.champions.map(c => (
+                  <li key={c.id}>
+                    <Art kind="tiles" id={c.key ?? c.name} />
+                    <span>{c.name}<small>{times(c)}</small><i style={{ '--part': c.wins / Math.max(1, c.games) } as React.CSSProperties} aria-hidden /></span>
+                    <span><b>{c.kda === null ? 'Perfeito' : one(c.kda)}</b><small>KDA</small></span>
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
           <div className="split">
@@ -259,10 +265,11 @@ function Mastery({ profile: { mastery } }: { profile: Api.Profile }) {
     <div>
       <h2>Maestria</h2>
       {!mastery ? <p className="muted">Indisponível agora.</p> : !mastery.value.length ? <p className="muted">Nenhum campeão com maestria.</p> : (
-        <table>
-          <thead><tr><th>Campeão</th><th>Nível</th><th>Pontos</th></tr></thead>
-          <tbody>{mastery.value.slice(0, 8).map(m => <tr key={m.champion.id}><th scope="row"><Art kind="tiles" id={m.champion.key ?? m.champion.name} /> {m.champion.name}</th><td>{m.level}</td><td>{whole(m.points)}</td></tr>)}</tbody>
-        </table>
+        <ul className="mastery">
+          {mastery.value.slice(0, 8).map(m => (
+            <li key={m.champion.id}><Art kind="tiles" id={m.champion.key ?? m.champion.name} /><b><span className="sr">Nível </span>{m.level}</b><span>{m.champion.name}<small>{whole(m.points)} pontos</small></span></li>
+          ))}
+        </ul>
       )}
     </div>
   )
@@ -280,7 +287,7 @@ function Match({ who, game: g }: { who: Api.Who; game: Api.Game }) {
       <Items items={g.items} />
       <span><time>{moment.format(g.playedAt)}</time><small>{clock(g.seconds)}</small></span>
       <button className="quiet" aria-expanded={open} aria-label={`Detalhes da partida de ${g.champion.name}, ${moment.format(g.playedAt)}`} onClick={() => setOpen(!open)}>Detalhes</button>
-      {open && <Details who={who} game={g} />}
+      <Presence>{open && <Details who={who} game={g} />}</Presence>
     </li>
   )
 }
@@ -297,7 +304,7 @@ function Details({ who, game }: { who: Api.Who; game: Api.Game }) {
   const dots = (pick: 'gold' | 'cs') => data!.minutes.map(m => ({ key: String(m.minute), label: `${m.minute} min`, value: m[pick] }))
   return (
     <div className="details">
-      <div className="teams">
+      <div className="rosters">
         {[true, false].map(ally => (
           <div key={String(ally)}>
             <h3>{ally ? 'Outros do time' : 'Adversários'}</h3>

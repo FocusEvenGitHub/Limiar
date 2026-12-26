@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Avatar } from './avatar'
+import { Presence } from './controls'
 import { PRESENCE } from './format'
 import { EMOTE_KEYS, Emote, emoteOf } from './emote'
 import { Icon } from './icons'
@@ -26,8 +27,8 @@ export function Social({ compact }: { compact: boolean }) {
   useEffect(() => { if (!open && chat) void transport.call({ type: 'command', command: { type: 'openChat', friend: null } }).catch(() => undefined) }, [open, chat])
   return (
     <aside className="social" aria-label="Amigos" data-open={open} inert={phase.name === 'readyCheck'}>
-      {open && (
-        <>
+      <Presence>{open && (
+        <div className="drawer">
           <AddFriend />
           <ul>
             {requests.map(f => (
@@ -57,8 +58,8 @@ export function Social({ compact }: { compact: boolean }) {
             ))}
           </ul>
           {!contacts.length && <p className="social-empty">Você ainda não tem amigos. Em Ajustes, abra outra conta em uma nova janela e peça amizade pelo nome.</p>}
-        </>
-      )}
+        </div>
+      )}</Presence>
       <button className="social-toggle" aria-expanded={open} onClick={() => (compact ? setPeek(!peek) : void saveSettings({ socialOpen: !open }))}>
         Amigos {news > 0 && <b className="badge" aria-label={`${news} novidades`}>{news}</b>}
         <span>{friends.filter(f => f.presence !== 'offline').length} online</span><Icon name="chevron" />
@@ -126,11 +127,11 @@ export function Conversation({ id, to, empty = 'Nenhuma mensagem ainda.' }: { id
         {!thread.length && <li className="empty">{empty}</li>}
         <li ref={end} className="end" aria-hidden />
       </ol>
-      {emotes && (
+      <Presence>{emotes && (
         <div className="emotes" role="group" aria-label="Emotes" onKeyDown={e => { if (e.key === 'Escape') setEmotes(false) }}>
           {EMOTE_KEYS.map(key => <button key={key} onClick={() => { void act({ type: 'sendMessage', friend: id, text: `:${key}:` }); setEmotes(false) }}><Emote name={key} /></button>)}
         </div>
-      )}
+      )}</Presence>
       <form onSubmit={send}>
         <button type="button" aria-label="Emotes" title="Emotes" aria-expanded={emotes} onClick={() => setEmotes(!emotes)}><Icon name="emote" /></button>
         <input value={text} onChange={e => setText(e.target.value)} maxLength={500} placeholder="Mensagem" aria-label={`Mensagem para ${to}`} />

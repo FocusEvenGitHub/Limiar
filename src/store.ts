@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { turn } from './controls'
 import { get, transport } from './transport'
 import type { Account, Catalog, Champion, Command, Fault, Profile, Settings, View, Wallet } from './types'
 
@@ -18,9 +19,9 @@ let state: State = {
 let champions = new Map<string, Champion>()
 const listeners = new Set<() => void>()
 
-function set(patch: Partial<State>) {
+function set(patch: Partial<State>, notify = (update: () => void) => update()) {
   state = { ...state, ...patch }
-  listeners.forEach(listener => listener())
+  notify(() => listeners.forEach(listener => listener()))
 }
 
 const subscribe = (listener: () => void) => {
@@ -74,10 +75,15 @@ async function enter(account: Account | null) {
   if (account) void loadProgress()
 }
 
+/** Seleção, carregamento e resultado trocam a tela inteira; o resto acontece sobre a Home. */
+const stage = ({ phase: { name } }: View) => (name === 'championSelect' || name === 'loading' || name === 'postGame' ? name : 'home')
+
 function receive(view: View) {
   const known = state.view && state.view.account?.id === view.account?.id
   const finished = known && view.phase.name === 'postGame' && state.view?.phase.name !== 'postGame'
-  set({ view: share(state.view, view) })
+  const cut = known && stage(state.view!) !== stage(view)
+  // O estado muda já; só o aviso à tela espera a transição. Assim nenhum `View` velho passa na frente de um novo.
+  set({ view: share(state.view, view) }, cut ? update => turn(update, 'phase') : undefined)
   if (!known) enter(view.account).catch(fail)
   if (finished) void loadProgress()
 }

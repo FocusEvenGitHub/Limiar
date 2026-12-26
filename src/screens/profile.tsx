@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Art } from '../art'
+import { Choices, Presence } from '../controls'
 import { HONOR, MODES, summary } from '../format'
 import { Icon } from '../icons'
 import { champion, loadProgress, skinName, useLoad, useStore } from '../store'
@@ -9,6 +10,9 @@ import { Scoreboard } from './flow'
 
 const decimal = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 })
 const number = new Intl.NumberFormat('pt-BR', { signDisplay: 'exceptZero' })
+
+/** O treino não entra no histórico. */
+const MODE_FILTER = [{ value: '', label: 'Todos' }, ...MODES.filter(m => m.mode !== 'practice').map(m => ({ value: m.name, label: m.name, icon: m.mode }))]
 
 function reason({ reason, ref }: Entry) {
   if (reason === 'start') return 'Saldo inicial da conta'
@@ -50,12 +54,7 @@ export default function Profile() {
       </ul>
       <h2>Partidas simuladas desta conta</h2>
       {history.length > 0 && (
-        <label className="filter">Modo
-          <select value={mode} onChange={e => setMode(e.target.value)}>
-            <option value="">Todos</option>
-            {MODES.filter(m => m.mode !== 'practice').map(m => <option key={m.mode}>{m.name}</option>)}
-          </select>
-        </label>
+        <Choices label="Modo" options={MODE_FILTER} value={mode} onChange={setMode} />
       )}
       {shown.length > 0 && (
         <div className="summary">
@@ -85,7 +84,7 @@ export default function Profile() {
               <strong>{m.win ? 'Vitória' : 'Derrota'}</strong><span>{champion(me.champion)?.name}</span>
               <span>{me.kills}/{me.deaths}/{me.assists}</span><span>{m.mode}</span><time>{date.format(m.playedAt)}</time>
               <button className="quiet" aria-expanded={open === m.id} onClick={() => setOpen(open === m.id ? null : m.id)}>Placar</button>
-              {open === m.id && <div className="board"><Scoreboard result={m} /></div>}
+              <Presence>{open === m.id && <div className="board"><Scoreboard result={m} /></div>}</Presence>
             </li>
           )
         })}

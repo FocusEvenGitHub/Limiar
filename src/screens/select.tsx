@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Art } from '../art'
 import { Avatar } from '../avatar'
 import { Banner } from '../banner'
+import { Choices, Presence, refocus } from '../controls'
 import { Emote, emoteOf } from '../emote'
 import { CLASSES, ROLE, RUNE, matches } from '../format'
 import { Icon } from '../icons'
@@ -28,7 +29,7 @@ export function Select({ select: s }: { select: ChampionSelect }) {
         {s.banning ? <Bans select={s} from={0} label="Banidos pelo seu time" /> : <span />}
         <div>
           <span>
-            <h1 tabIndex={-1} aria-live="polite">{title}</h1>
+            <h1 tabIndex={-1} aria-live="polite"><span key={title}>{title}</span></h1>
             {picking && !myTurn && <small>{picking.name} está escolhendo</small>}
           </span>
           {picking && <span className="turn" data-side={s.active! < 5 ? 'ally' : 'foe'}><Icon name="chevron" /></span>}
@@ -91,6 +92,7 @@ function Team({ select: s, from, label }: { select: ChampionSelect; from: number
             key={cell} side={from ? 'foe' : 'ally'} champion={slot.champion ?? (s.step === 'pick' ? slot.hover : null)} intent={!slot.champion} skin={slot.skin} active={active} me={s.me === cell}
             role={slot.role}
             spells={s.me === cell ? s.spells : undefined} title={champion(slot.champion)?.name ?? (s.step === 'pick' && slot.hover ? `${champion(slot.hover)?.name}?` : active ? 'Escolhendo…' : ROLE[slot.role])} detail={slot.name}
+            overlay={slot.champion && <span key={slot.champion} className="flash" aria-hidden />}
           >{from === 0 && emote(slot.name)}</Banner>
         )
       })}
@@ -111,7 +113,7 @@ function Picker({ select: s }: { select: ChampionSelect }) {
   const hover = (id?: string) => { if (id) void act({ type: 'hover', champion: id }) }
   return (
     <div className="picker">
-      <label className="search" data-filled={query !== ''}>
+      <label className="finder" data-filled={query !== ''}>
         <Icon name="search" />
         <span aria-hidden>{CLASSES.find(([key]) => key === tag)?.[1] ?? 'Todos os campeões'}</span>
         <input type="search" value={query} onChange={e => setQuery(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') hover(found.find(c => !taken.has(c.id))?.id) }} placeholder="Buscar campeão" aria-label="Buscar campeão" />
@@ -145,9 +147,14 @@ function Picker({ select: s }: { select: ChampionSelect }) {
   )
 }
 
+const SPELL_SLOTS = ['Primeiro feitiço', 'Segundo feitiço'] as const
+
 function Loadout({ select: s }: { select: ChampionSelect }) {
   const spells = useStore(state => state.catalog.spells)
   const me = s.slots[s.me]!
+  const [tray, setTray] = useState<0 | 1 | null>(null)
+  const loadout = useRef<HTMLDivElement>(null)
+  const close = () => { refocus(loadout.current!); setTray(null) }
   const setSpell = (index: 0 | 1, id: string) => {
     const other = s.spells[1 - index]!
     // Repetir um feitiço troca os dois de lugar.
@@ -175,19 +182,21 @@ function Loadout({ select: s }: { select: ChampionSelect }) {
         </ul>
         <button aria-label="Próximo visual" disabled={index === skins.length - 1} onClick={() => wear(skins[index + 1])}><Icon name="chevron" /></button>
       </div>
-      <div className="loadout">
-        <span className="rune"><Icon name={RUNE[s.runePage] ?? 'conqueror'} /></span>
-        <select aria-label="Página de runas" value={s.runePage} onChange={e => void act({ type: 'setRunes', page: e.target.value })}>
-          {s.runePages.map(page => <option key={page} value={page}>Runas: {page}</option>)}
-        </select>
-        {([0, 1] as const).map(i => (
-          <label key={i} title={spells.find(spell => spell.id === s.spells[i])?.name}>
-            <Art kind="spell" id={s.spells[i]} />
-            <select aria-label={i ? 'Segundo feitiço' : 'Primeiro feitiço'} value={s.spells[i]} onChange={e => setSpell(i, e.target.value)}>
-              {spells.map(spell => <option key={spell.id} value={spell.id}>{spell.name}</option>)}
-            </select>
-          </label>
-        ))}
+      <div className="loadout" ref={loadout} onKeyDown={e => { if (e.key === 'Escape' && tray !== null) close() }}>
+        <Presence>{tray !== null && (
+          <div className="tray" role="group" aria-label={SPELL_SLOTS[tray]}>
+            {spells.map(spell => <button key={spell.id} aria-label={spell.name} data-tip={spell.name} aria-pressed={s.spells[tray] === spell.id} onClick={() => { setSpell(tray, spell.id); close() }}><Art kind="spell" id={spell.id} /></button>)}
+          </div>
+        )}</Presence>
+        <div className="field"><p>Runas <b>{s.runePage}</b></p><Choices bare label="Página de runas" options={s.runePages.map(page => ({ value: page, label: page, icon: RUNE[page] ?? 'conqueror' }))} value={s.runePage} onChange={page => void act({ type: 'setRunes', page })} /></div>
+        <div className="field"><p>Feitiços</p>
+          <div className="spells">
+            {([0, 1] as const).map(i => {
+              const name = spells.find(spell => spell.id === s.spells[i])?.name
+              return <button key={i} aria-label={`${SPELL_SLOTS[i]}: ${name}`} data-tip={name} aria-expanded={tray === i} onClick={() => setTray(tray === i ? null : i)}><Art kind="spell" id={s.spells[i]} /></button>
+            })}
+          </div>
+        </div>
       </div>
     </>
   )

@@ -1,6 +1,8 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { Avatar } from './avatar'
+import { turn } from './controls'
 import { standing } from './format'
+import { Icon } from './icons'
 import { type Page, Rail } from './rail'
 import { Entrance } from './screens/account'
 import { Flow } from './screens/flow'
@@ -28,6 +30,7 @@ export function App() {
   const error = useStore(s => s.error)
   const unsaved = useStore(s => s.view?.unsaved)
   const [page, setPage] = useState<Page>(null)
+  const go = (next: Page) => { if (next !== page) turn(() => setPage(next)) }
   const [art, setArt] = useState(sceneOf().wide)
   const main = useRef<HTMLElement>(null)
   const opened = account !== undefined
@@ -59,14 +62,15 @@ export function App() {
     <div className="app" data-phase={name ?? 'home'} data-page={account === null ? 'account' : page ?? 'flow'}>
       <Stage scene={art} />
       <main ref={main} key={account === null ? 'account' : page ?? scene} inert={found}>
-        {!opened ? !error && <p className="muted">Abrindo…</p> : !loaded ? <Entrance /> : Screen ? <Suspense fallback={null}><Screen /></Suspense> : <Flow go={setPage} setArt={setArt} />}
+        {loaded && (page === 'profile' || page === 'analytics') && <ProfileTabs page={page} go={go} />}
+        {!opened ? !error && <p className="muted">Abrindo…</p> : !loaded ? <Entrance /> : Screen ? <Suspense fallback={null}><Screen /></Suspense> : <Flow go={go} setArt={setArt} />}
       </main>
       {loaded && <Social key={`social-${scene}`} compact={!page && (scene === 'championSelect' || scene === 'loading')} />}
       {found && <div className="veil" aria-hidden />}
-      {loaded && <Rail page={page} go={setPage} />}
+      {loaded && <Rail page={page} go={go} />}
       <p className="legal-short">Projeto não oficial, sem endosso da Riot Games.</p>
       <div className="corner">
-        {simulated && (page || (scene !== 'championSelect' && scene !== 'loading')) && <ProfileChip current={page === 'profile'} onOpen={() => setPage('profile')} />}
+        {simulated && (page || (scene !== 'championSelect' && scene !== 'loading')) && <ProfileChip current={page === 'profile'} onOpen={() => go('profile')} />}
       </div>
       <div className="status" role="status">
         {connection === 'reconnecting' && <p>Conexão perdida. Reconectando; as ações voltam em instantes.</p>}
@@ -77,6 +81,16 @@ export function App() {
         {error && <p>{error} <button onClick={clearError}>Fechar</button></p>}
       </div>
     </div>
+  )
+}
+
+/** A conta simulada e a consulta de perfis de fora: vizinhas na navegação, nunca na mesma tela. */
+function ProfileTabs({ page, go }: { page: 'profile' | 'analytics'; go: (page: Page) => void }) {
+  return (
+    <nav className="tabs" aria-label="Perfil">
+      <button aria-current={page === 'profile' ? 'page' : undefined} onClick={() => go('profile')}><Icon name="user" />Minha conta</button>
+      <button aria-current={page === 'analytics' ? 'page' : undefined} onClick={() => go('analytics')}><Icon name="chart" />Análise</button>
+    </nav>
   )
 }
 

@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useState } from 'react'
 import { Avatar } from './avatar'
-import { LEVEL, MODES, ROLE, clock } from './format'
+import { Choices, Presence } from './controls'
+import { LEVEL, LEVELS, MODES, ROLE, ROLES, clock } from './format'
 import { Icon, type IconName } from './icons'
 import { act, useLoad, useStore } from './store'
 import { TimeBar, Timer } from './timer'
@@ -35,7 +36,6 @@ export function Rail({ page, go }: { page: Page; go: (page: Page) => void }) {
         <div className="rail-top">
           {item(null, 'home', phase.name === 'postGame' ? 'Resultado' : 'Início')}
           {item('clash', 'clash', 'Clash')}
-          {item('analytics', 'chart', 'Análise')}
         </div>
         <Dock phase={phase} open={open} toggle={() => setOpen(!open)} back={page ? () => go(null) : null} />
         <div className="rail-bottom">
@@ -45,8 +45,8 @@ export function Rail({ page, go }: { page: Page; go: (page: Page) => void }) {
           {item('settings', 'gear', 'Ajustes')}
         </div>
       </nav>
-      {phase.name === 'home' && open && <Modes />}
-      {phase.name === 'lobby' && open && <Party lobby={phase} />}
+      <Presence>{phase.name === 'home' && open && <Modes />}</Presence>
+      <Presence>{phase.name === 'lobby' && open && <Party lobby={phase} />}</Presence>
       {phase.name === 'matchmaking' && phase.notice && !page && <p className="notice requeue" role="status">{phase.notice}</p>}
       {invites.length > 0 && (
         <ul className="invites" aria-label="Convites" aria-live="polite">
@@ -82,8 +82,8 @@ function Wallet() {
   const wallet = useStore(s => s.wallet)
   return (
     <div className="wallet">
-      <p title="IP fictício"><Icon name="ip" />{wallet && number.format(wallet.ip)}<span className="sr"> IP, saldo fictício</span></p>
-      <p title="RP fictício"><Icon name="rp" />{wallet && number.format(wallet.rp)}<span className="sr"> RP, saldo fictício</span></p>
+      <p title="IP fictício"><Icon name="ip" />{wallet && <b key={wallet.ip}>{number.format(wallet.ip)}</b>}<span className="sr"> IP, saldo fictício</span></p>
+      <p title="RP fictício"><Icon name="rp" />{wallet && <b key={wallet.rp}>{number.format(wallet.rp)}</b>}<span className="sr"> RP, saldo fictício</span></p>
     </div>
   )
 }
@@ -158,7 +158,7 @@ function Modes() {
           {MODES.filter(m => Boolean(m.direct) === direct).map(m => (
             <li key={m.mode}>
               <button onClick={() => create(m.mode)}>
-                <strong>{m.name}</strong><span>{m.detail}</span>
+                <Icon name={m.mode} /><strong>{m.name}</strong><span>{m.detail}</span>
               </button>
             </li>
           ))}
@@ -195,20 +195,12 @@ function Party({ lobby }: { lobby: Lobby }) {
       {lobby.mode === 'practice' && <p className="muted">Você contra um simulado da mesma função. Todos os campeões ficam liberados, e nada é gravado.</p>}
       {lobby.mode !== 'custom' && lobby.members.length < lobby.limit && <p className="muted">Cabem mais {lobby.limit - lobby.members.length}. {leader ? 'Convide pela lista de amigos. ' : ''}Lugares vazios ficam com jogadores simulados.</p>}
       {lobby.level && (
-        <label className="filter">Adversários
-          <select value={lobby.level} disabled={!leader} onChange={e => void act({ type: 'setLevel', level: e.target.value as Level })}>
-            {Object.entries(LEVEL).map(([level, label]) => <option key={level} value={level}>{label}</option>)}
-          </select>
-        </label>
+        <div className="field"><p>Adversários</p><Choices label="Adversários" options={LEVELS} value={lobby.level} disabled={!leader} onChange={level => void act({ type: 'setLevel', level })} /></div>
       )}
       {usesRoles(lobby.mode) && (
         <div className="roles">
           {(['Primeira função', 'Segunda função'] as const).map((label, i) => (
-            <label key={label}>{label}
-              <select value={roles[i]} onChange={e => setRole(i as 0 | 1, e.target.value as Role)}>
-                {(Object.keys(ROLE) as Role[]).map(r => <option key={r} value={r}>{ROLE[r]}</option>)}
-              </select>
-            </label>
+            <div key={label} className="field"><p>{label} <b>{ROLE[roles[i]!]}</b></p><Choices bare label={label} options={ROLES} value={roles[i]!} onChange={role => setRole(i as 0 | 1, role)} /></div>
           ))}
         </div>
       )}
@@ -219,11 +211,20 @@ function Party({ lobby }: { lobby: Lobby }) {
 
 const SEAT_ROLES = ['top', 'jungle', 'mid', 'bottom', 'support'] as const
 
+/** Põe um simulado no lugar. Clicar no nível em uso esvazia o lugar. */
+function Bot({ place, level, set }: { place: string; level: Level | null; set: (level: Level | null) => void }) {
+  return (
+    <span className="bot" role="group" aria-label={`Simulado em ${place}`}>
+      {LEVELS.map(o => <button key={o.value} aria-pressed={level === o.value} aria-label={`Simulado ${o.label.toLowerCase()}`} title={level === o.value ? 'Esvaziar o lugar' : `Simulado ${o.label.toLowerCase()}`} onClick={() => set(level === o.value ? null : o.value)}><Icon name={o.icon} /></button>)}
+    </span>
+  )
+}
+
 /** Os dez lugares da personalizada. Cada pessoa troca o próprio; quem lidera cuida dos simulados. */
 function Teams({ lobby, leader }: { lobby: Lobby; leader: boolean }) {
   return (
     <>
-      <div className="teams">
+      <div className="seats">
         {[0, 5].map(from => (
           <ul key={from} aria-label={from ? 'Time violeta' : 'Time brasa'} data-side={from ? 'foe' : 'ally'}>
             {lobby.seats.slice(from, from + 5).map((seat, i) => {
@@ -235,13 +236,9 @@ function Teams({ lobby, leader }: { lobby: Lobby; leader: boolean }) {
                   <Icon name={SEAT_ROLES[i]!} />
                   {person ? <><Avatar name={person.name} /><span>{person.name}</span></> : (
                     <>
-                      {leader ? (
-                        <select aria-label={`Lugar: ${place}`} value={seat.kind === 'bot' ? seat.level : ''} onChange={e => void act({ type: 'setBot', seat: at, level: (e.target.value || null) as Level | null })}>
-                          <option value="">Vazio</option>
-                          {Object.entries(LEVEL).map(([level, label]) => <option key={level} value={level}>Simulado {label.toLowerCase()}</option>)}
-                        </select>
-                      ) : <span>{seat.kind === 'bot' ? `Simulado ${LEVEL[seat.level].toLowerCase()}` : 'Vazio'}</span>}
-                      {seat.kind === 'empty' && <button className="quiet" aria-label={`Ir para ${place}`} onClick={() => void act({ type: 'takeSeat', seat: at })}>Ir</button>}
+                      <span>{seat.kind === 'bot' ? `Simulado ${LEVEL[seat.level].toLowerCase()}` : 'Vazio'}</span>
+                      {leader && <Bot place={place} level={seat.kind === 'bot' ? seat.level : null} set={level => void act({ type: 'setBot', seat: at, level })} />}
+                      {seat.kind === 'empty' && <button className="quiet" aria-label={`Ir para ${place}`} title="Sentar aqui" onClick={() => void act({ type: 'takeSeat', seat: at })}>Ir</button>}
                     </>
                   )}
                 </li>
@@ -250,7 +247,7 @@ function Teams({ lobby, leader }: { lobby: Lobby; leader: boolean }) {
           </ul>
         ))}
       </div>
-      <label><input type="checkbox" checked={lobby.bans} disabled={!leader} onChange={e => void act({ type: 'setBans', on: e.target.checked })} /> Com banimentos</label>
+      <label className="switch"><input type="checkbox" checked={lobby.bans} disabled={!leader} onChange={e => void act({ type: 'setBans', on: e.target.checked })} /> Com banimentos</label>
       <p className="muted">Entra no histórico, mas não rende moedas, experiência nem pontos.</p>
     </>
   )
