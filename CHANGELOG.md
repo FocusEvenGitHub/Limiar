@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.3 — contas locais (spec 006)
+
+- Criar conta, entrar, sair, trocar e excluir, com nome e senha só do Limiar. A senha é guardada como hash Argon2id.
+- "Abrir outra conta" abre outra janela: duas contas ao mesmo tempo, cada uma com seus ajustes, histórico, grupo e loja.
+- A primeira conta criada recebe o histórico e os ajustes que já existiam no computador.
+- Cinco senhas erradas seguidas bloqueiam o nome por 30 segundos.
+- Uma segunda abertura do aplicativo é recusada.
+- Dependência nova: `argon2`.
+
 ## v0.3 — base independente (spec 005)
 
 - O fim do carregamento leva direto ao resultado: saem a fase, a tela e o botão de partida em andamento.

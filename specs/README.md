@@ -12,7 +12,7 @@ Status: `Draft` → `Approved` → `In Progress` → `Implemented` → `Verified
 | [003](003-demo-store.md) | Loja de demonstração | Implemented |
 | [004](004-reference-fidelity.md) | Interface mais fiel à referência | In Review |
 | [005](005-independent-base.md) | Base independente, sem fase de jogo | Implemented |
-| [006](006-local-accounts.md) | Contas locais e login do Limiar | Draft |
+| [006](006-local-accounts.md) | Contas locais e login do Limiar | Implemented |
 | [007](007-progression-and-wallet.md) | Nível, carteira e recompensas | Draft |
 | [008](008-persistent-store.md) | Loja e mochila persistentes | Draft |
 | [009](009-friends-and-chat.md) | Amigos e chat entre contas | Draft |
