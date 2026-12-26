@@ -1,9 +1,9 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { get, transport } from './transport'
-import type { Account, Catalog, Champion, Command, Fault, Settings, Store, View } from './types'
+import type { Account, Catalog, Champion, Command, Fault, Profile, Settings, View, Wallet } from './types'
 
 /** `account`: a conta cujos ajustes estão em `settings`. `undefined` até a primeira resposta. */
-interface State { account: Account | null | undefined; view: View | null; settings: Settings; catalog: Catalog; error: string | null; startupMs: number | null; shop: Store | null }
+interface State { account: Account | null | undefined; view: View | null; settings: Settings; catalog: Catalog; error: string | null; startupMs: number | null; wallet: Wallet | null; profile: Profile | null }
 
 let state: State = {
   account: undefined,
@@ -12,7 +12,8 @@ let state: State = {
   catalog: { version: '', champions: [], spells: [] },
   error: null,
   startupMs: null,
-  shop: null,
+  wallet: null,
+  profile: null,
 }
 let champions = new Map<string, Champion>()
 const listeners = new Set<() => void>()
@@ -50,8 +51,8 @@ export const clearError = () => set({ error: null })
 export const act = (command: Command) => transport.call({ type: 'command', command }).then(clearError, fail)
 export const simulate = (fault: Fault) => transport.call({ type: 'simulate', fault }).then(clearError, fail)
 
-/** Saldos e ofertas, vistos na barra e na loja. */
-export const loadShop = () => get('store').then(shop => set({ shop }), fail)
+/** Saldos, extrato e nível: mudam ao entrar, ao comprar e ao fim de uma partida. */
+export const loadProgress = () => Promise.all([get('wallet'), get('profile')]).then(([wallet, profile]) => set({ wallet, profile }), fail)
 
 export function saveSettings(patch: Partial<Settings>) {
   // Entre a troca de conta e a chegada dos ajustes dela, salvar gravaria os da anterior.
@@ -69,14 +70,16 @@ export function saveSettings(patch: Partial<Settings>) {
 async function enter(account: Account | null) {
   const settings = await get('settings')
   if (state.view?.account?.id !== account?.id) return
-  set({ account, settings, shop: null, error: null })
-  if (account) void loadShop()
+  set({ account, settings, wallet: null, profile: null, error: null })
+  if (account) void loadProgress()
 }
 
 function receive(view: View) {
   const known = state.view && state.view.account?.id === view.account?.id
+  const finished = known && view.phase.name === 'postGame' && state.view?.phase.name !== 'postGame'
   set({ view: share(state.view, view) })
   if (!known) enter(view.account).catch(fail)
+  if (finished) void loadProgress()
 }
 
 export async function start() {
@@ -95,13 +98,13 @@ export const reportReady = () => transport.ready().then(startupMs => set({ start
 
 export const skinName = (id: string, skin: number) => champion(id)?.skins.find(s => s.num === skin)?.name ?? champion(id)?.name ?? id
 
-/** Carrega dados de uma tela ao abri-la. */
-export function useLoad<T>(load: () => Promise<T>) {
+/** Carrega dados de uma tela ao abri-la e de novo quando `version` muda. */
+export function useLoad<T>(load: () => Promise<T>, version?: unknown) {
   const [data, setData] = useState<T | null>(null)
   useEffect(() => {
     let alive = true
     load().then(value => { if (alive) setData(value) }, fail)
     return () => { alive = false }
-  }, [])
+  }, [version])
   return data
 }

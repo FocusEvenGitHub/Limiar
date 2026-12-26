@@ -11,6 +11,8 @@ use crate::{
 pub struct View {
     /// Conta desta janela. `None` antes de entrar.
     pub account: Option<Account>,
+    /// O banco não abriu: tudo some ao fechar o aplicativo.
+    pub unsaved: bool,
     pub connection: Connection,
     pub phase: Phase,
     pub friends: Vec<Friend>,
@@ -41,10 +43,11 @@ pub struct Machine {
 }
 
 impl Machine {
-    pub fn new(account: Option<Account>) -> Self {
+    pub fn new(account: Option<Account>, unsaved: bool) -> Self {
         Self {
             view: View {
                 account,
+                unsaved,
                 connection: Connection::Connecting,
                 phase: Phase::Home,
                 friends: Vec::new(),
@@ -148,6 +151,7 @@ mod tests {
             mode: "x".into(),
             win: true,
             players: vec![],
+            reward: None,
         })
     }
     fn snapshot(epoch: u64, seq: u64, phase: Phase) -> Snapshot {
@@ -162,7 +166,7 @@ mod tests {
         }
     }
     fn machine() -> Machine {
-        let mut m = Machine::new(None);
+        let mut m = Machine::new(None, false);
         m.restore(snapshot(1, 10, Phase::Home));
         m
     }

@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.4 — nível, carteira, loja e mochila (specs 007 e 008)
+
+- Cada partida simulada rende IP e experiência; cada nível alcançado rende RP. O resultado mostra os ganhos.
+- Carteira por conta, com extrato no perfil. O saldo é a soma dos lançamentos, e nada é gravado pela metade.
+- Loja com todos os campeões que faltam e os visuais dos que a conta tem, com busca. As compras ficam guardadas.
+- Coleção dividida entre "Minha mochila" e "Todos". Toda conta começa com 20 campeões, 1.500 IP e 1.000 RP.
+- Aviso na tela quando o banco local não abre e nada será guardado.
+- Saem os espólios fictícios e a Essência Azul, que virou IP. Moedas continuam sem valor real.
+
 ## v0.3 — contas locais (spec 006)
 
 - Criar conta, entrar, sair, trocar e excluir, com nome e senha só do Limiar. A senha é guardada como hash Argon2id.

@@ -13,7 +13,6 @@ use crate::{
     },
     matchmaking::{Lobby, Member, Mode, Queue, ReadyCheck, Role},
     social::{Friend, Message, Presence, push_message, validate_message},
-    store::Store,
 };
 
 const MY_CELL: usize = 2;
@@ -36,7 +35,6 @@ pub(crate) struct Seat {
     friends: Vec<Friend>,
     messages: Vec<Message>,
     next_message: u64,
-    pub store: Store,
     deadline: Option<Instant>,
     reconnect_at: Option<Instant>,
     speed: u32,
@@ -66,7 +64,6 @@ impl Seat {
                 sent_at: now_ms(),
             }],
             next_message: 2,
-            store: Store::default(),
             deadline: None,
             reconnect_at: None,
             speed: speed.max(1),
@@ -342,22 +339,32 @@ impl Seat {
             })
             .collect();
         let played_at = now_ms();
-        let result = MatchResult {
+        MatchResult {
             id: format!("demo-{played_at}-{}", self.random(100_000)),
             played_at,
             duration_secs: 1_400 + self.random(900),
             mode: m.mode,
             win,
             players,
-        };
-        self.go(Phase::PostGame(result.clone()), None);
-        result
+            reward: None,
+        }
+    }
+
+    pub fn online(&self) -> Result<()> {
+        if self.connected {
+            Ok(())
+        } else {
+            Err(AppError::unavailable("Sem conexão. Tente de novo após reconectar."))
+        }
+    }
+
+    /// Mostra um resultado que o `World` já gravou.
+    pub fn show(&mut self, result: MatchResult) {
+        self.go(Phase::PostGame(result), None);
     }
 
     pub fn execute(&mut self, command: Command) -> Result<()> {
-        if !self.connected {
-            return Err(AppError::unavailable("Sem conexão. Tente de novo após reconectar."));
-        }
+        self.online()?;
         let wrong = || AppError::invalid("Esta ação não está disponível agora.");
         match command {
             Command::SendMessage { friend, text } => {
@@ -367,9 +374,6 @@ impl Seat {
                 }
                 self.say(friend, true, text);
                 return Ok(());
-            }
-            Command::BuyDemo { champion, skin, currency } => {
-                return self.store.buy(&champion, skin, currency);
             }
             Command::CreateLobby { mode } => {
                 let (Phase::Home | Phase::Lobby(_)) = self.phase else { return Err(wrong()) };

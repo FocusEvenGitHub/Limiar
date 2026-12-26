@@ -6,8 +6,7 @@ import { Entrance } from './screens/account'
 import { Flow } from './screens/flow'
 import { Social } from './social'
 import { Stage } from './stage'
-import { clearError, reportReady, saveSettings, useLoad, useStore } from './store'
-import { get } from './transport'
+import { clearError, reportReady, saveSettings, useStore } from './store'
 
 const SCREENS = {
   profile: lazy(() => import('./screens/profile')),
@@ -25,6 +24,7 @@ export function App() {
   const connection = useStore(s => s.view?.connection)
   const settings = useStore(s => s.settings)
   const error = useStore(s => s.error)
+  const unsaved = useStore(s => s.view?.unsaved)
   const [page, setPage] = useState<Page>(null)
   const main = useRef<HTMLElement>(null)
   const opened = account !== undefined
@@ -66,6 +66,7 @@ export function App() {
       </div>
       <div className="status" role="status">
         {connection === 'reconnecting' && <p>Conexão perdida. Reconectando; as ações voltam em instantes.</p>}
+        {unsaved && <p>O banco local não abriu. Contas, saldos e compras somem ao fechar o aplicativo.</p>}
         {connection === 'incompatible' && <p>Versão do cliente não suportada. As ações estão bloqueadas.</p>}
       </div>
       <div className="toast" role="alert">
@@ -76,7 +77,7 @@ export function App() {
 }
 
 function ProfileChip({ current, onOpen }: { current: boolean; onOpen: () => void }) {
-  const profile = useLoad(() => get('profile'))
+  const profile = useStore(s => s.profile)
   const online = useStore(s => s.view?.connection === 'connected')
   return (
     <button className="chip" aria-label="Perfil" aria-current={current ? 'page' : undefined} onClick={onOpen}>
@@ -86,7 +87,7 @@ function ProfileChip({ current, onOpen }: { current: boolean; onOpen: () => void
             <i data-online={online}>{online ? 'Online' : 'Sem conexão'}</i>
             <strong>{profile.name}</strong>
             <small>{profile.queues[0]?.queue} <b>{profile.queues[0]?.tier} · {profile.queues[0]?.points} pontos</b></small>
-            <span className="level"><span style={{ '--part': profile.progress / 100 } as React.CSSProperties} /><em>{profile.level}</em></span>
+            <span className="level"><span style={{ '--part': profile.xpInLevel / (profile.xpInLevel + profile.xpToNext) } as React.CSSProperties} /><em>{profile.level}</em></span>
           </span>
           <Avatar name={profile.name} />
         </>

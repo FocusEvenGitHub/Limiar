@@ -86,6 +86,16 @@ function Loading({ match }: { match: Match }) {
   )
 }
 
+function Rewards({ result: { reward: r } }: { result: MatchResult }) {
+  if (!r) return <p className="notice" role="status">Esta partida não pôde ser gravada: não rendeu IP nem experiência.</p>
+  return (
+    <p className="rewards" role="status">
+      <strong>+{r.ip} IP</strong><strong>+{r.xp} de experiência</strong>
+      {r.levelUp && <em>Nível {r.levelUp} alcançado: +{r.rp} RP</em>}
+    </p>
+  )
+}
+
 function PostGame({ result }: { result: MatchResult }) {
   const [board, setBoard] = useState(false)
   const team = result.players.filter(p => p.ally)
@@ -96,6 +106,7 @@ function PostGame({ result }: { result: MatchResult }) {
         <h1 tabIndex={-1}>{result.win ? 'Vitória' : 'Derrota'}</h1>
         <p><strong>{result.mode}</strong>Duração simulada de {Math.round(result.durationSecs / 60)} minutos</p>
       </header>
+      <Rewards result={result} />
       {board ? <Scoreboard result={result} /> : (
         <ul className="team" aria-label="Seu time">
           {team.map((p, i) => (

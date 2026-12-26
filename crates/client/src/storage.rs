@@ -1,5 +1,5 @@
-//! SQLite local: contas, ajustes e histórico. Da senha, só o hash. Nunca guarda chat.
-use rusqlite::{Connection, OptionalExtension, params};
+//! SQLite local: contas, ajustes, histórico, extrato e itens. Da senha, só o hash. Nunca guarda chat.
+use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use serde::{Deserialize, Serialize};
 use std::{
     fs::{File, TryLockError},
@@ -10,9 +10,12 @@ use std::{
 use crate::{
     account::{Account, AccountId},
     core::{AppError, MatchResult, Result, now_ms},
+    progress::{Progress, RP_PER_LEVEL, START_IP, START_RP, reward},
+    store::{Currency, Owned, starters},
 };
 
 pub const HISTORY_LIMIT: u32 = 200;
+const STATEMENT_LIMIT: u32 = 50;
 
 /// Cada item é uma versão do schema. Só acrescente ao fim.
 const MIGRATIONS: &[&str] = &[
@@ -33,6 +36,27 @@ const MIGRATIONS: &[&str] = &[
         match_id TEXT NOT NULL, played_at INTEGER NOT NULL, json TEXT NOT NULL,
         PRIMARY KEY (account_id, match_id));
     CREATE INDEX history_played_at ON history (account_id, played_at DESC);
+",
+    // Contas que já existiam recebem os valores iniciais. O saldo é sempre a soma do extrato.
+    "
+    CREATE TABLE ledger (
+        id INTEGER PRIMARY KEY,
+        account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL CHECK (kind IN ('ip', 'rp', 'xp')),
+        amount INTEGER NOT NULL CHECK (amount <> 0),
+        reason TEXT NOT NULL, ref TEXT NOT NULL, created_at INTEGER NOT NULL,
+        UNIQUE (account_id, kind, reason, ref));
+    INSERT INTO ledger (account_id, kind, amount, reason, ref, created_at)
+        SELECT id, 'ip', 1500, 'start', '', strftime('%s', 'now') * 1000 FROM accounts;
+    INSERT INTO ledger (account_id, kind, amount, reason, ref, created_at)
+        SELECT id, 'rp', 1000, 'start', '', strftime('%s', 'now') * 1000 FROM accounts;
+",
+    // O visual 0 é o campeão. Os campeões iniciais vêm do código e não ocupam linhas.
+    "
+    CREATE TABLE inventory (
+        account_id INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+        champion TEXT NOT NULL, skin INTEGER NOT NULL, acquired_at INTEGER NOT NULL,
+        PRIMARY KEY (account_id, champion, skin));
 ",
 ];
 
@@ -67,7 +91,29 @@ impl Default for Settings {
     }
 }
 
-pub struct Storage(Mutex<Connection>);
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Wallet {
+    pub ip: u64,
+    pub rp: u64,
+    /// Lançamentos mais recentes de IP e RP.
+    pub entries: Vec<Entry>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Entry {
+    pub kind: String,
+    pub amount: i64,
+    pub reason: String,
+    #[serde(rename = "ref")]
+    pub reference: String,
+    pub created_at: u64,
+}
+
+pub struct Storage {
+    db: Mutex<Connection>,
+    unsaved: bool,
+}
 
 impl Storage {
     /// Abre o banco. Um arquivo que não é um SQLite válido é preservado com outro nome.
@@ -84,6 +130,18 @@ impl Storage {
             Failure::Corrupt => AppError::storage("arquivo corrompido"),
             Failure::Other(e) => e,
         })
+    }
+
+    /// Sem o banco, o aplicativo ainda abre, em memória, e a interface avisa que nada será guardado.
+    pub fn open_or_memory(path: &Path) -> Result<Self> {
+        Self::open(path).or_else(|e| {
+            eprintln!("banco local indisponível, usando memória: {e}");
+            Ok(Self { unsaved: true, ..Self::in_memory()? })
+        })
+    }
+
+    pub fn unsaved(&self) -> bool {
+        self.unsaved
     }
 
     pub fn in_memory() -> Result<Self> {
@@ -106,11 +164,11 @@ impl Storage {
             tx.pragma_update(None, "user_version", i + 1)?;
             tx.commit()?;
         }
-        Ok(Self(Mutex::new(db)))
+        Ok(Self { db: Mutex::new(db), unsaved: false })
     }
 
     fn db(&self) -> MutexGuard<'_, Connection> {
-        self.0.lock().unwrap_or_else(|e| e.into_inner())
+        self.db.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     /// Cria a conta. A primeira recebe o histórico e os ajustes que já existiam no banco.
@@ -138,6 +196,8 @@ impl Storage {
             }
             tx.execute("DELETE FROM matches", []).map_err(AppError::storage)?;
         }
+        post(&tx, id, "ip", START_IP as i64, "start", "")?;
+        post(&tx, id, "rp", START_RP as i64, "start", "")?;
         tx.commit().map_err(AppError::storage)?;
         Ok(Account { id, name: name.into() })
     }
@@ -186,13 +246,32 @@ impl Storage {
         Ok(())
     }
 
-    /// Repetir o mesmo resultado não duplica a partida.
-    pub fn save_match(&self, account: AccountId, result: &MatchResult) -> Result<()> {
-        let json = serde_json::to_string(result).map_err(AppError::storage)?;
+    /// Grava partida, experiência, IP e prêmios de nível, ou nada. Repetir o mesmo resultado devolve o já gravado.
+    pub fn finish_match(&self, account: AccountId, mut result: MatchResult) -> Result<MatchResult> {
         let mut db = self.db();
         let tx = db.transaction().map_err(AppError::storage)?;
+        let known: Option<String> = tx
+            .query_row(
+                "SELECT json FROM history WHERE account_id = ?1 AND match_id = ?2",
+                params![account, result.id],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(AppError::storage)?;
+        if let Some(json) = known {
+            return serde_json::from_str(&json).map_err(AppError::storage);
+        }
+        let xp = balance(&tx, account, "xp")?;
+        let gain = reward(xp, result.win);
+        post(&tx, account, "xp", gain.xp as i64, "match", &result.id)?;
+        post(&tx, account, "ip", gain.ip as i64, "match", &result.id)?;
+        for level in Progress::from_xp(xp).level + 1..=gain.level_up.unwrap_or(0) {
+            post(&tx, account, "rp", RP_PER_LEVEL as i64, "level", &level.to_string())?;
+        }
+        result.reward = Some(gain);
+        let json = serde_json::to_string(&result).map_err(AppError::storage)?;
         tx.execute(
-            "INSERT OR IGNORE INTO history (account_id, match_id, played_at, json) VALUES (?1, ?2, ?3, ?4)",
+            "INSERT INTO history (account_id, match_id, played_at, json) VALUES (?1, ?2, ?3, ?4)",
             params![account, result.id, result.played_at as i64, json],
         )
         .map_err(AppError::storage)?;
@@ -200,6 +279,69 @@ impl Storage {
             "DELETE FROM history WHERE account_id = ?1 AND match_id NOT IN
              (SELECT match_id FROM history WHERE account_id = ?1 ORDER BY played_at DESC, match_id DESC LIMIT ?2)",
             params![account, HISTORY_LIMIT],
+        )
+        .map_err(AppError::storage)?;
+        tx.commit().map_err(AppError::storage)?;
+        Ok(result)
+    }
+
+    pub fn progress(&self, account: AccountId) -> Result<Progress> {
+        balance(&self.db(), account, "xp").map(Progress::from_xp)
+    }
+
+    pub fn wallet(&self, account: AccountId) -> Result<Wallet> {
+        let db = self.db();
+        let mut query = db
+            .prepare(
+                "SELECT kind, amount, reason, ref, created_at FROM ledger
+                 WHERE account_id = ?1 AND kind <> 'xp' ORDER BY id DESC LIMIT ?2",
+            )
+            .map_err(AppError::storage)?;
+        let entries = query
+            .query_map(params![account, STATEMENT_LIMIT], |r| {
+                Ok(Entry {
+                    kind: r.get(0)?,
+                    amount: r.get(1)?,
+                    reason: r.get(2)?,
+                    reference: r.get(3)?,
+                    created_at: r.get::<_, i64>(4)? as u64,
+                })
+            })
+            .and_then(Iterator::collect)
+            .map_err(AppError::storage)?;
+        Ok(Wallet { ip: balance(&db, account, "ip")?, rp: balance(&db, account, "rp")?, entries })
+    }
+
+    /// Itens comprados e campeões iniciais.
+    pub fn owned(&self, account: AccountId) -> Result<Owned> {
+        owned(&self.db(), account)
+    }
+
+    /// Cobra e entrega na mesma transação. Comprar de novo o que já se tem não cobra.
+    pub fn buy(
+        &self,
+        account: AccountId,
+        champion: &str,
+        skin: u32,
+        currency: Currency,
+        price: u32,
+    ) -> Result<()> {
+        let mut db = self.db();
+        let tx = db.transaction().map_err(AppError::storage)?;
+        let owned = owned(&tx, account)?;
+        if owned.contains(&(champion.to_owned(), skin)) {
+            return Ok(());
+        }
+        if skin != 0 && !owned.contains(&(champion.to_owned(), 0)) {
+            return Err(AppError::invalid("Obtenha o campeão antes do visual."));
+        }
+        if balance(&tx, account, currency.key())? < u64::from(price) {
+            return Err(AppError::invalid("Saldo insuficiente."));
+        }
+        post(&tx, account, currency.key(), -i64::from(price), "purchase", &format!("{champion}:{skin}"))?;
+        tx.execute(
+            "INSERT INTO inventory (account_id, champion, skin, acquired_at) VALUES (?1, ?2, ?3, ?4)",
+            params![account, champion, skin, now_ms() as i64],
         )
         .map_err(AppError::storage)?;
         tx.commit().map_err(AppError::storage)
@@ -214,6 +356,47 @@ impl Storage {
         // Uma linha ilegível não pode esconder o resto do histórico.
         Ok(rows.flatten().filter_map(|json| serde_json::from_str(&json).ok()).collect())
     }
+}
+
+/// Soma do extrato. Um saldo negativo seria um defeito: vira erro, nunca crédito.
+fn balance(db: &Connection, account: AccountId, kind: &str) -> Result<u64> {
+    let total: i64 = db
+        .query_row(
+            "SELECT COALESCE(SUM(amount), 0) FROM ledger WHERE account_id = ?1 AND kind = ?2",
+            params![account, kind],
+            |r| r.get(0),
+        )
+        .map_err(AppError::storage)?;
+    u64::try_from(total).map_err(|_| AppError::storage("extrato negativo"))
+}
+
+fn owned(db: &Connection, account: AccountId) -> Result<Owned> {
+    let mut query = db
+        .prepare("SELECT champion, skin FROM inventory WHERE account_id = ?1")
+        .map_err(AppError::storage)?;
+    let mut owned: Owned = query
+        .query_map([account], |r| Ok((r.get(0)?, r.get(1)?)))
+        .and_then(Iterator::collect)
+        .map_err(AppError::storage)?;
+    owned.extend(starters().map(|id| (id.to_owned(), 0)));
+    Ok(owned)
+}
+
+/// Lança no extrato. O mesmo motivo com a mesma referência só entra uma vez.
+fn post(
+    tx: &Transaction<'_>,
+    account: AccountId,
+    kind: &str,
+    amount: i64,
+    reason: &str,
+    reference: &str,
+) -> Result<()> {
+    tx.execute(
+        "INSERT INTO ledger (account_id, kind, amount, reason, ref, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        params![account, kind, amount, reason, reference, now_ms() as i64],
+    )
+    .map_err(AppError::storage)?;
+    Ok(())
 }
 
 /// Trava de instância, ao lado do banco. Vale enquanto o arquivo devolvido existir, mesmo que o processo caia.
@@ -253,6 +436,7 @@ mod tests {
             mode: "x".into(),
             win: true,
             players: vec![],
+            reward: None,
         }
     }
 
@@ -267,15 +451,15 @@ mod tests {
         let s = Storage::in_memory().unwrap();
         let ana = s.create_account("Ana", "ana", "h").unwrap().id;
         let bia = s.create_account("Bia", "bia", "h").unwrap().id;
-        s.save_match(bia, &result(1)).unwrap();
+        s.finish_match(bia, result(1)).unwrap();
         for n in 0..HISTORY_LIMIT + 5 {
-            s.save_match(ana, &result(n)).unwrap();
+            s.finish_match(ana, result(n)).unwrap();
         }
-        s.save_match(ana, &result(HISTORY_LIMIT + 4)).unwrap();
+        s.finish_match(ana, result(HISTORY_LIMIT + 4)).unwrap();
         let history = s.history(ana).unwrap();
         assert_eq!(history.len(), HISTORY_LIMIT as usize);
         assert_eq!(history[0].id, format!("m{}", HISTORY_LIMIT + 4));
-        assert_eq!(s.history(bia).unwrap(), [result(1)], "o limite de uma conta não apaga a outra");
+        assert_eq!(s.history(bia).unwrap()[0].id, "m1", "o limite de uma conta não apaga a outra");
     }
 
     #[test]
@@ -332,8 +516,9 @@ mod tests {
         let ana = s.create_account("Ana", "ana", "h").unwrap().id;
         let bia = s.create_account("Bia", "bia", "h").unwrap().id;
         for id in [ana, bia] {
-            s.save_match(id, &result(1)).unwrap();
+            s.finish_match(id, result(1)).unwrap();
             s.save_settings(Some(id), &Settings::default()).unwrap();
+            s.buy(id, "Ahri", 1, Currency::Rp, 800).unwrap();
         }
         s.delete_account(ana).unwrap();
         // Toda tabela com dono entra na conta, inclusive as que forem criadas depois.
@@ -348,13 +533,79 @@ mod tests {
             .unwrap()
             .flatten()
             .collect();
-        assert_eq!(owned.len(), 2);
+        assert_eq!(owned.len(), 4);
         let count = |sql: String, id: AccountId| db.query_row(&sql, [id], |r| r.get::<_, u32>(0)).unwrap();
         for table in owned {
             let sql = format!("SELECT COUNT(*) FROM {table} WHERE account_id = ?1");
-            assert_eq!((count(sql.clone(), ana), count(sql, bia)), (0, 1), "{table}");
+            assert!(count(sql.clone(), ana) == 0 && count(sql, bia) > 0, "{table}");
         }
         assert_eq!(count("SELECT COUNT(*) FROM accounts WHERE id = ?1".into(), ana), 0);
+    }
+
+    fn totals(s: &Storage, id: AccountId) -> (u64, u64, Progress) {
+        let w = s.wallet(id).unwrap();
+        (w.ip, w.rp, s.progress(id).unwrap())
+    }
+
+    #[test]
+    fn a_match_pays_once() {
+        let s = Storage::in_memory().unwrap();
+        let ana = s.create_account("Ana", "ana", "h").unwrap().id;
+        assert_eq!(totals(&s, ana), (1500, 1000, Progress::from_xp(0)));
+        let paid = s.finish_match(ana, result(1)).unwrap();
+        assert_eq!(paid.reward.unwrap().level_up, Some(2));
+        assert_eq!(totals(&s, ana), (1750, 1100, Progress::from_xp(200)));
+        assert_eq!(s.finish_match(ana, result(1)).unwrap(), paid);
+        assert_eq!(totals(&s, ana), (1750, 1100, Progress::from_xp(200)));
+    }
+
+    #[test]
+    fn a_failed_write_leaves_nothing_behind() {
+        let s = Storage::in_memory().unwrap();
+        let ana = s.create_account("Ana", "ana", "h").unwrap().id;
+        let before = totals(&s, ana);
+        // A última gravação de cada operação falha.
+        s.db()
+            .execute_batch(
+                "CREATE TRIGGER h BEFORE INSERT ON history BEGIN SELECT RAISE(ABORT, 'falha'); END;
+                 CREATE TRIGGER i BEFORE INSERT ON inventory BEGIN SELECT RAISE(ABORT, 'falha'); END;",
+            )
+            .unwrap();
+        assert!(s.finish_match(ana, result(1)).is_err());
+        assert!(s.buy(ana, "Teemo", 0, Currency::Ip, 1500).is_err());
+        assert_eq!(totals(&s, ana), before);
+        assert!(s.history(ana).unwrap().is_empty());
+    }
+
+    #[test]
+    fn buying_charges_once_and_refusals_change_nothing() {
+        let s = Storage::in_memory().unwrap();
+        let ana = s.create_account("Ana", "ana", "h").unwrap().id;
+        let bia = s.create_account("Bia", "bia", "h").unwrap().id;
+        assert!(s.buy(ana, "Teemo", 1, Currency::Rp, 400).is_err(), "visual exige o campeão");
+        assert!(s.buy(ana, "Teemo", 0, Currency::Ip, 1501).is_err(), "sem saldo");
+        s.buy(ana, "Ahri", 0, Currency::Ip, 1500).expect("campeão inicial não é cobrado");
+        assert_eq!(s.wallet(ana).unwrap().ip, 1500);
+        s.buy(ana, "Teemo", 0, Currency::Ip, 1500).unwrap();
+        s.buy(ana, "Teemo", 0, Currency::Rp, 300).expect("clique duplo é inofensivo");
+        s.buy(ana, "Teemo", 1, Currency::Rp, 400).unwrap();
+        let wallet = s.wallet(ana).unwrap();
+        assert_eq!((wallet.ip, wallet.rp, wallet.entries.len()), (0, 600, 4));
+        assert_eq!((wallet.entries[0].amount, &*wallet.entries[0].reference), (-400, "Teemo:1"));
+        assert_eq!(s.owned(ana).unwrap().len(), 22);
+        assert_eq!((s.owned(bia).unwrap().len(), s.wallet(bia).unwrap().ip), (20, 1500));
+    }
+
+    #[test]
+    fn accounts_from_before_the_wallet_get_the_starting_balance() {
+        let db = Connection::open_in_memory().unwrap();
+        for sql in &MIGRATIONS[..2] {
+            db.execute_batch(sql).unwrap();
+        }
+        db.pragma_update(None, "user_version", 2).unwrap();
+        db.execute("INSERT INTO accounts VALUES (1, 'Ana', 'ana', 'h', 0)", []).unwrap();
+        let Ok(s) = Storage::init(db) else { panic!("a migração falhou") };
+        assert_eq!(totals(&s, 1), (START_IP, START_RP, Progress::from_xp(0)));
     }
 
     #[test]

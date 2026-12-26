@@ -20,7 +20,7 @@ World ──Signal──▶┤
 | `champion-select` | `champion_select.rs`: regras de ban, escolha, feitiços e runas |
 | `social` | `social.rs`: amigos e chat |
 | `collection` | `collection.rs`: catálogo, perfil, espólios, Clash |
-| — | `store.rs`: loja de demonstração, só em memória |
+| — | `store.rs`: ofertas e preços; `progress.rs`: nível e recompensas. Funções puras: quem grava é o `storage.rs` |
 | `storage` | `storage.rs`: contas, ajustes, histórico, migrações e trava de instância |
 | `desktop` | `src-tauri`: uma janela por conta, cache de imagens, alerta |
 | `ui` | `src`: React |

@@ -2,7 +2,7 @@
 
 ## Metadata
 
-- Status: Draft
+- Status: Implemented
 - Created: 2026-12-26
 - Owner: Henry
 - Related branch: `feat/008-persistent-store`
@@ -48,12 +48,25 @@ CREATE TABLE inventory (
 
 ## Acceptance criteria
 
-- [ ] AC1. Comprar, reiniciar e abrir a mochila mostra o item; o saldo é o anterior menos o preço.
-- [ ] AC2. Dois cliques, ou duas compras em sequência do mesmo item, geram um só débito.
-- [ ] AC3. Sem saldo, sem o campeão, com item inexistente ou visual em IP: erro, sem débito e sem item.
-- [ ] AC4. Uma compra em uma conta não aparece na outra.
-- [ ] AC5. Com quaisquer 10 banimentos e 9 escolhas, sobra um campeão inicial (teste sobre a lista).
+- [x] AC1. Comprar, reiniciar e abrir a mochila mostra o item; o saldo é o anterior menos o preço.
+- [x] AC2. Dois cliques, ou duas compras em sequência do mesmo item, geram um só débito.
+- [x] AC3. Sem saldo, sem o campeão, com item inexistente ou visual em IP: erro, sem débito e sem item.
+- [x] AC4. Uma compra em uma conta não aparece na outra.
+- [x] AC5. Com quaisquer 10 banimentos e 9 escolhas, sobra um campeão inicial (teste sobre a lista).
 
 ## Non-goals
 
 Rotação gratuita, baús, presentes e promoções.
+
+## Implementation log
+
+- A recusa por item desconhecido ou visual em IP acontece ao calcular o preço, antes de tocar no banco.
+- O filtro da seleção por campeões da conta fica para a spec 011; hoje ela ainda oferece o catálogo inteiro.
+- Uma coleção completa deixa cerca de 1.700 visuais na lista: `content-visibility` evita desenhar os que estão fora da tela.
+
+## Validation evidence
+
+- AC1: `account_survives_a_restart` e o teste de ponta a ponta "chat, painel social e páginas".
+- AC2 e AC3: `buying_charges_once_and_refusals_change_nothing` e `unknown_items_have_no_price`.
+- AC4: `two_accounts_are_isolated_and_each_has_one_window`.
+- AC5: `a_starter_always_survives_the_draft`.

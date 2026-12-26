@@ -27,7 +27,8 @@ export interface ChampionSelect {
 export interface Player { name: string; champion: string; skin: number; ally: boolean; me: boolean }
 export interface Match { startedAt: number; endsAt: number; mode: string; chat: string; players: Player[] }
 export interface PlayerResult extends Player { kills: number; deaths: number; assists: number; damage: number; gold: number; cs: number }
-export interface MatchResult { id: string; playedAt: number; durationSecs: number; mode: string; win: boolean; players: PlayerResult[] }
+export interface Reward { ip: number; rp: number; xp: number; levelUp: number | null }
+export interface MatchResult { id: string; playedAt: number; durationSecs: number; mode: string; win: boolean; players: PlayerResult[]; reward: Reward | null }
 
 export type Phase =
   | { name: 'home' }
@@ -43,6 +44,7 @@ export interface Message { id: number; friendId: string; mine: boolean; text: st
 export interface Account { id: number; name: string }
 export interface View {
   account: Account | null
+  unsaved: boolean
   connection: 'connecting' | 'connected' | 'reconnecting' | 'incompatible'
   phase: Phase
   friends: Friend[]
@@ -53,10 +55,12 @@ export interface View {
 export interface Settings { motion: 'system' | 'reduced' | 'full'; fullscreen: boolean; socialOpen: boolean; matchAlert: boolean; backdrop: string }
 export interface Champion { id: string; name: string; title: string; tags: string[]; skins: { num: number; name: string }[] }
 export interface Catalog { version: string; champions: Champion[]; spells: { id: string; name: string }[] }
-export interface Profile { name: string; tag: string; level: number; progress: number; queues: { queue: string; tier: string; points: number; wins: number; losses: number }[] }
-export interface Collection { champions: string[]; skins: string[]; loot: { name: string; kind: string; count: number }[] }
-export interface Offer { champion: string; skin: number; essence: number | null; rp: number; owned: boolean }
-export interface Store { essence: number; rp: number; offers: Offer[] }
+export interface Profile { name: string; tag: string; level: number; xpInLevel: number; xpToNext: number; queues: { queue: string; tier: string; points: number; wins: number; losses: number }[] }
+export interface Collection { champions: string[]; skins: string[] }
+export type Currency = 'ip' | 'rp'
+export interface Offer { champion: string; skin: number; ip: number | null; rp: number }
+export interface Entry { kind: Currency; amount: number; reason: 'start' | 'match' | 'level' | 'purchase'; ref: string; createdAt: number }
+export interface Wallet { ip: number; rp: number; entries: Entry[] }
 export interface Tournament { name: string; day: string; startsAt: number }
 export interface News { kind: string; title: string; text: string; page: 'clash' | 'collection' | null }
 
@@ -69,7 +73,7 @@ export type Command =
   | { type: 'setSpells'; spells: [string, string] }
   | { type: 'setRunes'; page: string }
   | { type: 'setSkin'; skin: number }
-  | { type: 'buyDemo'; champion: string; skin: number; currency: 'essence' | 'rp' }
+  | { type: 'buy'; champion: string; skin: number; currency: Currency }
   | { type: 'sendMessage'; friend: string; text: string }
   | { type: 'leaveLobby' | 'startQueue' | 'cancelQueue' | 'acceptMatch' | 'declineMatch' | 'returnHome' | 'playAgain' }
 

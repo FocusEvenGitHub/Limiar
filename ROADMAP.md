@@ -15,9 +15,9 @@ Cada versão só começa depois da aprovação da anterior. Cada spec tem um PR.
 | Sistema | Hoje | Falta |
 |---|---|---|
 | Contas e login | Contas locais com senha, uma janela por conta | Perfil real: spec 007 |
-| Nível e ranking | Valores fixos no código | Specs 007 e 012 |
-| Carteira e loja | Regras no Rust, só em memória | Specs 007 e 008 |
-| Coleção | Posse inicial fixa e compras em memória | Spec 008 |
+| Nível e ranking | Nível real, por conta; elo fixo no código | Ranking: spec 012 |
+| Carteira e loja | Extrato e compras por conta, no banco | — |
+| Coleção | 20 campeões iniciais e compras no banco | Seleção só com campeões da conta: spec 011 |
 | Amigos e chat | Seis amigos fictícios que não respondem; memória | Spec 009 |
 | Grupo, fila e aceite | Funcionam para um jogador; os demais são simulados | Spec 010 |
 | Bans e seleção | Regras completas para um jogador | Spec 011 |
@@ -41,8 +41,8 @@ Cada versão só começa depois da aprovação da anterior. Cada spec tem um PR.
 
 ## v0.4 — Progressão e economia
 
-- [ ] Nível, carteira e recompensas por partida ([spec 007](specs/007-progression-and-wallet.md)).
-- [ ] Loja e mochila persistentes ([spec 008](specs/008-persistent-store.md)).
+- [x] Nível, carteira e recompensas por partida ([spec 007](specs/007-progression-and-wallet.md)).
+- [x] Loja e mochila persistentes ([spec 008](specs/008-persistent-store.md)).
 - **Aceite:** o saldo é sempre a soma do extrato, e nenhuma repetição, queda ou clique duplo paga ou cobra duas vezes.
 
 ## v0.5 — Social

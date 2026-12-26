@@ -344,6 +344,9 @@ main > section { animation: enter .45s var(--ease) both; }
 .post tr[data-me=true] { background: var(--raised); }
 .post tr[data-me=true] th { color: var(--ember); }
 
+.rewards { display: flex; flex-wrap: wrap; gap: .3rem 1.4rem; font-variant-numeric: tabular-nums; }
+.rewards em { font-style: normal; font-weight: 700; color: var(--warn); }
+
 /* Páginas */
 .page > h1 { padding-bottom: .8rem; margin-bottom: 1rem; border-bottom: 1px solid var(--edge); }
 .page :is(h1, h2) { text-transform: uppercase; }
@@ -356,8 +359,6 @@ main > section { animation: enter .45s var(--ease) both; }
 .history li { display: grid; grid-template-columns: 2.6rem 5rem 1fr 1fr 2fr auto; gap: 1rem; align-items: center; padding: .5rem 0; border-top: 1px solid var(--line); }
 .history .art { aspect-ratio: 1; border-radius: 3px; }
 .history [data-win=true] strong { color: var(--ok); }
-.loot { display: flex; flex-wrap: wrap; gap: .5rem 2rem; margin: 1.2rem 0; }
-.loot strong { font-size: 1.6rem; line-height: 1; }
 .page > .grid { margin-top: 1rem; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); overflow: visible; }
 .page [data-owned=false] .art { filter: grayscale(1) brightness(.6); }
 .page .grid small { color: var(--muted); display: block; }
@@ -366,6 +367,12 @@ main > section { animation: enter .45s var(--ease) both; }
 .gallery button:hover .art { outline: 2px solid var(--muted); }
 .gallery [aria-pressed=true] .art { outline: 3px solid var(--ember); }
 .gallery .art { aspect-ratio: 308 / 560; border: 1px solid var(--edge); border-radius: 9px; margin-bottom: .4rem; }
+.gallery li { content-visibility: auto; contain-intrinsic-size: 11rem 23rem; }
+.page > .tabs { margin: 1.2rem 0; }
+.xp { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem 1.2rem; margin-bottom: .6rem; }
+.xp strong { font: 700 1.3rem/1.2 var(--display); }
+.ledger { font-variant-numeric: tabular-nums; }
+.ledger [data-spent=false] { color: var(--ok); }
 .store-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .6rem 2.4rem; margin: 1.2rem 0; }
 .page .store-head p { margin: 0; }
 .store-head strong { font-size: 1.6rem; line-height: 1; font-variant-numeric: tabular-nums; }

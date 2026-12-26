@@ -96,11 +96,7 @@ fn setup(app: &mut tauri::App) -> Result<(), Box<dyn Error>> {
         eprintln!("{e}");
         std::process::exit(1)
     });
-    // shortcut: sem banco, tudo roda só em memória e o aviso vai para o stderr; mostrar na UI quando a spec 007 gravar saldo.
-    let storage = Storage::open(&database).or_else(|e| {
-        eprintln!("banco local indisponível, usando memória: {e}");
-        Storage::in_memory()
-    })?;
+    let storage = Storage::open_or_memory(&database)?;
     let world = tauri::async_runtime::block_on(async { World::start(storage, now_ms(), 1) });
     app.manage(Windows { world, sessions: Mutex::default(), _lock: lock });
     open(app.handle(), "main")

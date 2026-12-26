@@ -7,8 +7,8 @@ O Limiar é independente: não usa servidores da Riot, não abre o League of Leg
 dinheiro real. A única rede usada é o Data Dragon, para imagens de campeões.
 
 **Hoje:** contas locais com senha própria, uma janela por conta; o ciclo completo funciona para cada jogador, com os demais
-simulados, e a loja usa moedas fictícias em memória. **A caminho:** progressão, carteira, coleção persistente, amigos, chat e partidas entre contas. A ordem está no
-[roadmap](ROADMAP.md).
+simulados. Jogar rende experiência e moedas fictícias, que compram campeões e visuais, tudo guardado por conta.
+**A caminho:** amigos, chat e partidas entre contas. A ordem está no [roadmap](ROADMAP.md).
 
 ## Telas
 
@@ -19,6 +19,8 @@ simulados, e a loja usa moedas fictícias em memória. **A caminho:** progressã
 | ![Seleção com os dois times, visuais e feitiços](docs/screenshots/selecao.jpg) | ![Resultado com as faixas do time](docs/screenshots/resultado.jpg) |
 | **Loja** | **Coleção** |
 | ![Loja com saldos e preços fictícios](docs/screenshots/loja.jpg) | ![Coleção de campeões](docs/screenshots/colecao.jpg) |
+| **Entrada** | **Perfil e extrato** |
+| ![Tela de entrada com nome e senha do Limiar](docs/screenshots/entrada.jpg) | ![Perfil com nível, histórico e extrato](docs/screenshots/perfil.jpg) |
 
 Dados, saldos e jogadores são fictícios. As artes de campeões são da Riot Games, obtidas pelo Data Dragon.
 

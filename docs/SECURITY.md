@@ -5,7 +5,7 @@
 - Não lê o lockfile, não abre conexão com o cliente da Riot e não pede a conta da Riot.
 - Rede: apenas `https://ddragon.leagueoflegends.com`, por GET, a partir do Rust. O tipo e o nome da imagem são validados
   antes de formar a URL.
-- Disco: contas (nome e hash da senha), configurações, partidas simuladas e cache de imagens, nas pastas de dados e cache do usuário. Chat só em memória.
+- Disco: contas (nome e hash da senha), configurações, partidas simuladas, extrato de moedas fictícias, itens e cache de imagens, nas pastas de dados e cache do usuário. Chat só em memória.
 - WebView: CSP restrita, sem scripts externos; a única permissão do Tauri concedida é a de eventos.
 - `unsafe` proibido em todo o workspace.
 

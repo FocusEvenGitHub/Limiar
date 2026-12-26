@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow'
-import type { Catalog, Collection, Command, Fault, MatchResult, News, Profile, Settings, Store, Tournament, View } from './types'
+import type { Catalog, Collection, Command, Fault, MatchResult, News, Offer, Profile, Settings, Tournament, View, Wallet } from './types'
 
 interface Replies {
   view: View
@@ -9,7 +9,8 @@ interface Replies {
   collection: Collection
   clash: Tournament[]
   news: News[]
-  store: Store
+  store: Offer[]
+  wallet: Wallet
   history: MatchResult[]
   settings: Settings
 }

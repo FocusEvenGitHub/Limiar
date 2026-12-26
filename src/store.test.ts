@@ -5,6 +5,7 @@ import type { PlayerResult, View } from './types'
 
 const view = (): View => ({
   account: { id: 1, name: 'Ana' },
+  unsaved: false,
   connection: 'connected',
   phase: { name: 'home' },
   friends: [{ id: 'f1', name: 'Marola', presence: 'online' }],

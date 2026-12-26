@@ -10,11 +10,12 @@ use tokio::{
 
 use crate::{
     account::{Account, AccountId, Attempts, Password, display_name, name_key},
-    collection::{Collection, loot},
+    collection::Collection,
     core::{AppError, Command, Fault, MatchResult, Result, Signal, Snapshot},
+    progress::Progress,
     seat::Seat,
-    storage::{Settings, Storage},
-    store::Store,
+    storage::{Settings, Storage, Wallet},
+    store::{Offer, offers, price},
 };
 
 pub struct World {
@@ -112,6 +113,14 @@ impl World {
     }
 
     pub fn execute(&self, id: AccountId, command: Command) -> Result<()> {
+        if let Command::Buy { champion, skin, currency } = command {
+            let price = price(&champion, skin, currency)?;
+            // Sob a trava: duas compras da mesma conta nunca conferem o saldo ao mesmo tempo.
+            return self.seat(id, |s| {
+                s.online()?;
+                self.storage.buy(id, &champion, skin, currency, price)
+            });
+        }
         let result = self.seat(id, |s| s.execute(command));
         self.changed.notify_one();
         result
@@ -126,14 +135,29 @@ impl World {
         Ok(())
     }
 
-    pub fn store(&self, id: AccountId) -> Result<Store> {
-        self.seat(id, |s| Ok(s.store.clone()))
+    pub fn unsaved(&self) -> bool {
+        self.storage.unsaved()
+    }
+
+    pub fn offers(&self, id: AccountId) -> Result<Vec<Offer>> {
+        Ok(offers(&self.storage.owned(id)?))
     }
 
     pub fn collection(&self, id: AccountId) -> Result<Collection> {
-        self.seat(id, |s| {
-            Ok(Collection { champions: s.store.champions(), skins: s.store.skins(), loot: loot() })
+        let (champions, skins): (Vec<_>, Vec<_>) =
+            self.storage.owned(id)?.into_iter().partition(|(_, skin)| *skin == 0);
+        Ok(Collection {
+            champions: champions.into_iter().map(|(id, _)| id).collect(),
+            skins: skins.into_iter().map(|(id, skin)| format!("{id}:{skin}")).collect(),
         })
+    }
+
+    pub fn wallet(&self, id: AccountId) -> Result<Wallet> {
+        self.storage.wallet(id)
+    }
+
+    pub fn progress(&self, id: AccountId) -> Result<Progress> {
+        self.storage.progress(id)
     }
 
     pub fn history(&self, id: AccountId) -> Result<Vec<MatchResult>> {
@@ -157,10 +181,13 @@ impl World {
     fn wake(&self) {
         let now = Instant::now();
         for (&id, seat) in &mut self.state().seats {
-            if let Some(result) = seat.wake(now)
-                && let Err(e) = self.storage.save_match(id, &result)
-            {
-                eprintln!("histórico não gravado: {e}");
+            if let Some(result) = seat.wake(now) {
+                // Só aparece depois de gravado. Sem recompensa, a tela avisa que a partida não foi registrada.
+                let saved = self.storage.finish_match(id, result.clone()).unwrap_or_else(|e| {
+                    eprintln!("partida não gravada: {e}");
+                    result
+                });
+                seat.show(saved);
             }
         }
     }
