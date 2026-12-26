@@ -40,7 +40,9 @@ export type Phase =
 
 export interface Friend { id: string; name: string; presence: Presence }
 export interface Message { id: number; friendId: string; mine: boolean; text: string; sentAt: number }
+export interface Account { id: number; name: string }
 export interface View {
+  account: Account | null
   connection: 'connecting' | 'connected' | 'reconnecting' | 'incompatible'
   phase: Phase
   friends: Friend[]

@@ -1,5 +1,25 @@
 import { type Page, expect, test as base } from '@playwright/test'
 
+const PASSWORD = 'senha-de-teste'
+
+async function fill(page: Page, name: string, password = PASSWORD) {
+  await page.getByLabel('Nome').fill(name)
+  await page.getByLabel('Senha', { exact: true }).fill(password)
+}
+const home = (page: Page) => expect(page.getByRole('button', { name: 'Jogar', exact: true })).toBeVisible()
+
+async function signUp(page: Page, name: string) {
+  await page.getByRole('button', { name: 'Criar uma conta' }).click()
+  await fill(page, name)
+  await page.getByRole('button', { name: 'Criar e entrar' }).click()
+  await home(page)
+}
+
+async function signIn(page: Page, name: string, password = PASSWORD) {
+  await fill(page, name, password)
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click()
+}
+
 /** Sem rede externa: prova também que a interface funciona com a arte de reserva. */
 const test = base.extend({
   page: async ({ page }, use) => {
@@ -8,8 +28,8 @@ const test = base.extend({
     // Avisos do React, como chaves repetidas; imagens bloqueadas de propósito não contam.
     page.on('console', message => { if (message.type() === 'error' && !message.text().includes('Failed to load resource')) errors.push(message.text()) })
     if (!process.env.SHOTS) await page.route('https://ddragon.leagueoflegends.com/**', route => route.abort())
-    await page.goto('/')
-    await expect(page.getByRole('button', { name: 'Jogar', exact: true })).toBeVisible()
+    await page.goto(`/?world=${crypto.randomUUID()}`)
+    await signUp(page, 'Visitante')
     await use(page)
     await expect(page.locator('main')).toHaveCount(1)
     expect(errors).toEqual([])
@@ -202,3 +222,59 @@ for (const [width, height] of [[1024, 640], [2560, 1440]] as const) {
     await shot(page, `${width}-selecao`)
   })
 }
+
+test('duas contas em duas janelas do mesmo mundo', async ({ page }) => {
+  const other = await page.context().newPage()
+  if (!process.env.SHOTS) await other.route('https://ddragon.leagueoflegends.com/**', route => route.abort())
+  await other.goto(page.url())
+  await expect(other.getByText('Não use a senha da sua conta Riot')).toBeVisible()
+  await shot(other, '20-entrada')
+  // A conta da primeira janela não abre na segunda.
+  await signIn(other, 'visitante')
+  await expect(other.locator('.form-error')).toContainText('já está aberta em outra janela')
+  await signIn(other, 'Visitante', 'senha-errada')
+  await expect(other.locator('.form-error')).toHaveText('Nome ou senha incorretos.')
+  await other.getByRole('button', { name: 'Criar uma conta' }).click()
+  await expect(other.getByText('Não há como recuperar a senha')).toBeVisible()
+  await shot(other, '21-cadastro')
+  await fill(other, 'VISITANTE')
+  await click(other, 'Criar e entrar')
+  await expect(other.locator('.form-error')).toContainText('já está em uso')
+  await fill(other, 'Bia')
+  await click(other, 'Criar e entrar')
+  await home(other)
+  await expect(other.getByRole('button', { name: 'Perfil' })).toContainText('Bia')
+  await expect(page.getByRole('button', { name: 'Perfil' })).toContainText('Visitante')
+
+  // Ajuste e grupo de uma não chegam à outra.
+  await click(page, 'Ajustes')
+  await page.getByLabel('Animações').selectOption('reduced')
+  await openLobby(page, /ARAM/)
+  await expect(other.locator('html')).toHaveAttribute('data-motion', 'system')
+  await home(other)
+
+  // Sair encerra o grupo; entrar de novo, depois de recarregar, traz os ajustes de volta.
+  await click(page, 'Fechar grupo')
+  await shot(page, '22-ajustes-conta')
+  await click(page, 'Sair ou trocar de conta')
+  await heading(page, 'Entrar no Limiar')
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'system')
+  await page.reload()
+  await signIn(page, ' visitante ')
+  await home(page)
+  await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduced')
+  await other.close()
+})
+
+test('excluir a conta pede a senha e volta à entrada', async ({ page }) => {
+  await click(page, 'Ajustes')
+  await page.getByText('Excluir esta conta').click()
+  await page.getByLabel('Sua senha').fill('senha-errada')
+  await click(page, 'Excluir para sempre')
+  await expect(page.locator('.form-error')).toHaveText('Senha incorreta.')
+  await page.getByLabel('Sua senha').fill(PASSWORD)
+  await click(page, 'Excluir para sempre')
+  await heading(page, 'Entrar no Limiar')
+  await signIn(page, 'Visitante')
+  await expect(page.locator('.form-error')).toHaveText('Nome ou senha incorretos.')
+})

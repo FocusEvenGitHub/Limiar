@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { Avatar } from './avatar'
 import { DemoPanel } from './demo'
 import { type Page, Rail } from './rail'
+import { Entrance } from './screens/account'
 import { Flow } from './screens/flow'
 import { Social } from './social'
 import { Stage } from './stage'
@@ -19,21 +20,24 @@ const SCREENS = {
 const IMMERSIVE = ['championSelect', 'loading', 'postGame']
 
 export function App() {
+  const account = useStore(s => s.account)
   const name = useStore(s => s.view?.phase.name)
   const connection = useStore(s => s.view?.connection)
   const settings = useStore(s => s.settings)
   const error = useStore(s => s.error)
   const [page, setPage] = useState<Page>(null)
   const main = useRef<HTMLElement>(null)
-  const loaded = name !== undefined
+  const opened = account !== undefined
+  const loaded = Boolean(account)
   const scene = name && IMMERSIVE.includes(name) ? name : 'home'
 
   useEffect(() => { document.documentElement.dataset.motion = settings.motion }, [settings.motion])
   useEffect(() => { if (scene !== 'home') setPage(null) }, [scene])
-  useEffect(() => { if (loaded) requestAnimationFrame(() => void reportReady()) }, [loaded])
+  useEffect(() => setPage(null), [account?.id])
+  useEffect(() => { if (opened) requestAnimationFrame(() => void reportReady()) }, [opened])
   useEffect(() => {
     main.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true })
-  }, [scene, page])
+  }, [scene, page, account?.id])
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'F11') return
@@ -47,17 +51,17 @@ export function App() {
   const Screen = page && SCREENS[page]
   const found = name === 'readyCheck'
   return (
-    <div className="app" data-phase={name ?? 'home'} data-page={page ?? 'flow'}>
+    <div className="app" data-phase={name ?? 'home'} data-page={account === null ? 'account' : page ?? 'flow'}>
       <Stage />
-      <main ref={main} key={page ?? scene} inert={found}>
-        {!loaded ? !error && <p className="muted">Abrindo…</p> : Screen ? <Suspense fallback={null}><Screen /></Suspense> : <Flow go={setPage} />}
+      <main ref={main} key={account === null ? 'account' : page ?? scene} inert={found}>
+        {!opened ? !error && <p className="muted">Abrindo…</p> : !loaded ? <Entrance /> : Screen ? <Suspense fallback={null}><Screen /></Suspense> : <Flow go={setPage} />}
       </main>
       {loaded && <Social key={`social-${scene}`} compact={!page && (scene === 'championSelect' || scene === 'loading')} />}
       {found && <div className="veil" aria-hidden />}
       {loaded && <Rail page={page} go={setPage} />}
       <p className="legal-short">Projeto não oficial, sem endosso da Riot Games.</p>
       <div className="corner">
-        <DemoPanel />
+        {loaded && <DemoPanel />}
         {loaded && (page || (scene !== 'championSelect' && scene !== 'loading')) && <ProfileChip current={page === 'profile'} onOpen={() => setPage('profile')} />}
       </div>
       <div className="status" role="status">

@@ -67,8 +67,8 @@ const HINTS = [
 function Loading({ match }: { match: Match }) {
   const team = (ally: boolean) => (
     <ul className="team" aria-label={ally ? 'Seu time' : 'Adversários'}>
-      {match.players.filter(p => p.ally === ally).map(p => (
-        <Banner key={p.name} champion={p.champion} skin={p.skin} side={ally ? 'ally' : 'foe'} title={skinName(p.champion, p.skin)} detail={p.name} me={p.me} />
+      {match.players.filter(p => p.ally === ally).map((p, i) => (
+        <Banner key={i} champion={p.champion} skin={p.skin} side={ally ? 'ally' : 'foe'} title={skinName(p.champion, p.skin)} detail={p.name} me={p.me} />
       ))}
     </ul>
   )
@@ -98,8 +98,8 @@ function PostGame({ result }: { result: MatchResult }) {
       </header>
       {board ? <Scoreboard result={result} /> : (
         <ul className="team" aria-label="Seu time">
-          {team.map(p => (
-            <Banner key={p.name} champion={p.champion} skin={p.skin} side="ally" me={p.me} title={skinName(p.champion, p.skin)} detail={p.name} note={highlight(p, team)}>
+          {team.map((p, i) => (
+            <Banner key={i} champion={p.champion} skin={p.skin} side="ally" me={p.me} title={skinName(p.champion, p.skin)} detail={p.name} note={highlight(p, team)}>
               <span className="score">
                 <strong>{p.kills}/{p.deaths}/{p.assists}</strong>
                 <i style={{ '--part': p.damage / top } as React.CSSProperties} />
@@ -123,8 +123,8 @@ function Scoreboard({ result }: { result: MatchResult }) {
       <caption>{ally ? 'Seu time' : 'Adversários'}</caption>
       <thead><tr><th>Campeão</th><th><abbr title="Abates, mortes e assistências">A/M/A</abbr></th><th>Dano</th><th>Ouro</th><th>Tropas</th></tr></thead>
       <tbody>
-        {result.players.filter(p => p.ally === ally).map(p => (
-          <tr key={p.name} data-me={p.me}>
+        {result.players.filter(p => p.ally === ally).map((p, i) => (
+          <tr key={i} data-me={p.me}>
             <th scope="row"><Art kind="tiles" id={p.champion} skin={p.skin} /><span>{champion(p.champion)?.name}<small>{p.name}</small></span></th>
             <td>{p.kills}/{p.deaths}/{p.assists}</td><td>{number.format(p.damage)}</td><td>{number.format(p.gold)}</td><td>{p.cs}</td>
           </tr>
