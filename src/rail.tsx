@@ -160,7 +160,7 @@ function Party({ lobby }: { lobby: Lobby }) {
           </li>
         ))}
       </ul>
-      {lobby.members.length < lobby.limit && <p className="muted">Cabem mais {lobby.limit - lobby.members.length}. Convide pela lista de amigos.</p>}
+      {lobby.members.length < lobby.limit && <p className="muted">Cabem mais {lobby.limit - lobby.members.length}. Por enquanto, o resto do time é simulado.</p>}
       {lobby.mode !== 'aram' && (
         <div className="roles">
           {(['Primeira função', 'Segunda função'] as const).map((label, i) => (

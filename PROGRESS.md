@@ -4,15 +4,15 @@ Diário para retomar o trabalho. O plano está no [ROADMAP.md](ROADMAP.md) e o d
 
 ## Última atividade concluída
 
-Specs 007 e 008: nível, carteira, recompensas, loja e mochila persistentes.
+Spec 009: amigos, presença e conversas entre contas.
 
 ## Em execução
 
-- Spec 009: amigos, presença e chat entre contas (cópia de trabalho em `.worktrees/core`).
+- Spec 010: grupo, convite, fila e aceite entre contas (cópia de trabalho em `.worktrees/core`).
 
 ## Próximas tarefas
 
-1. Specs 010, 011 e 012, nesta ordem.
+1. Specs 011 e 012, nesta ordem.
 
 ## Bloqueios
 
@@ -29,6 +29,7 @@ Specs 007 e 008: nível, carteira, recompensas, loja e mochila persistentes.
 | 2026-12-26, 004 e 005 juntas | 15 (só o núcleo) | 5 | 7 |
 | 2026-12-26, spec 006 | 29 | 5 | 9 |
 | 2026-12-26, specs 007 e 008 | 36 | 5 | 9 |
+| 2026-12-26, spec 009 | 38 | 5 | 10 |
 
 ## Commits e PRs
 
@@ -37,6 +38,7 @@ Specs 007 e 008: nível, carteira, recompensas, loja e mochila persistentes.
 - PR #4 (spec 005): empilhado sobre o PR #3.
 - PR #5 (spec 006): empilhado sobre o PR #4.
 - PR #6 (specs 007 e 008): empilhado sobre o PR #5.
+- PR #7 (spec 009): empilhado sobre o PR #6.
 
 ## Decisões tomadas autonomamente
 

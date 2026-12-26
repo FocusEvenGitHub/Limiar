@@ -8,7 +8,8 @@ const view = (): View => ({
   unsaved: false,
   connection: 'connected',
   phase: { name: 'home' },
-  friends: [{ id: 'f1', name: 'Marola', presence: 'online' }],
+  friends: [{ id: 'f1', name: 'Marola', relation: 'friend', presence: 'online', unread: 0 }],
+  chat: null,
   messages: [],
   diagnostics: { applied: 0, stale: 0, unknown: 0, resyncs: 0 },
 })

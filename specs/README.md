@@ -15,7 +15,7 @@ Status: `Draft` → `Approved` → `In Progress` → `Implemented` → `Verified
 | [006](006-local-accounts.md) | Contas locais e login do Limiar | Implemented |
 | [007](007-progression-and-wallet.md) | Nível, carteira e recompensas | Implemented |
 | [008](008-persistent-store.md) | Loja e mochila persistentes | Implemented |
-| [009](009-friends-and-chat.md) | Amigos e chat entre contas | Draft |
+| [009](009-friends-and-chat.md) | Amigos e chat entre contas | Implemented |
 | [010](010-shared-lobby-and-queue.md) | Grupo, fila e aceite entre contas | Draft |
 | [011](011-shared-champion-select.md) | Banimentos e seleção entre contas | Draft |
 | [012](012-results-and-ranking.md) | Resultado único, ranking e histórico | Draft |

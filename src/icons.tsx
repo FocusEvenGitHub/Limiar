@@ -7,6 +7,8 @@ const PATHS = {
   ip: <path d="M12 2.5 18.5 12 12 21.5 5.5 12zM12 7l3 5-3 5-3-5z" />,
   rp: <><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z" /><path d="M9 16V8.5h6L12 12l3.5 4" /></>,
   invite: <><circle cx="9.5" cy="8" r="3.5" /><path d="M3 20v-2.5a4 4 0 0 1 4-4h5a4 4 0 0 1 4 4V20M19 6v6M16 9h6" /></>,
+  unfriend: <><circle cx="9.5" cy="8" r="3.5" /><path d="M3 20v-2.5a4 4 0 0 1 4-4h5a4 4 0 0 1 4 4V20M16 9h6" /></>,
+  check: <path d="m5 12.5 4.5 4.5L19 7" />,
   chat: <><path d="M4 4.5h16v11.5H11L6.5 20v-4H4z" /><path d="M8 8.5h8M8 12h5" /></>,
   close: <path d="m6 6 12 12M18 6 6 18" />,
   chevron: <path d="m5 15 7-7 7 7" />,
