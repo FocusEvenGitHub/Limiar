@@ -5,16 +5,17 @@ Contas, economia, social e regras são reais e persistentes; só a partida é si
 
 ## Stack (conferida)
 
-Rust 2024, Tauri 2, Tokio, rusqlite (SQLite embutido), Reqwest (só Data Dragon), React 19, TypeScript 7, Vite 8,
+Rust 2024, Tauri 2, Tokio, rusqlite (SQLite embutido), Reqwest (só Data Dragon), argon2, React 19, TypeScript 7, Vite 8,
 Vitest 5, Playwright 1.66. Sem Electron, sem biblioteca de estado ou de componentes.
 
 ## Arquitetura (conferida)
 
-- `crates/client`: núcleo sem janela, com os módulos `core`, `integration`, `gameflow`, `matchmaking`,
-  `champion_select`, `social`, `collection`, `storage` e `session`.
+- `crates/client`: núcleo sem janela, com os módulos `core`, `account`, `world`, `seat`, `bots`, `gameflow`,
+  `matchmaking`, `champion_select`, `social`, `collection`, `store`, `storage` e `session`.
+- `World` (um por processo) é dono das contas abertas e do SQLite; `Session` (uma por janela) tem no máximo uma conta.
 - `src-tauri`: módulo `desktop`. Janela, protocolo `art`, alerta. Sem regra de jogo.
 - `src`: módulo `ui`. Só exibe o `View` e envia `Command`.
-- Fluxo: provider → `Machine` (`gameflow.rs`) → `watch` → evento `view` → `store.ts`.
+- Fluxo: `World` → `Machine` (`gameflow.rs`) → `watch` → evento `view` → `store.ts`.
 - `Session::handle(Request)` é a única entrada, usada pelo Tauri e pela ponte de testes.
 - Só `gameflow::Machine` altera o estado exibido. Não criar estado de partida no React.
 - `src/types.ts` espelha à mão os tipos do Rust: mudou um, mude o outro.

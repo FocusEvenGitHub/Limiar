@@ -1,0 +1,14 @@
+/* Entrada: a barra abre até o meio da tela e recua para a Home quando a conta entra. */
+.app[data-page=account] { --l: 48vw; --r: 120vw; }
+.app[data-page=account] > main { inset: 0 auto 0 0; width: 46vw; padding: 2rem 4vw; display: grid; align-content: safe center; }
+.entrance { display: grid; gap: 1.1rem; max-width: 26rem; }
+.entrance form, .account form { display: grid; gap: .6rem; }
+.entrance label:not(.check) { display: grid; gap: .3rem; margin-top: .4rem; }
+.entrance small { color: var(--muted); }
+.entrance .primary { justify-self: start; }
+.form-error { color: var(--warn); }
+.form-error:empty { display: none; }
+.account { max-width: 40rem; }
+.account-actions { display: flex; flex-wrap: wrap; gap: .8rem; margin: 1rem 0; }
+.account summary { cursor: pointer; color: var(--muted); }
+.account details form { margin-top: .8rem; justify-items: start; }

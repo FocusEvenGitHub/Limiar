@@ -16,7 +16,7 @@ export default function Profile() {
           <div key={q.queue}><p>{q.queue}</p><strong>{q.tier}</strong><p className="muted">{q.points} pontos, {q.wins} vitórias e {q.losses} derrotas</p></div>
         ))}
       </div>
-      <h2>Partidas simuladas neste computador</h2>
+      <h2>Partidas simuladas desta conta</h2>
       {!history.length && <p className="muted">Nenhuma ainda. Termine uma partida simulada e ela aparece aqui.</p>}
       <ul className="history">
         {history.map(m => {

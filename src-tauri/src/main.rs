@@ -4,18 +4,22 @@
 mod art;
 
 use limiar_client::{
-    core::{AppError, Phase},
-    integration::ClientProvider,
+    core::{AppError, Phase, now_ms},
     session::{Request, Session},
-    storage::Storage,
+    storage::{self, Storage},
+    world::World,
 };
 use serde_json::{Value, json};
 use std::{
+    collections::HashMap,
     error::Error,
-    sync::{Arc, OnceLock},
+    fs::File,
+    sync::{Arc, Mutex, MutexGuard, OnceLock},
     time::Instant,
 };
-use tauri::{Emitter, Manager, State, UserAttentionType, WebviewWindow};
+use tauri::{
+    AppHandle, Emitter, Manager, State, UserAttentionType, WebviewWindow, WebviewWindowBuilder, WindowEvent,
+};
 
 /// Milissegundos entre o início do processo e a primeira tela pronta.
 struct Startup {
@@ -23,23 +27,54 @@ struct Startup {
     ready_ms: OnceLock<u64>,
 }
 
+/// Uma `Session` por janela, pelo rótulo dela. Fechar a janela solta a sessão, que fecha a conta.
+struct Windows {
+    world: Arc<World>,
+    sessions: Mutex<HashMap<String, Arc<Session>>>,
+    /// Trava de instância: vale enquanto o arquivo estiver aberto.
+    _lock: File,
+}
+
+impl Windows {
+    fn sessions(&self) -> MutexGuard<'_, HashMap<String, Arc<Session>>> {
+        self.sessions.lock().unwrap_or_else(|e| e.into_inner())
+    }
+}
+
 #[tauri::command]
 async fn request(
     request: Request,
-    session: State<'_, Session>,
+    windows: State<'_, Windows>,
     window: WebviewWindow,
 ) -> Result<Value, AppError> {
-    let fullscreen = match &request {
-        Request::SaveSettings { settings } => Some(settings.fullscreen),
-        _ => None,
-    };
+    let session = windows
+        .sessions()
+        .get(window.label())
+        .cloned()
+        .ok_or_else(|| AppError::unavailable("Esta janela está sendo fechada."))?;
+    // Entrar, sair e salvar ajustes trocam os ajustes que valem nesta janela.
+    let settings = matches!(
+        request,
+        Request::SaveSettings { .. }
+            | Request::SignUp { .. }
+            | Request::SignIn { .. }
+            | Request::SignOut
+            | Request::DeleteAccount { .. }
+    );
     let value = session.handle(request).await?;
-    if let Some(on) = fullscreen {
+    if settings {
         window
-            .set_fullscreen(on)
+            .set_fullscreen(session.settings()?.fullscreen)
             .map_err(|e| AppError::unavailable(format!("Não foi possível mudar o modo de tela: {e}")))?;
     }
     Ok(value)
+}
+
+/// "Abrir outra conta". Assíncrono porque criar janela em comando síncrono trava no Windows.
+#[tauri::command]
+async fn open_window(app: AppHandle) -> Result<(), AppError> {
+    open(&app, &format!("account-{}", now_ms()))
+        .map_err(|e| AppError::unavailable(format!("Não foi possível abrir a janela: {e}")))
 }
 
 /// A interface avisa que desenhou a primeira tela. Repetir (F5) mantém a primeira medida.
@@ -52,37 +87,62 @@ fn ready(startup: State<'_, Startup>) -> u64 {
     })
 }
 
-fn provider() -> Arc<dyn ClientProvider> {
-    Arc::new(limiar_client::integration::mock::MockProvider::new(limiar_client::core::now_ms(), 1))
-}
-
 fn setup(app: &mut tauri::App) -> Result<(), Box<dyn Error>> {
     let data = app.path().app_data_dir()?;
     std::fs::create_dir_all(&data)?;
-    // shortcut: sem banco, a sessão roda só em memória e o aviso vai para o stderr; mostrar na UI quando houver dados reais.
-    let storage = Storage::open(&data.join("limiar.db")).or_else(|e| {
+    let database = data.join("limiar.db");
+    let lock = storage::lock(&database).unwrap_or_else(|e| {
+        // Duas instâncias sobre o mesmo banco teriam dois mundos: a segunda não abre.
+        eprintln!("{e}");
+        std::process::exit(1)
+    });
+    // shortcut: sem banco, tudo roda só em memória e o aviso vai para o stderr; mostrar na UI quando a spec 007 gravar saldo.
+    let storage = Storage::open(&database).or_else(|e| {
         eprintln!("banco local indisponível, usando memória: {e}");
         Storage::in_memory()
     })?;
-    let session = tauri::async_runtime::block_on(async { Session::start(provider(), storage) });
-    let window = app.get_webview_window("main").ok_or("janela principal ausente")?;
-    if session.settings().is_ok_and(|s| s.fullscreen) {
-        window.set_fullscreen(true)?;
-    }
+    let world = tauri::async_runtime::block_on(async { World::start(storage, now_ms(), 1) });
+    app.manage(Windows { world, sessions: Mutex::default(), _lock: lock });
+    open(app.handle(), "main")
+}
 
+/// Cria uma janela com a sua sessão. A sessão vem antes: a interface já a encontra ao carregar.
+fn open(app: &AppHandle, label: &str) -> Result<(), Box<dyn Error>> {
+    let windows = app.state::<Windows>();
+    let session = Arc::new(Session::new(windows.world.clone()));
     let mut view = session.subscribe();
-    app.manage(session);
-    let handle = app.handle().clone();
+    let fullscreen = session.settings().is_ok_and(|s| s.fullscreen);
+    let current = Arc::downgrade(&session);
+    windows.sessions().insert(label.into(), session);
+
+    let mut config = app.config().app.windows.first().ok_or("janela ausente em tauri.conf.json")?.clone();
+    config.label = label.into();
+    config.fullscreen = fullscreen;
+    let window = match WebviewWindowBuilder::from_config(app, &config).and_then(|b| b.build()) {
+        Ok(window) => window,
+        Err(e) => {
+            windows.sessions().remove(label);
+            return Err(e.into());
+        }
+    };
+    let (handle, key) = (app.clone(), label.to_owned());
+    window.on_window_event(move |event| {
+        if matches!(event, WindowEvent::Destroyed) {
+            handle.state::<Windows>().sessions().remove(&key);
+        }
+    });
     tauri::async_runtime::spawn(async move {
         let mut alerted = false;
         while view.changed().await.is_ok() {
-            let current = view.borrow_and_update().clone();
-            let found = matches!(current.phase, Phase::ReadyCheck(_));
-            if found && !alerted && handle.state::<Session>().settings().is_ok_and(|s| s.match_alert) {
+            let state = view.borrow_and_update().clone();
+            let found = matches!(state.phase, Phase::ReadyCheck(_));
+            let wanted = || current.upgrade().is_some_and(|s| s.settings().is_ok_and(|s| s.match_alert));
+            if found && !alerted && wanted() {
                 let _ = window.request_user_attention(Some(UserAttentionType::Critical));
             }
             alerted = found;
-            let _ = handle.emit("view", json!(current));
+            // Só a janela dona recebe o estado da conta.
+            let _ = window.emit_to(window.label(), "view", json!(state));
         }
     });
     Ok(())
@@ -98,7 +158,7 @@ fn main() -> Result<(), Box<dyn Error>> {
                 responder.respond(art::respond(&app, request.uri().path()).await);
             });
         })
-        .invoke_handler(tauri::generate_handler![request, ready])
+        .invoke_handler(tauri::generate_handler![request, ready, open_window])
         .setup(setup)
         .run(tauri::generate_context!())?;
     Ok(())

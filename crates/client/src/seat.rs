@@ -1,19 +1,14 @@
-//! Simulação completa, sem rede. Só os outros participantes agem sozinhos; o jogador nunca.
-use std::{
-    sync::{Arc, Mutex, MutexGuard},
-    time::Duration,
-};
-use tokio::{
-    sync::{Notify, mpsc},
-    time::{Instant, sleep_until},
-};
+//! Uma conta aberta em uma janela: conexão, conversas e o ciclo da partida. O `World` é o dono e chama tudo sob a trava.
+use std::time::Duration;
+use tokio::{sync::mpsc, time::Instant};
 
-use super::{ClientProvider, Command, Fault};
 use crate::{
+    account::Account,
+    bots,
     champion_select::{ChampionSelect, PICK_ORDER, RUNE_PAGES, Slot, Step},
-    collection::{Collection, Loot, News, Profile, Ranking, Tournament, catalog},
+    collection::catalog,
     core::{
-        AppError, BoxFuture, Envelope, Event, Match, MatchResult, PROTOCOL, Phase, Player, PlayerResult,
+        AppError, Command, Envelope, Event, Fault, Match, MatchResult, PROTOCOL, Phase, Player, PlayerResult,
         Result, Signal, Snapshot, now_ms,
     },
     matchmaking::{Lobby, Member, Mode, Queue, ReadyCheck, Role},
@@ -21,7 +16,6 @@ use crate::{
     store::Store,
 };
 
-const ME: &str = "Visitante";
 const MY_CELL: usize = 2;
 const ROLES: [Role; 5] = [Role::Top, Role::Jungle, Role::Mid, Role::Bottom, Role::Support];
 const RECONNECT: Duration = Duration::from_secs(4);
@@ -30,17 +24,9 @@ const BAN_SECS: u64 = 30;
 const PICK_SECS: u64 = 30;
 const FINAL_SECS: u64 = 15;
 
-/// Sugestões usadas pelos participantes simulados, por função.
-const POOL: [&[&str]; 5] = [
-    &["Aatrox", "Camille", "Garen", "Ornn", "Fiora", "Shen"],
-    &["LeeSin", "Viego", "Sejuani", "Vi", "Elise", "Lillia"],
-    &["Ahri", "Orianna", "Syndra", "Viktor", "Zed", "Vex"],
-    &["Jinx", "Kaisa", "Ezreal", "Jhin", "Ashe", "Xayah"],
-    &["Thresh", "Nami", "Lulu", "Rakan", "Leona", "Milio"],
-];
-
-struct Sim {
-    tx: Option<mpsc::Sender<Signal>>,
+pub(crate) struct Seat {
+    pub account: Account,
+    tx: mpsc::Sender<Signal>,
     connected: bool,
     protocol: u32,
     epoch: u64,
@@ -50,38 +36,28 @@ struct Sim {
     friends: Vec<Friend>,
     messages: Vec<Message>,
     next_message: u64,
-    store: Store,
+    pub store: Store,
     deadline: Option<Instant>,
     reconnect_at: Option<Instant>,
     speed: u32,
     rng: u64,
 }
 
-pub struct MockProvider {
-    sim: Arc<Mutex<Sim>>,
-    changed: Arc<Notify>,
-}
-
-impl MockProvider {
+impl Seat {
     /// `speed` acelera apenas as esperas que não dependem do jogador.
-    pub fn new(seed: u64, speed: u32) -> Self {
-        let friend = |id: &str, name: &str, presence| Friend { id: id.into(), name: name.into(), presence };
-        let sim = Sim {
-            tx: None,
+    pub fn open(account: Account, seed: u64, speed: u32) -> (Self, mpsc::Receiver<Signal>) {
+        let (tx, rx) = mpsc::channel(256);
+        let _ = tx.try_send(Signal::Connected);
+        let seat = Self {
+            account,
+            tx,
             connected: true,
             protocol: PROTOCOL,
             epoch: 1,
             seq: 0,
             phase: Phase::Home,
             lobby: None,
-            friends: vec![
-                friend("f1", "Marola", Presence::Online),
-                friend("f2", "Dona Neblina", Presence::Online),
-                friend("f3", "Quartzo", Presence::InGame),
-                friend("f4", "Pé de Vento", Presence::Away),
-                friend("f5", "Tamborim", Presence::Online),
-                friend("f6", "Farol Velho", Presence::Offline),
-            ],
+            friends: bots::friends(),
             messages: vec![Message {
                 id: 1,
                 friend_id: "f1".into(),
@@ -96,155 +72,28 @@ impl MockProvider {
             speed: speed.max(1),
             rng: seed | 1,
         };
-        Self { sim: Arc::new(Mutex::new(sim)), changed: Arc::new(Notify::new()) }
+        (seat, rx)
     }
 
-    fn sim(&self) -> MutexGuard<'_, Sim> {
-        self.sim.lock().unwrap_or_else(|e| e.into_inner())
-    }
-}
-
-impl ClientProvider for MockProvider {
-    fn connect(&self) -> mpsc::Receiver<Signal> {
-        let (tx, rx) = mpsc::channel(256);
-        let _ = tx.try_send(Signal::Connected);
-        self.sim().tx = Some(tx);
-        let (sim, changed) = (self.sim.clone(), self.changed.clone());
-        // Dorme até o próximo prazo ou até um comando: não há polling.
-        tokio::spawn(async move {
-            loop {
-                let next = {
-                    let s = sim.lock().unwrap_or_else(|e| e.into_inner());
-                    [s.deadline, s.reconnect_at].into_iter().flatten().min()
-                };
-                tokio::select! {
-                    () = sleep_until(next.unwrap_or_else(Instant::now)), if next.is_some() => {
-                        sim.lock().unwrap_or_else(|e| e.into_inner()).wake(Instant::now());
-                    }
-                    () = changed.notified() => {}
-                }
-            }
-        });
-        rx
-    }
-
-    fn snapshot(&self) -> BoxFuture<'_, Result<Snapshot>> {
-        Box::pin(async {
-            let s = self.sim();
-            if !s.connected {
-                return Err(AppError::unavailable("Cliente desconectado."));
-            }
-            Ok(Snapshot {
-                protocol: s.protocol,
-                epoch: s.epoch,
-                seq: s.seq,
-                phase: s.phase.clone(),
-                friends: s.friends.clone(),
-                messages: s.messages.clone(),
-            })
+    pub fn snapshot(&self) -> Result<Snapshot> {
+        if !self.connected {
+            return Err(AppError::unavailable("Cliente desconectado."));
+        }
+        Ok(Snapshot {
+            protocol: self.protocol,
+            epoch: self.epoch,
+            seq: self.seq,
+            phase: self.phase.clone(),
+            friends: self.friends.clone(),
+            messages: self.messages.clone(),
         })
     }
 
-    fn execute(&self, command: Command) -> BoxFuture<'_, Result<()>> {
-        Box::pin(async {
-            let result = self.sim().execute(command);
-            self.changed.notify_one();
-            result
-        })
+    /// Próximo prazo a vencer.
+    pub fn due(&self) -> Option<Instant> {
+        [self.deadline, self.reconnect_at].into_iter().flatten().min()
     }
 
-    fn profile(&self) -> BoxFuture<'_, Result<Profile>> {
-        let rank = |queue: &str, tier: &str, points, wins, losses| Ranking {
-            queue: queue.into(),
-            tier: tier.into(),
-            points,
-            wins,
-            losses,
-        };
-        Box::pin(async move {
-            Ok(Profile {
-                name: ME.into(),
-                tag: "DEMO".into(),
-                level: 148,
-                progress: 62,
-                queues: vec![
-                    rank(Mode::RankedSolo.label(), "Ouro II", 64, 71, 63),
-                    rank(Mode::RankedFlex.label(), "Platina IV", 12, 28, 21),
-                ],
-            })
-        })
-    }
-
-    fn collection(&self) -> BoxFuture<'_, Result<Collection>> {
-        let loot = |name: &str, kind: &str, count| Loot { name: name.into(), kind: kind.into(), count };
-        Box::pin(async move {
-            let store = &self.sim().store;
-            Ok(Collection {
-                champions: store.champions(),
-                skins: store.skins(),
-                loot: vec![
-                    loot("Baú de demonstração", "Baú", 2),
-                    loot("Chave de demonstração", "Chave", 3),
-                    loot("Fragmento de campeão", "Fragmento", 7),
-                    loot("Fragmento de visual", "Fragmento", 4),
-                ],
-            })
-        })
-    }
-
-    fn clash(&self) -> BoxFuture<'_, Result<Vec<Tournament>>> {
-        const DAY: u64 = 86_400_000;
-        let cup = |day: &str, days| Tournament {
-            name: "Copa de demonstração".into(),
-            day: day.into(),
-            starts_at: now_ms() + days * DAY,
-        };
-        Box::pin(async move { Ok(vec![cup("Dia 1", 9), cup("Dia 2", 10)]) })
-    }
-
-    fn news(&self) -> BoxFuture<'_, Result<Vec<News>>> {
-        let item = |kind: &str, title: &str, text: &str, page: Option<&str>| News {
-            kind: kind.into(),
-            title: title.into(),
-            text: text.into(),
-            page: page.map(Into::into),
-        };
-        Box::pin(async move {
-            Ok(vec![
-                item(
-                    "Temporada",
-                    "A temporada de demonstração começou",
-                    "Jogue uma partida simulada do lobby ao resultado. Nada aqui altera a sua conta.",
-                    None,
-                ),
-                item(
-                    "Clash",
-                    "Copa de demonstração em dois dias de disputa",
-                    "Veja as datas fictícias e o que o Limiar pode, ou não, fazer no Clash.",
-                    Some("clash"),
-                ),
-                item(
-                    "Coleção",
-                    "Escolha a arte de fundo da sua Home",
-                    "Abra um campeão na mochila e clique em qualquer visual para usá-lo aqui.",
-                    Some("collection"),
-                ),
-            ])
-        })
-    }
-
-    fn store(&self) -> BoxFuture<'_, Result<Store>> {
-        Box::pin(async { Ok(self.sim().store.clone()) })
-    }
-
-    fn simulate(&self, fault: Fault) -> Result<()> {
-        self.sim().simulate(fault);
-        self.changed.notify_one();
-        Ok(())
-    }
-}
-
-impl Sim {
     fn random(&mut self, below: u32) -> u32 {
         self.rng ^= self.rng << 13;
         self.rng ^= self.rng >> 7;
@@ -254,9 +103,7 @@ impl Sim {
 
     fn signal(&self, signal: Signal) {
         // Canal cheio equivale a perder um evento: o núcleo percebe a lacuna e pede um snapshot.
-        if let Some(tx) = &self.tx {
-            let _ = tx.try_send(signal);
-        }
+        let _ = self.tx.try_send(signal);
     }
 
     fn envelope(&mut self, event: Event) -> Envelope {
@@ -281,15 +128,17 @@ impl Sim {
         Duration::from_millis(ms / u64::from(self.speed))
     }
 
-    fn wake(&mut self, now: Instant) {
+    /// Devolve o resultado quando a partida termina, uma única vez.
+    pub fn wake(&mut self, now: Instant) -> Option<MatchResult> {
         if self.reconnect_at.is_some_and(|t| t <= now) {
             self.reconnect_at = None;
             self.reconnect();
         }
         if self.deadline.is_some_and(|t| t <= now) {
             self.deadline = None;
-            self.advance();
+            return self.advance();
         }
+        None
     }
 
     fn reconnect(&mut self) {
@@ -327,7 +176,7 @@ impl Sim {
     }
 
     /// Um prazo venceu.
-    fn advance(&mut self) {
+    fn advance(&mut self) -> Option<MatchResult> {
         match self.phase.clone() {
             Phase::Matchmaking(q) => {
                 let now = now_ms();
@@ -346,9 +195,10 @@ impl Sim {
                 self.enter_lobby(Some("A partida não foi aceita a tempo. A fila foi encerrada."));
             }
             Phase::ChampionSelect(s) => self.advance_selection(s),
-            Phase::Loading(m) => self.finish(m),
+            Phase::Loading(m) => return Some(self.finish(m)),
             Phase::Home | Phase::Lobby(_) | Phase::PostGame(_) => {}
         }
+        None
     }
 
     fn start_selection(&mut self) {
@@ -357,11 +207,10 @@ impl Sim {
         let mut party = party.into_iter();
         let slots = (0..10)
             .map(|cell| Slot {
-                // Desconhecidos permanecem anônimos, como na seleção ranqueada oficial.
                 name: match cell {
-                    MY_CELL => ME.into(),
-                    0..5 => party.next().unwrap_or_else(|| format!("Aliado {}", cell + 1)),
-                    _ => format!("Oponente {}", cell - 4),
+                    MY_CELL => self.account.name.clone(),
+                    0..5 => party.next().unwrap_or_else(|| bots::stranger(cell)),
+                    _ => bots::stranger(cell),
                 },
                 role: ROLES[cell % 5],
                 champion: None,
@@ -393,7 +242,7 @@ impl Sim {
     }
 
     fn free_champion(&mut self, s: &ChampionSelect, role: usize) -> String {
-        let pool: Vec<&str> = POOL[role].iter().copied().filter(|id| !s.is_taken(id)).collect();
+        let pool: Vec<&str> = bots::POOL[role].iter().copied().filter(|id| !s.is_taken(id)).collect();
         match pool.len() {
             0 => catalog()
                 .champions
@@ -473,7 +322,7 @@ impl Sim {
         self.go(Phase::ChampionSelect(s), Some(wait));
     }
 
-    fn finish(&mut self, m: Match) {
+    fn finish(&mut self, m: Match) -> MatchResult {
         let win = self.random(2) == 0;
         let players = m
             .players
@@ -501,10 +350,11 @@ impl Sim {
             win,
             players,
         };
-        self.go(Phase::PostGame(result), None);
+        self.go(Phase::PostGame(result.clone()), None);
+        result
     }
 
-    fn execute(&mut self, command: Command) -> Result<()> {
+    pub fn execute(&mut self, command: Command) -> Result<()> {
         if !self.connected {
             return Err(AppError::unavailable("Sem conexão. Tente de novo após reconectar."));
         }
@@ -524,7 +374,7 @@ impl Sim {
             Command::CreateLobby { mode } => {
                 let (Phase::Home | Phase::Lobby(_)) = self.phase else { return Err(wrong()) };
                 let mut members = self.lobby.take().map_or_else(
-                    || vec![Member { id: "me".into(), name: ME.into(), me: true }],
+                    || vec![Member { id: "me".into(), name: self.account.name.clone(), me: true }],
                     |l| l.members,
                 );
                 members.truncate(mode.party_limit());
@@ -626,7 +476,7 @@ impl Sim {
         Ok(())
     }
 
-    fn simulate(&mut self, fault: Fault) {
+    pub fn simulate(&mut self, fault: Fault) {
         match fault {
             Fault::Disconnect if self.connected => {
                 self.connected = false;

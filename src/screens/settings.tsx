@@ -1,4 +1,5 @@
 import { saveSettings, useStore } from '../store'
+import { AccountSettings } from './account'
 import type { Settings as Values } from '../types'
 
 export default function Settings() {
@@ -16,6 +17,7 @@ export default function Settings() {
           </select>
         </label>
       </div>
+      <AccountSettings />
       <h2>Sobre</h2>
       {startupMs !== null && <p className="muted">Primeira tela em {startupMs} ms.</p>}
       <p className="muted">Limiar não é endossado pela Riot Games e não reflete as opiniões da Riot Games nem de qualquer pessoa oficialmente envolvida na produção ou no gerenciamento das propriedades da Riot Games. Riot Games e todas as propriedades associadas são marcas comerciais ou marcas registradas da Riot Games, Inc.</p>

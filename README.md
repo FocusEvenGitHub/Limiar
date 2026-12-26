@@ -6,8 +6,8 @@ do Studio Fifty em um aplicativo desktop funcional, com Rust, Tauri 2 e React. "
 O Limiar é independente: não usa servidores da Riot, não abre o League of Legends, não pede a conta da Riot e não envolve
 dinheiro real. A única rede usada é o Data Dragon, para imagens de campeões.
 
-**Hoje:** o ciclo completo funciona para um jogador, com os demais simulados, e a loja usa moedas fictícias em memória.
-**A caminho:** contas locais, progressão, carteira, coleção persistente, amigos, chat e partidas entre contas. A ordem está no
+**Hoje:** contas locais com senha própria, uma janela por conta; o ciclo completo funciona para cada jogador, com os demais
+simulados, e a loja usa moedas fictícias em memória. **A caminho:** progressão, carteira, coleção persistente, amigos, chat e partidas entre contas. A ordem está no
 [roadmap](ROADMAP.md).
 
 ## Telas
@@ -37,6 +37,8 @@ docker compose exec dev npm install
 docker compose exec -e LIMIAR_BRIDGE=0.0.0.0:1421 dev cargo run -p limiar-client --features bridge --bin bridge
 docker compose exec dev npm run dev
 ```
+
+Abas com o mesmo endereço são janelas do mesmo mundo; `?world=outro` cria um separado. Os dados duram até a ponte parar.
 
 **Aplicativo desktop:**
 

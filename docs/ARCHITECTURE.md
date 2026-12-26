@@ -1,26 +1,41 @@
 # Arquitetura
 
 ```
-ClientProvider ──Signal──▶ Session ──▶ Machine ──View──▶ Tauri (evento "view") ──▶ store.ts ──▶ telas
-      ▲                      │ │
-      └──────Command─────────┘ └──▶ Storage (SQLite)
+              janela A: Session ──▶ Machine ──View──▶ evento "view" ──▶ store.ts ──▶ telas
+World ──Signal──▶┤
+ │  ▲         janela B: Session ──▶ …
+ │  └──────Command, por conta──────┘
+ └──▶ Storage (SQLite)
 ```
 
 | Módulo pedido | Onde está |
 |---|---|
 | `core` | `crates/client/src/core.rs`: tipos e erros compartilhados |
-| `integration` | `integration/`: trait `ClientProvider` e `MockProvider`, a simulação |
+| — | `world.rs`: contas abertas, prazos e banco; todo comando passa por ele, um de cada vez |
+| — | `seat.rs`: uma conta aberta, com fase, `epoch`, `seq` e canal próprios |
+| — | `account.rs`: nome, senha (Argon2id) e bloqueio de tentativas |
+| — | `bots.rs`: participantes simulados, que não são contas |
 | `gameflow` | `gameflow.rs`: máquina de estados |
 | `matchmaking` | `matchmaking.rs`: modos, lobby, fila, confirmação |
 | `champion-select` | `champion_select.rs`: regras de ban, escolha, feitiços e runas |
 | `social` | `social.rs`: amigos e chat |
 | `collection` | `collection.rs`: catálogo, perfil, espólios, Clash |
 | — | `store.rs`: loja de demonstração, só em memória |
-| `storage` | `storage.rs`: configurações e histórico |
-| `desktop` | `src-tauri`: janela, cache de imagens, alerta |
+| `storage` | `storage.rs`: contas, ajustes, histórico, migrações e trava de instância |
+| `desktop` | `src-tauri`: uma janela por conta, cache de imagens, alerta |
 | `ui` | `src`: React |
 
-`session.rs` liga as partes e é a única entrada da interface.
+`session.rs` liga uma janela ao `World` e é a única entrada da interface.
+
+## Contas e janelas
+
+- O processo tem um `World`; cada janela tem uma `Session`, com no máximo uma conta. Uma conta fica em uma janela por vez.
+- Sem conta, só `View`, catálogo, ajustes do computador, cadastro e entrada respondem. O resto devolve `unauthenticated`.
+- Entrar cria uma `Machine` nova. Sair, ou fechar a janela, fecha o canal da conta e encerra grupo, fila ou seleção.
+- O resultado é gravado pelo `World` na mesma operação que muda a fase, e não pela janela.
+- O evento `view` vai só para a janela dona, que o escuta pelo próprio rótulo.
+- Um segundo processo é recusado pela trava `limiar.lock`, ao lado do banco. Motivos: [ADR 0008](adr/0008-um-mundo-local-varias-sessoes.md)
+  e [ADR 0009](adr/0009-login-com-senha-propria.md).
 
 ## Ciclo da partida
 
@@ -54,5 +69,6 @@ Cada evento traz `epoch` (muda a cada conexão) e `seq` (cresce de um em um).
 ## Ponte de desenvolvimento
 
 `bin/bridge.rs` expõe `Session::handle` por WebSocket em 127.0.0.1, para o Playwright testar a interface contra o
-núcleo real. Exige a feature `bridge` e não entra no executável distribuído. O código correspondente em
+núcleo real. Conexões com o mesmo `?world=nome` são janelas do mesmo mundo; no navegador, o nome vem da URL da página
+(`dev`, se faltar). Exige a feature `bridge` e não entra no executável distribuído. O código correspondente em
 `transport.ts` só existe em modo de desenvolvimento.

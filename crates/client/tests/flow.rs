@@ -1,14 +1,21 @@
 use limiar_client::{
     champion_select::Step,
-    core::{Connection, Phase},
+    core::{AppError, Command, Connection, Fault, Phase},
     gameflow::View,
-    integration::{Command, Fault, mock::MockProvider},
     matchmaking::Mode,
     session::{Request, Session},
     storage::Storage,
+    world::World,
 };
+use serde_json::{Value, json};
 use std::{sync::Arc, time::Duration};
 use tokio::{sync::watch, time::timeout};
+
+const PASSWORD: &str = "corr3ta-cavalo";
+
+fn world() -> Arc<World> {
+    World::start(Storage::in_memory().unwrap(), 7, 1)
+}
 
 struct App {
     session: Session,
@@ -17,11 +24,26 @@ struct App {
 
 impl App {
     async fn new() -> Self {
-        let session = Session::start(Arc::new(MockProvider::new(7, 1)), Storage::in_memory().unwrap());
-        let view = session.subscribe();
-        let mut app = Self { session, view };
+        Self::enter(&world(), "signUp", "Ana").await
+    }
+    /// Uma janela do mundo, já com a conta aberta.
+    async fn enter(world: &Arc<World>, how: &str, name: &str) -> Self {
+        let mut app = Self::window(world);
+        app.ask(json!({ "type": how, "name": name, "password": PASSWORD })).await.unwrap();
         app.until(|v| v.connection == Connection::Connected).await;
         app
+    }
+    fn window(world: &Arc<World>) -> Self {
+        let session = Session::new(world.clone());
+        let view = session.subscribe();
+        Self { session, view }
+    }
+    /// O mesmo caminho da interface: JSON na entrada.
+    async fn ask(&self, request: Value) -> Result<Value, AppError> {
+        self.session.handle(serde_json::from_value(request).unwrap()).await
+    }
+    async fn get(&self, what: &str) -> Value {
+        self.ask(json!({ "type": what })).await.unwrap()
     }
     async fn send(&self, command: Command) -> Result<(), String> {
         self.session.handle(Request::Command { command }).await.map(|_| ()).map_err(|e| e.message)
@@ -81,7 +103,7 @@ async fn full_cycle_reaches_history_and_returns_home() {
     let Phase::PostGame(result) = view.phase else { unreachable!() };
     let me = result.players.iter().find(|p| p.player.me).unwrap();
     assert_eq!((me.player.champion.as_str(), me.player.skin), ("Teemo", 1));
-    let history = app.session.handle(Request::History).await.unwrap();
+    let history = app.get("history").await;
     assert_eq!(history[0]["id"], result.id);
     app.send(Command::ReturnHome).await.unwrap();
     app.until(|v| v.phase == Phase::Home).await;
@@ -133,7 +155,7 @@ async fn drop_during_loading_shows_the_result_and_saves_it_once() {
     app.fault(Fault::Disconnect).await;
     app.until(|v| v.connection == Connection::Reconnecting).await;
     app.until(|v| v.connection == Connection::Connected).await;
-    let history = app.session.handle(Request::History).await.unwrap();
+    let history = app.get("history").await;
     assert_eq!(history.as_array().unwrap().len(), 1);
     assert_eq!(history[0]["id"], result.id);
 }
@@ -172,4 +194,152 @@ async fn chat_and_party_validate_input() {
     assert!(app.send(Command::Invite { friend: "f1".into() }).await.is_err(), "repetido");
     assert!(app.send(Command::Invite { friend: "f2".into() }).await.is_err(), "grupo cheio");
     assert!(app.send(Command::Invite { friend: "f6".into() }).await.is_err(), "offline");
+}
+
+#[tokio::test(start_paused = true)]
+async fn account_survives_a_restart() {
+    let dir = std::env::temp_dir().join(format!("limiar-conta-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("limiar.db");
+    let open = || World::start(Storage::open(&path).unwrap(), 7, 1);
+    let settings = json!({ "motion": "reduced", "fullscreen": false, "socialOpen": true, "matchAlert": false, "backdrop": "Ahri:1" });
+    let (profile, history) = {
+        let mut app = App::enter(&open(), "signUp", "Ana").await;
+        app.ask(json!({ "type": "saveSettings", "settings": settings })).await.unwrap();
+        app.queue().await;
+        app.send(Command::AcceptMatch).await.unwrap();
+        app.until_my_pick().await;
+        app.send(Command::Pick { champion: champion("Teemo") }).await.unwrap();
+        app.until(|v| matches!(v.phase, Phase::PostGame(_))).await;
+        (app.get("profile").await, app.get("history").await)
+    };
+    assert_eq!((&profile["name"], history.as_array().unwrap().len()), (&json!("Ana"), 1));
+    let app = App::enter(&open(), "signIn", " ANA ").await;
+    assert_eq!(app.get("profile").await, profile);
+    assert_eq!(app.get("history").await, history);
+    assert_eq!(app.get("settings").await, settings);
+
+    // A senha não está em nenhum arquivo do banco.
+    for file in std::fs::read_dir(&dir).unwrap().flatten() {
+        let bytes = std::fs::read(file.path()).unwrap();
+        assert!(!bytes.windows(PASSWORD.len()).any(|w| w == PASSWORD.as_bytes()), "{:?}", file.path());
+    }
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[tokio::test(start_paused = true)]
+async fn two_accounts_are_isolated_and_each_has_one_window() {
+    let world = world();
+    let mut ana = App::enter(&world, "signUp", "Ana").await;
+    let bia = App::enter(&world, "signUp", "Bia").await;
+    let mut settings = ana.get("settings").await;
+    settings["backdrop"] = json!("Ahri:1");
+    ana.ask(json!({ "type": "saveSettings", "settings": settings })).await.unwrap();
+    assert_eq!(bia.get("settings").await["backdrop"], "Kindred:0");
+
+    // Fase, loja e conversa de uma não aparecem na outra.
+    ana.send(Command::CreateLobby { mode: Mode::Aram }).await.unwrap();
+    ana.send(Command::SendMessage { friend: "f1".into(), text: "segredo".into() }).await.unwrap();
+    ana.until(|v| v.messages.iter().any(|m| m.text == "segredo")).await;
+    let offer = ana.get("store").await["offers"][0].clone();
+    let buy =
+        json!({ "type": "buyDemo", "champion": offer["champion"], "skin": offer["skin"], "currency": "rp" });
+    ana.ask(json!({ "type": "command", "command": buy })).await.unwrap();
+    assert_ne!(ana.get("store").await, bia.get("store").await);
+    let view = bia.view.borrow().clone();
+    assert!(view.phase == Phase::Home && view.messages.iter().all(|m| m.text != "segredo"));
+
+    let sign_in = || json!({ "type": "signIn", "name": "Ana", "password": PASSWORD });
+    let other = App::window(&world);
+    assert!(other.ask(sign_in()).await.unwrap_err().message.contains("outra janela"));
+    assert!(bia.ask(sign_in()).await.unwrap_err().message.contains("já tem uma conta"));
+    // Fechar a janela encerra o grupo e libera a conta.
+    drop(ana);
+    other.ask(sign_in()).await.unwrap();
+    assert_eq!(other.view.borrow().phase, Phase::Home);
+}
+
+#[tokio::test(start_paused = true)]
+async fn signing_out_ends_the_queue_and_clears_the_view() {
+    let world = world();
+    let mut app = App::enter(&world, "signUp", "Ana").await;
+    app.send(Command::CreateLobby { mode: Mode::Draft }).await.unwrap();
+    app.send(Command::StartQueue).await.unwrap();
+    app.until(|v| matches!(v.phase, Phase::Matchmaking(_))).await;
+    app.get("signOut").await;
+    let view = app.view.borrow_and_update().clone();
+    assert!(view.account.is_none() && view.phase == Phase::Home && view.messages.is_empty());
+    tokio::time::sleep(Duration::from_secs(60)).await;
+    assert!(!app.view.has_changed().unwrap(), "a fila não continua sem a conta");
+    app.ask(json!({ "type": "signIn", "name": "ana", "password": PASSWORD })).await.unwrap();
+    let view = app.until(|v| v.connection == Connection::Connected).await;
+    assert_eq!((view.phase, view.account.unwrap().name), (Phase::Home, "Ana".into()));
+}
+
+#[tokio::test(start_paused = true)]
+async fn refused_entries_say_little_and_block_after_five_errors() {
+    let world = world();
+    let ana = App::enter(&world, "signUp", "Ana").await;
+    let app = App::window(&world);
+    let try_in = |how: &str, name: &str, password: &str| {
+        app.ask(json!({ "type": how, "name": name, "password": password }))
+    };
+    for name in ["ANA", " ana "] {
+        assert!(try_in("signUp", name, PASSWORD).await.unwrap_err().message.contains("em uso"));
+    }
+    ana.get("signOut").await;
+
+    let secret = "senh4-digitada-errada";
+    let wrong = try_in("signIn", "Ana", secret).await.unwrap_err();
+    assert_eq!(try_in("signIn", "Ninguem", secret).await.unwrap_err(), wrong);
+    assert!(!format!("{wrong:?}").contains(secret));
+    for _ in 1..5 {
+        assert_eq!(try_in("signIn", "Ana", secret).await.unwrap_err(), wrong);
+    }
+    let blocked = try_in("signIn", "Ana", PASSWORD).await.unwrap_err();
+    assert!(blocked.message.contains("30 segundos"), "a senha certa também espera");
+    tokio::time::sleep(Duration::from_secs(30)).await;
+    try_in("signIn", "Ana", PASSWORD).await.unwrap();
+
+    let view = serde_json::to_string(&*app.view.borrow()).unwrap();
+    assert!(!view.contains(PASSWORD) && !view.contains("argon2"));
+    let request = json!({ "type": "signIn", "name": "Ana", "password": PASSWORD });
+    let request: Request = serde_json::from_value(request).unwrap();
+    assert!(!format!("{request:?}").contains(PASSWORD));
+}
+
+#[tokio::test(start_paused = true)]
+async fn deleting_the_account_needs_the_password() {
+    let app = App::new().await;
+    let delete = |password: &str| app.ask(json!({ "type": "deleteAccount", "password": password }));
+    assert_eq!(delete("senha-errada").await.unwrap_err().message, "Senha incorreta.");
+    assert!(app.view.borrow().account.is_some());
+    delete(PASSWORD).await.unwrap();
+    assert!(app.view.borrow().account.is_none());
+    let back = json!({ "type": "signIn", "name": "Ana", "password": PASSWORD });
+    assert!(app.ask(back).await.is_err());
+}
+
+#[tokio::test(start_paused = true)]
+async fn protected_requests_need_an_account() {
+    let app = App::window(&world());
+    for open in ["view", "catalog", "settings"] {
+        app.get(open).await;
+    }
+    let settings = app.get("settings").await;
+    app.ask(json!({ "type": "saveSettings", "settings": settings })).await.unwrap();
+    for request in [
+        json!({ "type": "signOut" }),
+        json!({ "type": "deleteAccount", "password": PASSWORD }),
+        json!({ "type": "profile" }),
+        json!({ "type": "collection" }),
+        json!({ "type": "clash" }),
+        json!({ "type": "news" }),
+        json!({ "type": "store" }),
+        json!({ "type": "history" }),
+        json!({ "type": "command", "command": { "type": "leaveLobby" } }),
+        json!({ "type": "simulate", "fault": "disconnect" }),
+    ] {
+        assert_eq!(app.ask(request.clone()).await.unwrap_err().code, "unauthenticated", "{request}");
+    }
 }
