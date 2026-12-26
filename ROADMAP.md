@@ -67,11 +67,18 @@ Cada versão só começa depois da aprovação da anterior. Cada spec tem um PR.
 - [ ] Instalação, fullscreen, alerta e medições em um PC com Windows.
 - [x] README com capturas e um roteiro curto de demonstração com duas contas.
 
+## v1.1 — Limiar Analytics
+
+- [x] Módulo com dados de demonstração e adaptador da Riot desligado ([spec 015](specs/015-limiar-analytics.md)).
+- [ ] Consulta real com chave pessoal, só no computador do Henry ([requisitos](docs/RIOT_API.md)).
+- **Aceite:** consultar um perfil não muda nada na simulação, e a simulação funciona sem o módulo.
+
 ## Fora do escopo
 
 | Item | Motivo |
 |---|---|
-| Ler ou controlar o cliente da Riot (LCU), Riot API e abrir o League of Legends | O projeto é independente. Antes eram as metas v0.3 a v0.5 |
+| Ler ou controlar o cliente da Riot (LCU) e abrir o League of Legends | O projeto é independente. Antes eram as metas v0.3 a v0.5 |
+| Riot API fora do Limiar Analytics, e Analytics com dados reais para o público | O público exige chave de produção, domínio e servidor |
 | Entrar com a conta Riot (RSO) ou pedir a senha dela | O login é só do Limiar |
 | Compra ou recarga com dinheiro real | Não há monetização |
 | Gameplay, memória do jogo, injeção e Vanguard | Não há jogo |

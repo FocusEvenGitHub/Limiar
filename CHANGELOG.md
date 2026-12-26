@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.1 (em andamento) — Limiar Analytics (spec 015)
+
+- Página **Análise**: perfil por Riot ID e servidor, com ranking, histórico, maestria, KDA, vitórias, farm, itens, runas, evolução e
+  gráficos de cada partida.
+- Serviço local `gateway`, em Rust, com cache, limites da Riot e métricas. Por enquanto, só perfis inventados.
+- Adaptador da Riot API pronto e desligado, testado contra um servidor falso.
+- Nada da Análise toca contas, saldos ou ranking da simulação.
+
 ## v1.0 (em andamento) — licença e Rito Gomes (spec 014)
 
 - Código sob a licença Apache-2.0. O `NOTICE` separa o que é da Riot Games e credita a Studio Fifty pela inspiração.

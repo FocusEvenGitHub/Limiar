@@ -21,3 +21,4 @@ Status: `Draft` → `Approved` → `In Progress` → `Implemented` → `Verified
 | [012](012-results-and-ranking.md) | Resultado único, ranking e histórico | Implemented |
 | [013](013-stability.md) | Estabilidade e medições | Implemented |
 | [014](014-license-and-rito-gomes.md) | Licença, créditos e Rito Gomes | Implemented |
+| [015](015-limiar-analytics.md) | Limiar Analytics | In Progress |

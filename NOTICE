@@ -9,7 +9,7 @@ O que a licença NÃO cobre
 League of Legends, Riot Games e todas as marcas, logotipos, personagens, campeões, nomes, textos, imagens, visuais (skins) e
 demais propriedades intelectuais da Riot Games pertencem à Riot Games, Inc. Nada neste repositório concede direitos sobre elas.
 Isso vale também para as artes que aparecem nas capturas de tela em docs/screenshots, para os nomes em
-crates/client/src/catalog.json e para as imagens que o aplicativo baixa do Data Dragon durante o uso.
+crates/client/src/catalog.json e crates/analytics/src/names.json, e para as imagens que o aplicativo baixa do Data Dragon durante o uso.
 
 Projeto não oficial
 -------------------

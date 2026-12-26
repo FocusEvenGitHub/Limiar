@@ -30,6 +30,8 @@ moedas fictícias e pontos de ranking, e as moedas compram campeões e visuais. 
 | ![Loja com saldos e preços fictícios](docs/screenshots/loja.jpg) | ![Coleção de campeões](docs/screenshots/colecao.jpg) |
 | **Entrada** | **Perfil e extrato** |
 | ![Tela de entrada com nome e senha do Limiar](docs/screenshots/entrada.jpg) | ![Perfil com nível, histórico e extrato](docs/screenshots/perfil.jpg) |
+| **Análise, com perfil inventado** | |
+| ![Página de análise com ranking, evolução, campeões e itens](docs/screenshots/analise.jpg) | |
 
 Dados, saldos e jogadores são fictícios. As artes de campeões são da Riot Games, obtidas pelo Data Dragon.
 
@@ -50,6 +52,15 @@ docker compose exec dev npm run dev
 ```
 
 Abas com o mesmo endereço são janelas do mesmo mundo; `?world=outro` cria um separado. Os dados duram até a ponte parar.
+
+**Limiar Analytics** (opcional; sem ele, só a página Análise fica indisponível):
+
+```bash
+docker compose exec dev cargo run -p limiar-analytics --bin gateway
+```
+
+Mostra perfis inventados. Para o aplicativo desktop, rode `./target/debug/gateway` fora do container. Dados reais exigem uma chave da
+Riot e os passos de [RIOT_API.md](docs/RIOT_API.md); o app distribuído não os inclui.
 
 **Aplicativo desktop:**
 
@@ -72,6 +83,7 @@ O selo **Demonstração**, no canto superior direito, provoca quedas e eventos d
 
 ```bash
 docker compose exec dev cargo test --features bridge     # núcleo
+docker compose exec dev cargo test -p limiar-analytics   # análise, contra uma Riot falsa
 docker compose exec dev cargo test -p limiar             # desktop (antes: npm run build)
 docker compose exec dev npm test                         # interface
 docker compose exec dev npm run e2e                      # ponta a ponta, sem rede externa
@@ -81,7 +93,7 @@ docker compose exec dev scripts/measure.sh               # RAM, CPU e inicializa
 
 ## Documentos
 
-[Arquitetura](docs/ARCHITECTURE.md) · [Regras da Riot](docs/API_CAPABILITIES.md) · [Segurança](docs/SECURITY.md) ·
+[Arquitetura](docs/ARCHITECTURE.md) · [Regras da Riot](docs/API_CAPABILITIES.md) · [Riot API](docs/RIOT_API.md) · [Segurança](docs/SECURITY.md) ·
 [Performance](docs/PERFORMANCE.md) · [Decisões](docs/adr/) · [Specs](specs/README.md) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 ## Rito Gomes

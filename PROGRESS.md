@@ -4,18 +4,20 @@ Diário para retomar o trabalho. O plano está no [ROADMAP.md](ROADMAP.md) e o d
 
 ## Última atividade concluída
 
-Spec 014: licença Apache-2.0, `NOTICE`, créditos e a identidade da Rito Gomes.
+Spec 015 (Limiar Analytics), etapas 1 e 2: módulo com perfis inventados e adaptador da Riot desligado.
 
 ## Em execução
 
-Nada. A cópia de trabalho `.worktrees/core` está em `feat/014-license-and-rito-gomes`.
+Nada. A cópia de trabalho `.worktrees/core` está em `feat/015-limiar-analytics`.
 
 ## Próximas tarefas
 
-1. Henry: testar em um PC com Windows (várias janelas, aviso de segunda abertura e medições).
+1. Henry: registrar o produto na Riot e obter a chave pessoal. Depois, a etapa 3 da spec 015, com aprovação própria.
+2. Henry: testar em um PC com Windows (várias janelas, aviso de segunda abertura e medições).
 
 ## Bloqueios
 
+- **Dados reais na Análise:** dependem de a Riot aprovar a chave pessoal.
 - **PC com Windows:** só há a máquina virtual do CI.
 
 ## Testes
@@ -32,13 +34,13 @@ Nada. A cópia de trabalho `.worktrees/core` está em `feat/014-license-and-rito
 | 2026-12-26, specs 010 e 011 | 44 | 5 | 11 |
 | 2026-12-26, spec 012 | 47 | 5 | 11 |
 | 2026-12-26, spec 013 | 48 | 5 | 11 |
+| 2026-12-26, spec 015, etapas 1 e 2 | 67 | 8 | 13 |
 
 ## Commits e PRs
 
 - PR #1 (spec 002) e PR #2 (spec 003): integrados.
 - PRs #3 a #10 (specs 004 a 013): aprovados pelo Henry. Do #4 em diante, cada um foi integrado no ramo do anterior, e não na `main`.
-- PR #11: leva as specs 005 a 013 para a `main`, sem código novo.
-- PR #12 (spec 014): licença, créditos e Rito Gomes.
+- PR #11: levou as specs 005 a 013 para a `main`. PR #12: spec 014. Ambos integrados.
 
 ## Decisões tomadas autonomamente
 

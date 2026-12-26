@@ -29,6 +29,19 @@ World ──Signal──▶┤
 
 `session.rs` liga uma janela ao `World` e é a única entrada da interface.
 
+## Limiar Analytics
+
+```
+src/analytics ──comando `analytics`──▶ src-tauri/analytics.rs ──HTTP local──▶ gateway ──▶ demo | Riot API
+                                                                                 └──▶ SQLite próprio
+```
+
+- `crates/analytics` não depende de `limiar-client`, nem o contrário; um teste confere. Motivo: [ADR 0011](adr/0011-analytics-isolado-com-gateway.md).
+- `riot.rs` (rotas e transporte), `limit.rs` (limites), `demo.rs`, `game.rs` (reduz a partida), `stats.rs` (métricas puras),
+  `cache.rs`, `service.rs` (junta tudo) e `server.rs` (HTTP).
+- A tela pede as partidas de cinco em cinco. O `gateway` responde sempre com o conjunto e as métricas dele; o que já foi visto vem do cache.
+- A página não usa `store.ts` nem o `View`. Em desenvolvimento, o Vite repassa `/analytics` ao `gateway`.
+
 ## Contas e janelas
 
 - O processo tem um `World`; cada janela tem uma `Session`, com no máximo uma conta. Uma conta fica em uma janela por vez.
