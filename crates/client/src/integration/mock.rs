@@ -18,6 +18,7 @@ use crate::{
     },
     matchmaking::{Lobby, Member, Mode, Queue, ReadyCheck, Role},
     social::{Friend, Message, Presence, push_message, validate_message},
+    store::Store,
 };
 
 const ME: &str = "Visitante";
@@ -50,6 +51,7 @@ struct Sim {
     friends: Vec<Friend>,
     messages: Vec<Message>,
     next_message: u64,
+    store: Store,
     deadline: Option<Instant>,
     reconnect_at: Option<Instant>,
     speed: u32,
@@ -89,6 +91,7 @@ impl MockProvider {
                 sent_at: now_ms(),
             }],
             next_message: 2,
+            store: Store::default(),
             deadline: None,
             reconnect_at: None,
             speed: speed.max(1),
@@ -175,15 +178,10 @@ impl ClientProvider for MockProvider {
     fn collection(&self) -> BoxFuture<'_, Result<Collection>> {
         let loot = |name: &str, kind: &str, count| Loot { name: name.into(), kind: kind.into(), count };
         Box::pin(async move {
+            let store = &self.sim().store;
             Ok(Collection {
-                // Posse simulada: dois de cada três campeões.
-                champions: catalog()
-                    .champions
-                    .iter()
-                    .enumerate()
-                    .filter(|(i, _)| i % 3 != 2)
-                    .map(|(_, c)| c.id.clone())
-                    .collect(),
+                champions: store.champions(),
+                skins: store.skins(),
                 loot: vec![
                     loot("Baú de demonstração", "Baú", 2),
                     loot("Chave de demonstração", "Chave", 3),
@@ -235,6 +233,10 @@ impl ClientProvider for MockProvider {
         })
     }
 
+    fn store(&self) -> BoxFuture<'_, Result<Store>> {
+        Box::pin(async { Ok(self.sim().store.clone()) })
+    }
+
     fn capabilities(&self) -> Vec<Capability> {
         use Status::*;
         let cap = |name, status, note| Capability { name, status, note };
@@ -248,7 +250,7 @@ impl ClientProvider for MockProvider {
             cap("Novidades da Home", Simulated, "Conteúdo fictício. Nenhuma fonte oficial validada."),
             cap("Clash", ReadOnlyDemo, "Sem inscrição nem formação de equipe."),
             cap("Aceite, ban e escolha automáticos", Unsupported, "Não serão implementados."),
-            cap("Loja", Unsupported, "Fora do escopo."),
+            cap("Loja", Simulated, "Saldos e preços fictícios. Compra real, só no cliente da Riot."),
         ]
     }
 
@@ -537,6 +539,9 @@ impl Sim {
                 }
                 self.say(friend, true, text);
                 return Ok(());
+            }
+            Command::BuyDemo { champion, skin, currency } => {
+                return self.store.buy(&champion, skin, currency);
             }
             Command::CreateLobby { mode } => {
                 let (Phase::Home | Phase::Lobby(_)) = self.phase else { return Err(wrong()) };

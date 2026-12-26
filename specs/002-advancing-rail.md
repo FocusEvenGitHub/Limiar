@@ -32,9 +32,9 @@ Lobby, fila e aceite eram telas separadas, e a versão Windows nunca tinha sido 
 - [x] AC3. Cada ícone tem nome acessível e dica visível em hover e foco.
 - [x] AC4. Só uma tela existe por vez (`main` único) e o console não registra erros durante os testes.
 - [x] AC5. Seleção cabe em 1024×640 e 2560×1440.
-- [ ] AC6. O executável Windows abre a janela e relata `startup_ms` no CI.
+- [x] AC6. O executável Windows abre a janela e relata `startup_ms` no CI.
 
 ## Validation evidence
 
 - AC1 a AC5: `npm run e2e`, 7 testes (`e2e/flow.spec.ts`), em 2026-12-26.
-- AC6: ver o job `windows` do PR.
+- AC6: job `windows` do PR #1, execução 51893522603, `startup_ms` de 611 a 6517 em cinco aberturas.

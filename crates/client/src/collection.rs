@@ -65,6 +65,8 @@ pub struct Ranking {
 #[derive(Debug, Serialize)]
 pub struct Collection {
     pub champions: Vec<String>,
+    /// Visuais obtidos na loja simulada, como "campeão:visual".
+    pub skins: Vec<String>,
     pub loot: Vec<Loot>,
 }
 

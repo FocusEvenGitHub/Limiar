@@ -6,6 +6,7 @@ use super::{Capability, ClientProvider, Command, Status};
 use crate::{
     collection::{Collection, News, Profile, Tournament},
     core::{AppError, BoxFuture, Result, Signal, Snapshot},
+    store::Store,
 };
 
 pub struct LeagueProvider;
@@ -36,6 +37,9 @@ impl ClientProvider for LeagueProvider {
         denied()
     }
     fn news(&self) -> BoxFuture<'_, Result<Vec<News>>> {
+        denied()
+    }
+    fn store(&self) -> BoxFuture<'_, Result<Store>> {
         denied()
     }
     fn capabilities(&self) -> Vec<Capability> {

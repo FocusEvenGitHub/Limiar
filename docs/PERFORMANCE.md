@@ -15,9 +15,20 @@ Imagem de fundo já em cache.
 | JavaScript inicial | 76 KB gzip |
 
 Quase toda a memória é do motor web, e não do Rust: usar Tauri reduz o tamanho do app, mas não elimina esse custo.
-O Windows usa outro motor (WebView2), então **estes números não valem para ele**. Falta medir, com `scripts/measure.ps1` (escrito, ainda não executado no Windows):
+O Windows usa outro motor (WebView2), então **estes números não valem para ele**.
 
-- [ ] Inicialização, RAM e CPU no Windows, na Home, na seleção e durante a partida.
+Windows, `scripts/measure.ps1` no CI do GitHub (máquina virtual, 2026-12-26, uma rodada):
+
+| Medida | Resultado |
+|---|---|
+| Processo iniciado até a primeira tela | 6.517 ms na primeira abertura, 3.416 ms na segunda; depois 611 a 784 ms |
+| CPU parado na Home, 15 s | 0,52% de um núcleo |
+| Memória privada na Home | 106 MB |
+
+As duas primeiras aberturas passam da meta de 1,5 s; a causa não foi investigada. Memória privada e PSS são medidas
+diferentes: não compare os 106 MB com os 370 MB do Linux. Falta, em um PC real:
+
+- [ ] Inicialização, RAM e CPU, na Home, na seleção e durante a partida.
 - [ ] Impacto no FPS do jogo com o app aberto.
 - [ ] Fluidez das transições com GPU real.
 

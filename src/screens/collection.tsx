@@ -12,6 +12,7 @@ export default function Collection() {
   const [open, setOpen] = useState<string | null>(null)
   if (!collection) return null
   const owned = new Set(collection.champions)
+  const skins = new Set(collection.skins)
   const detail = catalog.champions.find(c => c.id === open)
   if (detail) return (
     <section className="page">
@@ -22,7 +23,7 @@ export default function Collection() {
         {detail.skins.map(s => (
           <li key={s.num}>
             <button aria-pressed={backdrop === `${detail.id}:${s.num}`} onClick={() => void saveSettings({ backdrop: `${detail.id}:${s.num}` })}>
-              <Art kind="loading" id={detail.id} skin={s.num} /><span>{s.name}</span>
+              <Art kind="loading" id={detail.id} skin={s.num} /><span>{s.name}{skins.has(`${detail.id}:${s.num}`) && <small> obtido na loja</small>}</span>
             </button>
           </li>
         ))}
@@ -32,7 +33,7 @@ export default function Collection() {
   return (
     <section className="page">
       <h1 tabIndex={-1}>Coleção</h1>
-      <p className="muted">Catálogo real da versão {catalog.version}. Posse e espólios são fictícios e somente para leitura.</p>
+      <p className="muted">Catálogo real da versão {catalog.version}. Posse e espólios são fictícios.</p>
       <ul className="loot">{collection.loot.map(l => <li key={l.name}><strong>{l.count}</strong> {l.name}</li>)}</ul>
       <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar campeão" aria-label="Buscar campeão" />
       <ul className="grid">

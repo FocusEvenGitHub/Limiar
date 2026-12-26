@@ -10,6 +10,7 @@ import { get } from './transport'
 const SCREENS = {
   profile: lazy(() => import('./screens/profile')),
   collection: lazy(() => import('./screens/collection')),
+  store: lazy(() => import('./screens/store')),
   clash: lazy(() => import('./screens/clash')),
   settings: lazy(() => import('./screens/settings')),
 }
