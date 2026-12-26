@@ -444,6 +444,7 @@ impl Storage {
             id: id as u64,
             friend_id: other.to_string(),
             mine: true,
+            sender: None,
             text: text.into(),
             sent_at: now,
         })
@@ -473,6 +474,7 @@ impl Storage {
                     id: r.get::<_, i64>(0)? as u64,
                     friend_id: other.to_string(),
                     mine: r.get::<_, AccountId>(1)? == me,
+                    sender: None,
                     text: r.get(2)?,
                     sent_at: r.get::<_, i64>(3)? as u64,
                 })

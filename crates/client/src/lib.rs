@@ -6,6 +6,7 @@ pub mod collection;
 pub mod core;
 pub mod gameflow;
 pub mod matchmaking;
+mod play;
 pub mod progress;
 mod seat;
 pub mod session;

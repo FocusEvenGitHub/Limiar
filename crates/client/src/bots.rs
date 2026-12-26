@@ -9,7 +9,10 @@ pub const POOL: [&[&str]; 5] = [
     &["Thresh", "Nami", "Lulu", "Rakan", "Leona", "Milio"],
 ];
 
-/// Desconhecidos permanecem anônimos, como na seleção ranqueada oficial.
-pub fn stranger(cell: usize) -> String {
-    if cell < 5 { format!("Aliado {}", cell + 1) } else { format!("Oponente {}", cell - 4) }
+/// Nenhuma conta pode ter um nome que comece assim.
+pub const PREFIX: &str = "Simulado";
+
+/// O mesmo para todos na partida: quem é simulado aparece identificado.
+pub fn name(cell: usize) -> String {
+    format!("{PREFIX} {}", cell + 1)
 }
