@@ -8,11 +8,12 @@ Spec 004 completa em três etapas, em revisão no PR #3 (D17 parcial: runa e fei
 
 ## Em execução
 
-- Specs 005 e 006, núcleo em Rust (cópia em `.worktrees/core`, branch `feat/005-independent-base`).
+- Spec 006, contas locais (cópia em `.worktrees/core`, branch `feat/006-local-accounts`).
+- Spec 007: regras de nível e recompensa prontas em `progress.rs` (branch `feat/007-progression-and-wallet`); falta gravar.
 
 ## Próximas tarefas
 
-1. Integrar as specs 005 e 006. Depois, 007, 008, 009, 010, 011 e 012, nesta ordem.
+1. Integrar a spec 006. Depois, 007, 008, 009, 010, 011 e 012, nesta ordem.
 
 ## Bloqueios
 
@@ -26,11 +27,13 @@ Spec 004 completa em três etapas, em revisão no PR #3 (D17 parcial: runa e fei
 | 2026-12-26, etapa 1 da 004 | 16 | 5 | 7 |
 | 2026-12-26, etapa 2 da 004 | 14 (só o núcleo; sem mudança em Rust) | 5 | 7 |
 | 2026-12-26, etapa 3 da 004 | sem mudança em Rust; não repetido | 5 | 7 |
+| 2026-12-26, 004 e 005 juntas | 15 (só o núcleo) | 5 | 7 |
 
 ## Commits e PRs
 
 - PR #1 (spec 002) e PR #2 (spec 003): integrados.
 - PR #3 (spec 004): pronto para revisão.
+- PR #4 (spec 005): empilhado sobre o PR #3.
 
 ## Decisões tomadas autonomamente
 

@@ -1,5 +1,7 @@
 # 0005 — Integração real bloqueada até haver aprovação
 
+**Status: Substituída** pela [ADR 0007](0007-projeto-independente.md) em 2026-12-26.
+
 **Decisão.** `LeagueProvider` existe só como encaixe, atrás da feature `league`, e recusa tudo.
 
 **Motivo.** A Riot proíbe produtos que "closely resemble Riot's games or products in style or function", não dá suporte à
