@@ -104,7 +104,7 @@ pub fn profile(name: String, progress: Progress, queues: Vec<Ranking>) -> Profil
 pub fn clash() -> Vec<Tournament> {
     const DAY: u64 = 86_400_000;
     let cup = |day: &str, days| Tournament {
-        name: "Copa de demonstração".into(),
+        name: "Copa Rito Gomes".into(),
         day: day.into(),
         starts_at: now_ms() + days * DAY,
     };
@@ -121,13 +121,13 @@ pub fn news() -> Vec<News> {
     vec![
         item(
             "Temporada",
-            "A temporada de demonstração começou",
-            "Jogue uma partida simulada do lobby ao resultado. Cada partida rende IP e experiência fictícios à sua conta do Limiar.",
+            "A Rito Gomes abriu a temporada",
+            "O estúdio é fictício e a partida, simulada: vá do lobby ao resultado. Cada partida rende IP e experiência fictícios à sua conta do Limiar.",
             None,
         ),
         item(
             "Clash",
-            "Copa de demonstração em dois dias de disputa",
+            "Copa Rito Gomes em dois dias de disputa",
             "Veja as datas fictícias e o que o Limiar pode, ou não, fazer no Clash.",
             Some("clash"),
         ),

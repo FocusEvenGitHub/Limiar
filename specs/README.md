@@ -10,7 +10,7 @@ Status: `Draft` → `Approved` → `In Progress` → `Implemented` → `Verified
 | [001](001-simulated-flow.md) | Fluxo completo simulado | Implemented |
 | [002](002-advancing-rail.md) | Barra que avança, Home com novidades e CI | Implemented |
 | [003](003-demo-store.md) | Loja de demonstração | Implemented |
-| [004](004-reference-fidelity.md) | Interface mais fiel à referência | In Review |
+| [004](004-reference-fidelity.md) | Interface mais fiel à referência | Implemented |
 | [005](005-independent-base.md) | Base independente, sem fase de jogo | Implemented |
 | [006](006-local-accounts.md) | Contas locais e login do Limiar | Implemented |
 | [007](007-progression-and-wallet.md) | Nível, carteira e recompensas | Implemented |
@@ -20,3 +20,4 @@ Status: `Draft` → `Approved` → `In Progress` → `Implemented` → `Verified
 | [011](011-shared-champion-select.md) | Banimentos e seleção entre contas | Implemented |
 | [012](012-results-and-ranking.md) | Resultado único, ranking e histórico | Implemented |
 | [013](013-stability.md) | Estabilidade e medições | Implemented |
+| [014](014-license-and-rito-gomes.md) | Licença, créditos e Rito Gomes | Implemented |

@@ -174,12 +174,17 @@ main > section { animation: enter .45s var(--ease) both; }
 
 /* Home */
 .home { min-height: 100%; display: flex; flex-direction: column; justify-content: end; gap: 1.5vh; }
+.rito { display: flex; align-items: center; gap: .9rem; margin: 1rem 0; }
+.rito img { width: 3.6rem; flex: none; }
+.rito strong { display: block; font: 700 1.1rem/1.3 var(--display); }
+.rito small { color: var(--muted); }
 .covers, .covers ul { display: flex; gap: 1.2rem; align-items: center; }
 .covers li button { width: max(9.4vw, 6.6rem); font-size: .85rem; font-weight: 600; }
 .cover { display: grid; place-items: center; height: 23vh; margin-bottom: .4rem; border: 1px solid var(--edge); color: var(--text); transition: border-color .15s; background: linear-gradient(115deg, transparent 58%, rgb(255 107 74 / .28) 58% 64%, transparent 64% 70%, rgb(255 107 74 / .16) 70% 73%, transparent 73%), linear-gradient(160deg, #54325a, var(--ink) 85%); }
 .cover[data-tone='1'] { background: linear-gradient(65deg, transparent 50%, rgb(240 232 220 / .16) 50% 57%, transparent 57%), linear-gradient(200deg, #7a3340, var(--ink) 85%); }
 .cover[data-tone='2'] { background: radial-gradient(circle at 50% 46%, transparent 32%, rgb(242 193 78 / .3) 32% 33.5%, transparent 33.5% 42%, rgb(242 193 78 / .16) 42% 43%, transparent 43%), linear-gradient(180deg, #3d3462, var(--ink) 90%); }
 .cover .icon { width: 3rem; height: 3rem; stroke-width: 1.2; }
+.cover img { width: 58%; }
 .covers li button:hover .cover { border-color: var(--text); }
 .covers li [aria-pressed=true] .cover { border-color: var(--ember); box-shadow: 0 0 0 1px var(--ember); }
 .cover-link { display: grid; justify-items: center; gap: .3rem; padding: .6rem; font-size: .85rem; font-weight: 600; text-shadow: 0 1px 10px var(--ink); }

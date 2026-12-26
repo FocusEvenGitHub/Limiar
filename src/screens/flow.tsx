@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import mark from '../assets/rito-gomes.svg'
 import { Art } from '../art'
 import { Banner } from '../banner'
 import { highlight, standing } from '../format'
@@ -39,7 +40,7 @@ function Home({ go }: { go: (page: Page) => void }) {
           {news?.map((n, i) => (
             <li key={n.title}>
               <button aria-pressed={i === index} aria-label={n.title} onClick={() => setIndex(i)}>
-                <span className="cover" data-tone={i % 3}><Icon name={COVER[n.page ?? ''] ?? 'home'} /></span>{n.kind}
+                <span className="cover" data-tone={i % 3}>{n.page ? <Icon name={COVER[n.page] ?? 'home'} /> : <img src={mark} alt="" />}</span>{n.kind}
               </button>
             </li>
           ))}
@@ -62,6 +63,8 @@ const HINTS = [
   'Os números do resultado são simulados: ninguém está jogando de verdade.',
   'O fundo da Home é seu: escolha qualquer visual na Coleção.',
   'A conversa da equipe termina junto com o carregamento.',
+  'A Rito Gomes não existe. As notas de atualização dela, felizmente, também não.',
+  'Reclamações sobre o balanceamento podem ser enviadas à Rito Gomes. Ninguém vai ler.',
 ]
 
 function Loading({ match }: { match: Match }) {

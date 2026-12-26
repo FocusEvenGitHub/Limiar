@@ -48,6 +48,11 @@ A versão vem do `ROADMAP.md`. Tag só com confirmação. CHANGELOG, README, doc
 Fluxo em `specs/README.md`: spec numerada, uma branch e no máximo um PR por spec. Mensagens de commit como no GastroFlow
 (`✨ feat(ui): …`, título com até 72 caracteres). O projeto **não usa Trello** (decisão do Henry, 2026-12-26).
 
+## Licença
+
+Código em Apache-2.0; `LICENSE` não se edita. Mudou dependência: `docker compose exec -T dev node scripts/licenses.mjs`.
+"Rito Gomes" é o estúdio fictício e sempre aparece com esse aviso. Nada do logotipo da Riot.
+
 ## Gerais
 
 Sem dependência nova ou bump sem pedido. Não afirmar que um teste passou sem rodar. Conflito entre código e doc: apontar.

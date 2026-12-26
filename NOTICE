@@ -1,0 +1,35 @@
+Limiar
+Copyright 2026 FocusEven
+
+Este produto inclui software desenvolvido pela FocusEven, sob a Licença Apache, Versão 2.0 (ver LICENSE).
+A licença cobre somente o código e os materiais originais do Limiar.
+
+O que a licença NÃO cobre
+-------------------------
+League of Legends, Riot Games e todas as marcas, logotipos, personagens, campeões, nomes, textos, imagens, visuais (skins) e
+demais propriedades intelectuais da Riot Games pertencem à Riot Games, Inc. Nada neste repositório concede direitos sobre elas.
+Isso vale também para as artes que aparecem nas capturas de tela em docs/screenshots, para os nomes em
+crates/client/src/catalog.json e para as imagens que o aplicativo baixa do Data Dragon durante o uso.
+
+Projeto não oficial
+-------------------
+O Limiar é um projeto educacional, independente e não oficial, sem vínculo com a Riot Games.
+
+Limiar is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or anyone officially involved in
+producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or registered trademarks of
+Riot Games, Inc.
+
+"Rito Gomes" é um estúdio fictício, uma brincadeira dentro da demonstração. Não existe, não representa a Riot Games e não tem
+vínculo com ela. O símbolo da Rito Gomes é um desenho original do Limiar.
+
+Inspiração
+----------
+A interface parte do conceito de redesign do cliente de League of Legends publicado pela Studio Fifty:
+https://www.youtube.com/watch?v=ujFNxy8Wc2o
+O crédito é pela inspiração conceitual. A Studio Fifty não participa do projeto nem o endossa, e nenhum arquivo dela é usado.
+
+Componentes de terceiros
+------------------------
+Fontes e bibliotecas mantêm as próprias licenças, reunidas na pasta licenses/:
+- Cinzel e Instrument Sans: SIL Open Font License 1.1.
+- Bibliotecas Rust e JavaScript distribuídas com o aplicativo: licenses/THIRD_PARTY.txt.

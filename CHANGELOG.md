@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.0 (em andamento) — licença e Rito Gomes (spec 014)
+
+- Código sob a licença Apache-2.0. O `NOTICE` separa o que é da Riot Games e credita a Studio Fifty pela inspiração.
+- Licenças de fontes e bibliotecas reunidas em `licenses/`, que vai junto com o instalador.
+- "Rito Gomes", estúdio fictício com símbolo próprio, assina a temporada e a copa da demonstração, sempre com o aviso de que não
+  existe nem tem vínculo com a Riot Games.
+
 ## v0.7 — estabilidade (spec 013)
 
 - Abrir o Limiar pela segunda vez mostra um aviso, em vez de fechar em silêncio.

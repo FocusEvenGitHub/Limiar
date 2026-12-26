@@ -22,9 +22,9 @@ for i in $(seq "$runs"); do
   if [ "$i" = "$runs" ]; then
     # CPU e memória são da Home: entra com uma conta nova, no banco temporário. ENTRAR=0 mede a tela de entrada.
     if [ "${ENTRAR:-1}" = 1 ]; then
-      sleep 1; xdotool mousemove 240 586 click 1
-      sleep 1; xdotool mousemove 240 330 click 1; xdotool type Medida
-      xdotool mousemove 240 440 click 1; xdotool type senha-de-medida; xdotool key Return
+      sleep 1; xdotool mousemove 240 540 click 1
+      sleep 1; xdotool mousemove 240 284 click 1; xdotool type Medida
+      xdotool mousemove 240 394 click 1; xdotool type senha-de-medida; xdotool key Return
     fi
     sleep 5
     before=$(ticks $pid); sleep "$idle"; after=$(ticks $pid)

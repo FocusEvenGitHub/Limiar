@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from 'react'
 import { fail, messageOf, useStore } from '../store'
 import { transport } from '../transport'
+import { RitoGomes } from '../rito-gomes'
 
 /** Envia um formulário por vez e guarda o erro ao lado dele. Ao dar certo, a troca de tela vem pelo `View`. */
 function useSend() {
@@ -50,6 +51,7 @@ export function Entrance() {
         {create ? 'Já tem uma conta?' : 'Primeira vez aqui?'}{' '}
         <button className="quiet" onClick={() => { setCreate(!create); clear() }}>{create ? 'Entrar em uma conta' : 'Criar uma conta'}</button>
       </p>
+      <RitoGomes />
     </section>
   )
 }
