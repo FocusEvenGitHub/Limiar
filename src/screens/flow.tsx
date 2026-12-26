@@ -6,7 +6,7 @@ import { Icon, type IconName } from '../icons'
 import { TeamChat } from '../social'
 import type { Page } from '../rail'
 import { act, champion, skinName, useLoad, useStore } from '../store'
-import { TimeBar, Timer } from '../timer'
+import { Percent, TimeBar, Timer } from '../timer'
 import { get } from '../transport'
 import type { Match, MatchResult } from '../types'
 import { Select } from './select'
@@ -59,6 +59,12 @@ function Home({ go }: { go: (page: Page) => void }) {
   )
 }
 
+const HINTS = [
+  'Os números do resultado são simulados: ninguém está jogando de verdade.',
+  'O fundo da Home é seu: escolha qualquer visual na Coleção.',
+  'A conversa da equipe termina junto com o carregamento.',
+]
+
 function Loading({ match }: { match: Match }) {
   const team = (ally: boolean) => (
     <ul className="team" aria-label={ally ? 'Seu time' : 'Adversários'}>
@@ -69,10 +75,15 @@ function Loading({ match }: { match: Match }) {
   )
   return (
     <section className="versus">
-      {match.endsAt && <TimeBar from={match.startedAt} to={match.endsAt} />}
       <h1 tabIndex={-1} className="sr">Carregando partida</h1>
+      {match.endsAt && (
+        <div className="progress">
+          <TimeBar from={match.startedAt} to={match.endsAt} /><span><Percent from={match.startedAt} to={match.endsAt} /></span>
+        </div>
+      )}
+      <p className="hint">{HINTS[match.startedAt % HINTS.length]}</p>
       <div className="side">{team(true)}<TeamChat id={match.chat} /></div>
-      <p className="muted versus-mode">{match.mode}</p>
+      <p className="versus-mode"><strong>VS</strong>{match.mode}</p>
       <div className="side">{team(false)}</div>
     </section>
   )

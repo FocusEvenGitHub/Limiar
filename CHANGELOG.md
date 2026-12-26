@@ -4,6 +4,7 @@
 
 - Barra reta e estreita, com o botão Jogar em losango, vagas do grupo, tempo de fila e saldos fictícios.
 - Home com cards de novidades; perfil com avatar, status e nível; amigos e conversa visíveis juntos.
+- Aceite em faixa horizontal, seleção com arte central e carrossel de visuais, carregamento com porcentagem e dica.
 - Avatares próprios e títulos em Cinzel (OFL), no lugar da Bricolage Grotesque.
 - `measure.sh` não deixa mais processos `dbus-daemon` para trás.
 

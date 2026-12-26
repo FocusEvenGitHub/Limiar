@@ -19,7 +19,7 @@ export function Rail({ page, go }: { page: Page; go: (page: Page) => void }) {
   useEffect(() => setOpen(phase.name === 'lobby'), [phase.name])
   // Seleção e carregamento usam a barra para mostrar o time.
   if (!page && (phase.name === 'championSelect' || phase.name === 'loading')) {
-    return <nav className="rail-mini" aria-label="Principal"><button className="quiet" onClick={() => go('settings')}>Ajustes</button></nav>
+    return <nav className="rail-mini" aria-label="Principal"><button aria-label="Ajustes" title="Ajustes" onClick={() => go('settings')}><Icon name="gear" /></button></nav>
   }
   const item = (target: Page, icon: IconName, label: string) => (
     <button className="rail-item" aria-label={label} aria-current={page === target ? 'page' : undefined} onClick={() => go(target)}>
@@ -44,14 +44,13 @@ export function Rail({ page, go }: { page: Page; go: (page: Page) => void }) {
       {phase.name === 'home' && open && <Modes />}
       {phase.name === 'lobby' && open && <Party lobby={phase} />}
       {phase.name === 'readyCheck' && (
-        <section className="flyout found" role="alertdialog" aria-label="Partida encontrada">
-          <h2>Partida encontrada</h2>
-          <p className="muted">{phase.modeLabel}</p>
+        <section className="found" role="alertdialog" aria-label="Partida encontrada">
+          <div><h2>Partida encontrada</h2><p>{phase.modeLabel}</p></div>
           {phase.accepted ? <p>Você aceitou. Aguardando os outros jogadores.</p> : (
             <>
               <p className="big"><Timer until={phase.endsAt} /></p>
-              <TimeBar from={phase.startedAt} to={phase.endsAt} />
               <button className="secondary" onClick={() => void act({ type: 'declineMatch' })}>Recusar</button>
+              <TimeBar from={phase.startedAt} to={phase.endsAt} />
             </>
           )}
         </section>

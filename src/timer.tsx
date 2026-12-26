@@ -13,6 +13,16 @@ export function Timer({ since, until }: { since?: number; until?: number }) {
   return <span className="timer" role="timer">{clock(value)}</span>
 }
 
+export function Percent({ from, to }: { from: number; to: number }) {
+  const now = () => Math.min(100, Math.max(0, Math.round(((Date.now() - from) / (to - from)) * 100)))
+  const [value, setValue] = useState(now)
+  useEffect(() => {
+    const id = setInterval(() => setValue(now()), 250)
+    return () => clearInterval(id)
+  }, [from, to])
+  return <>{value}%</>
+}
+
 export function TimeBar({ from, to }: { from: number; to: number }) {
   return (
     <span className="timebar" aria-hidden>

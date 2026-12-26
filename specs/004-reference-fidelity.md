@@ -2,7 +2,7 @@
 
 ## Metadata
 
-- Status: In Progress (etapa 1 de 3 concluída)
+- Status: In Progress (etapa 2 de 3 concluída, com D17 parcial)
 - Created: 2026-12-26
 - Owner: Henry
 - Related branch: `feat/004-reference-fidelity` (parte da `feat/003-demo-store`)
@@ -33,16 +33,16 @@ Medidas aproximadas, em % da largura (L) ou altura (A) da tela.
 - [x] D10. Cabeçalho "Amigos" como faixa de cor cheia, entre a lista (acima) e a conversa (abaixo), visíveis juntas.
 
 ### Aceite
-- [ ] D11. A tela escurece, e uma faixa horizontal com "Partida encontrada" e o modo sai da barra na altura do botão.
+- [x] D11. A tela escurece, e uma faixa horizontal com "Partida encontrada" e o modo sai da barra na altura do botão.
 
 ### Seleção
-- [ ] D12. Faixa superior com 11% A: banimentos redondos nos dois lados e, no centro, a vez e o tempo com seta para o lado que escolhe.
-- [ ] D13. Times em colunas de 26% L, com faixas retas de cantos arredondados (10% A), feitiços na ponta e ícone da função.
-- [ ] D14. Escolha: grade de retratos com filtro por função em uma coluna lateral. Depois dela, arte cheia com anel central, nome do visual e carrossel.
-- [ ] D15. Rodapé único com runas e feitiços; conversa da equipe embaixo do time.
+- [x] D12. Faixa superior com 11% A: banimentos redondos nos dois lados e, no centro, a vez e o tempo com seta para o lado que escolhe.
+- [x] D13. Times em colunas de 26% L, com faixas retas de cantos arredondados (10% A), feitiços na ponta e ícone da função.
+- [x] D14. Escolha: grade de retratos com filtro por função em uma coluna lateral. Depois dela, arte cheia com anel central, nome do visual e carrossel.
+- [x] D15. Rodapé único com runas e feitiços; conversa da equipe embaixo do time.
 
 ### Carregamento
-- [ ] D16. Barra de progresso no topo, com porcentagem. A dica fica logo abaixo, e "VS" no centro.
+- [x] D16. Barra de progresso no topo, com porcentagem. A dica fica logo abaixo, e "VS" no centro.
 - [ ] D17. Faixas de 36% L nos dois lados, com arte, visual, nome, runa e feitiços; conversa da equipe no canto inferior esquerdo.
 
 ### Resultado
@@ -88,3 +88,6 @@ Medidas aproximadas, em % da largura (L) ou altura (A) da tela.
 - D3: `Queue` passou a levar os membros do grupo, para as vagas continuarem visíveis na fila. As funções aparecem só no grupo.
 - D9: convidar fica visível, mas desativado, enquanto não há grupo.
 - Só o fundo do botão Aceitar pulsa: com o alvo inteiro em movimento, o clique dos testes chegava depois do prazo.
+- D14: o filtro da coluna lateral é por classe (lutador, tanque, mago…), o dado que o catálogo tem. Ele não traz a função de cada campeão.
+- D17 parcial: faltam runa e feitiços nas faixas do carregamento. `Player` não leva esses dados; entram com a spec 011.
+- As faixas do topo se posicionam pela própria seção: a animação de entrada mudava a referência e as empurrava para baixo. O teste de ponta a ponta agora confere isso.

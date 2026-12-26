@@ -16,6 +16,11 @@ const PATHS = {
   bottom: <><circle cx="12" cy="12" r="6.5" /><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5" /></>,
   support: <path d="M12 3l7.5 3v6c0 5-3.5 7.5-7.5 9-4-1.5-7.5-4-7.5-9V6zM12 8.5v7M8.5 12h7" />,
   fill: <path d="M12 4v16M5 8l14 8M19 8 5 16" />,
+  fighter: <path d="M5 4l12 12M19 4L7 16M4 17l3 3M20 17l-3 3M15 18l3-3M9 18l-3-3" />,
+  tank: <path d="M12 3l8 3v6c0 5-4 7.5-8 9-4-1.5-8-4-8-9V6z" />,
+  mage: <path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z" />,
+  assassin: <path d="M18 3l-8 9 2 2 8-9V3zM8 12l4 4M9.5 14.5L4 20" />,
+  heart: <path d="M12 20C5 15 3 12 3 8.5A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 9 1.5C21 12 19 15 12 20z" />,
   gear: <><circle cx="12" cy="12" r="3.2" /><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M18.4 5.6l-2.2 2.2M7.8 16.2l-2.2 2.2" /><circle cx="12" cy="12" r="6.5" /></>,
 }
 export type IconName = keyof typeof PATHS

@@ -21,7 +21,8 @@ As regras de `champion_select.rs` só conhecem um jogador (`me`), aceitam qualqu
 4. **Escolhas:** na ordem de `PICK_ORDER`, com 30 segundos por vez. Um campeão só pode ser escolhido uma vez na partida.
 5. Uma conta só escolhe campeão e visual que tem. O visual padrão (número 0) é sempre permitido a quem tem o campeão.
 6. A intenção de escolha aparece para o time e nunca para o adversário.
-7. **Últimos ajustes:** 15 segundos para visual, feitiços e runas.
+7. **Últimos ajustes:** 15 segundos para visual, feitiços e runas. As escolhas de cada um seguem em `Player` e
+   aparecem nas faixas do carregamento (pendência D17 da spec 004).
 8. Tempo esgotado sem escolher, sair ou fechar a janela cancela a partida: o grupo da pessoa volta ao lobby, e os demais grupos
    voltam à fila. O app nunca escolhe por uma conta.
 9. O chat é por equipe e termina com o carregamento.

@@ -4,17 +4,16 @@ Diário para retomar o trabalho. O plano está no [ROADMAP.md](ROADMAP.md) e o d
 
 ## Última atividade concluída
 
-Spec 004, etapa 1: barra, Home, perfil e amigos.
+Spec 004, etapa 2: aceite, seleção e carregamento (D17 parcial: runa e feitiços no carregamento ficam para a spec 011).
 
 ## Em execução
 
-- Spec 004, etapa 2: aceite, seleção e carregamento (branch `feat/004-reference-fidelity`).
+- Spec 004, etapa 3: resultado e demais páginas (branch `feat/004-reference-fidelity`).
 - Specs 005 e 006, núcleo em Rust (cópia em `.worktrees/core`, branch `feat/005-independent-base`).
 
 ## Próximas tarefas
 
-1. Spec 004, etapa 3: resultado e demais páginas.
-2. Telas de conta (006), depois 007, 008, 009, 010, 011 e 012, nesta ordem.
+1. Integrar as specs 005 e 006. Depois, 007, 008, 009, 010, 011 e 012, nesta ordem.
 
 ## Bloqueios
 
@@ -26,6 +25,7 @@ Spec 004, etapa 1: barra, Home, perfil e amigos.
 | Data | Rust | Interface | Ponta a ponta |
 |---|---|---|---|
 | 2026-12-26, etapa 1 da 004 | 16 | 5 | 7 |
+| 2026-12-26, etapa 2 da 004 | 14 (só o núcleo; sem mudança em Rust) | 5 | 7 |
 
 ## Commits e PRs
 
