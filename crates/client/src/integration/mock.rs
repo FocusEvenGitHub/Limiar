@@ -286,6 +286,22 @@ impl Sim {
         self.lobby.as_ref().map_or(Mode::Draft, |l| l.mode)
     }
 
+    fn say(&mut self, chat: String, mine: bool, text: String) {
+        let message = Message { id: self.next_message, friend_id: chat, mine, text, sent_at: now_ms() };
+        self.next_message += 1;
+        push_message(&mut self.messages, message.clone());
+        self.emit(Event::Message { message });
+    }
+
+    /// Conversa da equipe, enquanto ela existe.
+    fn team_chat(&self) -> Option<&str> {
+        match &self.phase {
+            Phase::ChampionSelect(s) => Some(&s.chat),
+            Phase::Loading(m) => Some(&m.chat),
+            _ => None,
+        }
+    }
+
     fn enter_lobby(&mut self, notice: Option<&str>) {
         if let Some(mut lobby) = self.lobby.clone() {
             lobby.notice = notice.map(Into::into);
@@ -341,6 +357,7 @@ impl Sim {
             })
             .collect();
         let now = now_ms();
+        let chat = format!("team-{now}");
         self.go(
             Phase::ChampionSelect(ChampionSelect {
                 step: Step::Ban,
@@ -356,9 +373,11 @@ impl Sim {
                 spells: ["SummonerFlash".into(), "SummonerDot".into()],
                 rune_page: RUNE_PAGES[0].into(),
                 rune_pages: RUNE_PAGES.map(Into::into).to_vec(),
+                chat: chat.clone(),
             }),
             Some(Duration::from_secs(BAN_SECS)),
         );
+        self.say(chat, false, "Boa sorte, time!".into());
     }
 
     fn free_champion(&mut self, s: &ChampionSelect, role: usize) -> String {
@@ -377,14 +396,12 @@ impl Sim {
     fn advance_selection(&mut self, mut s: ChampionSelect) {
         match s.step {
             Step::Ban => {
-                if let Some(mine) = s.my_ban.clone() {
-                    s.bans.push(mine);
+                for cell in 0..10 {
+                    let ban =
+                        if cell == s.me { s.my_ban.clone() } else { Some(self.free_champion(&s, cell % 5)) };
+                    s.bans.push(ban);
                 }
-                for role in [0, 1, 3, 4] {
-                    let id = self.free_champion(&s, role);
-                    s.bans.push(id);
-                }
-                s.hover = s.hover.filter(|h| !s.bans.contains(h));
+                s.hover = s.hover.filter(|h| !s.bans.iter().flatten().any(|b| b == h));
                 s.step = Step::Pick;
                 self.begin_turn(s);
             }
@@ -420,6 +437,7 @@ impl Sim {
                         started_at: now,
                         ends_at: Some(now + wait.as_millis() as u64),
                         mode: self.mode().label().into(),
+                        chat: s.chat,
                         players,
                     }),
                     Some(wait),
@@ -482,14 +500,10 @@ impl Sim {
         match command {
             Command::SendMessage { friend, text } => {
                 let text = validate_message(&text)?.to_owned();
-                if !self.friends.iter().any(|f| f.id == friend) {
-                    return Err(AppError::invalid("Amigo desconhecido."));
+                if self.team_chat() != Some(&friend) && !self.friends.iter().any(|f| f.id == friend) {
+                    return Err(AppError::invalid("Esta conversa não está disponível."));
                 }
-                let message =
-                    Message { id: self.next_message, friend_id: friend, mine: true, text, sent_at: now_ms() };
-                self.next_message += 1;
-                push_message(&mut self.messages, message.clone());
-                self.emit(Event::Message { message });
+                self.say(friend, true, text);
                 return Ok(());
             }
             Command::CreateLobby { mode } => {

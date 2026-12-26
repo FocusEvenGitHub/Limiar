@@ -38,12 +38,15 @@ pub struct ChampionSelect {
     /// Posição em `PICK_ORDER` durante as escolhas.
     pub turn: usize,
     pub active: Option<usize>,
-    pub bans: Vec<String>,
+    /// Um por célula, revelados juntos ao fim da fase de bans. `None`: não baniu.
+    pub bans: Vec<Option<String>>,
     pub my_ban: Option<String>,
     pub hover: Option<String>,
     pub spells: [String; 2],
     pub rune_page: String,
     pub rune_pages: Vec<String>,
+    /// Conversa da equipe nesta partida.
+    pub chat: String,
 }
 
 impl ChampionSelect {
@@ -56,7 +59,7 @@ impl ChampionSelect {
     }
 
     pub fn is_taken(&self, id: &str) -> bool {
-        self.bans.iter().chain(&self.my_ban).any(|b| b == id)
+        self.bans.iter().flatten().chain(&self.my_ban).any(|b| b == id)
             || self.slots.iter().any(|s| s.champion.as_deref() == Some(id))
     }
 
