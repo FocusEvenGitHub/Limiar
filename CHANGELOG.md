@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.6 — em andamento (spec 003)
+
+- Loja de demonstração: campeões e visuais com saldos e preços fictícios de Essência Azul e RP.
+- Itens obtidos aparecem na Coleção até o app ser fechado.
+- Aviso legal legível sobre as páginas com rolagem.
+
 ## v0.2 — em andamento (spec 002)
 
 - Interface refeita a partir da referência: a barra lateral avança da Home até a partida.

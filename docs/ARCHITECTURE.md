@@ -15,6 +15,7 @@ ClientProvider ──Signal──▶ Session ──▶ Machine ──View──�
 | `champion-select` | `champion_select.rs`: regras de ban, escolha, feitiços e runas |
 | `social` | `social.rs`: amigos e chat |
 | `collection` | `collection.rs`: catálogo, perfil, espólios, Clash |
+| — | `store.rs`: loja de demonstração, só em memória |
 | `storage` | `storage.rs`: configurações e histórico |
 | `desktop` | `src-tauri`: janela, cache de imagens, alerta |
 | `ui` | `src`: React |
@@ -46,7 +47,7 @@ Nesse caso, a reconexão com snapshot continua válida, mas a detecção de lacu
 ## Interface
 
 - `share()` preserva a identidade das partes iguais do `View`; cada componente só redesenha quando o trecho dele muda.
-- Perfil, Coleção, Clash e Ajustes são carregados sob demanda.
+- Perfil, Coleção, Loja, Clash e Ajustes são carregados sob demanda.
 - **A barra avança** (`stage.tsx` e `rail.tsx`): fina na Home, abre para o time na seleção, avança no carregamento e cobre
   a tela na partida. Só `transform`; as posições por fase são `--l` e `--r`, em `styles.css`. Motivo: [ADR 0006](adr/0006-barra-que-avanca.md).
 - **Um botão, um lugar** (`Dock`): jogar, procurar, aceitar e jogar de novo. Lobby, fila e aceite não trocam de tela.
