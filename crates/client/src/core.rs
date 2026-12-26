@@ -127,6 +127,11 @@ pub enum Event {
     Message {
         message: Message,
     },
+    /// Abriu, trocou ou fechou a conversa com um amigo.
+    Chat {
+        chat: Option<String>,
+        messages: Vec<Message>,
+    },
     /// Evento de uma versão mais nova: ignorado, nunca fatal.
     #[serde(other)]
     Unknown,
@@ -155,6 +160,7 @@ pub struct Snapshot {
     pub seq: u64,
     pub phase: Phase,
     pub friends: Vec<Friend>,
+    pub chat: Option<String>,
     pub messages: Vec<Message>,
 }
 
@@ -166,9 +172,6 @@ pub enum Command {
         mode: Mode,
     },
     LeaveLobby,
-    Invite {
-        friend: String,
-    },
     Kick {
         member: String,
     },
@@ -208,6 +211,22 @@ pub enum Command {
     SendMessage {
         friend: String,
         text: String,
+    },
+    /// Pelo nome da conta.
+    RequestFriend {
+        name: String,
+    },
+    AnswerFriend {
+        friend: String,
+        accept: bool,
+    },
+    /// Desfaz a amizade ou cancela o pedido enviado.
+    RemoveFriend {
+        friend: String,
+    },
+    /// Conversa à vista; `None` quando nenhuma está.
+    OpenChat {
+        friend: Option<String>,
     },
 }
 
