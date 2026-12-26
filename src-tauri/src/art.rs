@@ -40,7 +40,7 @@ fn locate(path: &str) -> Option<(String, String)> {
     }
     let (ext, base) = match kind {
         "splash" | "loading" | "tiles" => ("jpg", format!("img/champion/{kind}")),
-        "spell" => ("png", format!("{}/img/spell", catalog().version)),
+        "spell" | "item" => ("png", format!("{}/img/{kind}", catalog().version)),
         _ => return None,
     };
     Some((format!("{kind}-{id}.{ext}"), format!("https://ddragon.leagueoflegends.com/cdn/{base}/{id}.{ext}")))
@@ -120,6 +120,7 @@ mod tests {
     #[test]
     fn only_known_kinds_and_plain_names_become_urls() {
         assert!(locate("/splash/Ahri_0").unwrap().1.ends_with("/img/champion/splash/Ahri_0.jpg"));
+        assert!(locate("/item/3089").unwrap().1.ends_with("/img/item/3089.png"));
         assert!(locate("/spell/SummonerFlash").unwrap().1.ends_with("/img/spell/SummonerFlash.png"));
         for bad in ["/splash/../../etc", "/splash/a/b", "/outro/Ahri_0", "/splash/", "/splash/%2e%2e", ""] {
             assert!(locate(bad).is_none(), "{bad}");

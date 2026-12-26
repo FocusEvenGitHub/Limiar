@@ -14,6 +14,7 @@ const SCREENS = {
   collection: lazy(() => import('./screens/collection')),
   store: lazy(() => import('./screens/store')),
   clash: lazy(() => import('./screens/clash')),
+  analytics: lazy(() => import('./analytics/page')),
   settings: lazy(() => import('./screens/settings')),
 }
 /** Fases que pedem a tela inteira. Lobby, fila e aceite acontecem na barra, sem interromper a navegação. */
@@ -51,6 +52,8 @@ export function App() {
 
   const Screen = page && SCREENS[page]
   const found = name === 'readyCheck'
+  // A Análise mostra perfis reais: ranking e controles da conta simulada não aparecem ao lado deles.
+  const simulated = loaded && page !== 'analytics'
   return (
     <div className="app" data-phase={name ?? 'home'} data-page={account === null ? 'account' : page ?? 'flow'}>
       <Stage />
@@ -62,8 +65,8 @@ export function App() {
       {loaded && <Rail page={page} go={setPage} />}
       <p className="legal-short">Projeto não oficial, sem endosso da Riot Games.</p>
       <div className="corner">
-        {loaded && <DemoPanel />}
-        {loaded && (page || (scene !== 'championSelect' && scene !== 'loading')) && <ProfileChip current={page === 'profile'} onOpen={() => setPage('profile')} />}
+        {simulated && <DemoPanel />}
+        {simulated && (page || (scene !== 'championSelect' && scene !== 'loading')) && <ProfileChip current={page === 'profile'} onOpen={() => setPage('profile')} />}
       </div>
       <div className="status" role="status">
         {connection === 'reconnecting' && <p>Conexão perdida. Reconectando; as ações voltam em instantes.</p>}

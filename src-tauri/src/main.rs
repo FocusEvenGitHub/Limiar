@@ -1,6 +1,7 @@
 //! Janela do Limiar. Só traduz entre o Tauri e o núcleo; regra de jogo fica em `limiar-client`.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod analytics;
 mod art;
 
 use limiar_client::{
@@ -158,13 +159,14 @@ fn main() -> Result<(), Box<dyn Error>> {
     tauri::Builder::default()
         .manage(Startup { began: Instant::now(), ready_ms: OnceLock::new() })
         .manage(art::Art::new()?)
+        .manage(analytics::Gateway::new()?)
         .register_asynchronous_uri_scheme_protocol("art", |ctx, request, responder| {
             let app = ctx.app_handle().clone();
             tauri::async_runtime::spawn(async move {
                 responder.respond(art::respond(&app, request.uri().path()).await);
             });
         })
-        .invoke_handler(tauri::generate_handler![request, ready, open_window])
+        .invoke_handler(tauri::generate_handler![request, ready, open_window, analytics::analytics])
         .setup(setup)
         .run(tauri::generate_context!())?;
     Ok(())
