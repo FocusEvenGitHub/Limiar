@@ -11,6 +11,7 @@ const PATHS = {
   unfriend: <><circle cx="9.5" cy="8" r="3.5" /><path d="M3 20v-2.5a4 4 0 0 1 4-4h5a4 4 0 0 1 4 4V20M16 9h6" /></>,
   check: <path d="m5 12.5 4.5 4.5L19 7" />,
   chat: <><path d="M4 4.5h16v11.5H11L6.5 20v-4H4z" /><path d="M8 8.5h8M8 12h5" /></>,
+  emote: <><path d="M5 8l2-5 4 3h2l4-3 2 5-1 8-6 5-6-5z" /><path d="M9 11.5h1M14 11.5h1M10 15q2 1.5 4 0" className="accent" /></>,
   close: <path d="m6 6 12 12M18 6 6 18" />,
   chevron: <path d="m5 15 7-7 7 7" />,
   top: <path d="M5 19V5h14M9 19h10V9" />,

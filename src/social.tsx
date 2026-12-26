@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Avatar } from './avatar'
 import { PRESENCE } from './format'
+import { EMOTE_KEYS, Emote, emoteOf } from './emote'
 import { Icon } from './icons'
 import { act, messageOf, saveSettings, useStore } from './store'
 import { transport } from './transport'
@@ -108,6 +109,7 @@ function FriendChat({ id, name }: { id: string; name: string }) {
 export function Conversation({ id, to, empty = 'Nenhuma mensagem ainda.' }: { id: string; to: string; empty?: string }) {
   const messages = useStore(s => s.view!.messages)
   const [text, setText] = useState('')
+  const [emotes, setEmotes] = useState(false)
   const end = useRef<HTMLLIElement>(null)
   const thread = messages.filter(m => m.friendId === id)
   useEffect(() => { void end.current?.scrollIntoView({ block: 'nearest' }) }, [thread.length])
@@ -120,11 +122,17 @@ export function Conversation({ id, to, empty = 'Nenhuma mensagem ainda.' }: { id
   return (
     <>
       <ol aria-live="polite">
-        {thread.map(m => <li key={m.id} data-mine={m.mine}>{!m.mine && m.sender && <small>{m.sender}: </small>}{m.text}</li>)}
+        {thread.map(m => <li key={m.id} data-mine={m.mine}>{!m.mine && m.sender && <small>{m.sender}: </small>}{emoteOf(m.text) ? <Emote name={emoteOf(m.text)!} /> : m.text}</li>)}
         {!thread.length && <li className="empty">{empty}</li>}
         <li ref={end} className="end" aria-hidden />
       </ol>
+      {emotes && (
+        <div className="emotes" role="group" aria-label="Emotes" onKeyDown={e => { if (e.key === 'Escape') setEmotes(false) }}>
+          {EMOTE_KEYS.map(key => <button key={key} onClick={() => { void act({ type: 'sendMessage', friend: id, text: `:${key}:` }); setEmotes(false) }}><Emote name={key} /></button>)}
+        </div>
+      )}
       <form onSubmit={send}>
+        <button type="button" aria-label="Emotes" title="Emotes" aria-expanded={emotes} onClick={() => setEmotes(!emotes)}><Icon name="emote" /></button>
         <input value={text} onChange={e => setText(e.target.value)} maxLength={500} placeholder="Mensagem" aria-label={`Mensagem para ${to}`} />
         <button className="quiet">Enviar</button>
       </form>

@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.2 (em andamento) — seleção e emotes (spec 019)
+
+- Filtro por função na seleção, somado ao de classe e à busca, com atalho para limpar tudo. Enter pré-seleciona o primeiro.
+- O campeão que um colega pretende mostra o avatar dele na grade.
+- Seis emotes próprios na conversa da equipe e entre amigos. Na seleção, aparecem também sobre a faixa de quem enviou.
+
 ## v1.2 (em andamento) — pós-jogo, honra e estatísticas (spec 018)
 
 - MVP e melhor da derrota, calculados com os números do placar. Valem também para partidas antigas.

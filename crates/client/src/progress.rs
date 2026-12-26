@@ -108,6 +108,8 @@ mod tests {
         assert_eq!(reward(0, true, 100), Reward { ip: 250, rp: 100, xp: 200, level_up: Some(2) });
         assert_eq!(reward(0, false, 100), Reward { ip: 150, rp: 0, xp: 120, level_up: None });
         assert_eq!(reward(449, false, 100).level_up, Some(3));
+        // Mais do que uma partida paga hoje: cada nível alcançado conta.
+        assert_eq!(reward(0, true, 500), Reward { ip: 1250, rp: 300, xp: 1000, level_up: Some(4) });
         assert_eq!(reward(0, true, 50), Reward { ip: 125, rp: 0, xp: 100, level_up: None });
         assert_eq!(reward(199, true, 0), Reward { ip: 0, rp: 0, xp: 0, level_up: None });
     }

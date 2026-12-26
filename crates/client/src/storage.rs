@@ -12,7 +12,7 @@ use crate::{
     collection::{Honors, Ranking},
     core::{AppError, Honor, MatchResult, Result, now_ms},
     matchmaking::Mode,
-    progress::{Progress, RP_PER_LEVEL, RankChange, START_IP, START_RP, rank, reward, tier},
+    progress::{Progress, RP_PER_LEVEL, RankChange, Reward, START_IP, START_RP, rank, reward, tier},
     social::{CHAT_CAPACITY, FRIEND_LIMIT, Message, REQUEST_LIMIT, Relation},
     store::{Currency, Owned, starters},
 };
@@ -612,14 +612,7 @@ fn finish_one(
         result.reward = Some(gain);
         return Ok(result);
     }
-    for (kind, amount) in [("xp", gain.xp), ("ip", gain.ip)] {
-        if amount > 0 {
-            post(tx, account, kind, amount as i64, "match", &result.id)?;
-        }
-    }
-    for level in Progress::from_xp(xp).level + 1..=gain.level_up.unwrap_or(0) {
-        post(tx, account, "rp", RP_PER_LEVEL as i64, "level", &level.to_string())?;
-    }
+    pay(tx, account, xp, gain, &result.id)?;
     result.reward = Some(gain);
     if let Some(queue) = mode.ranked() {
         let (before, wins, losses) = standing(tx, account, queue)?.unwrap_or_default();
@@ -647,6 +640,19 @@ fn finish_one(
         )
         .map_err(AppError::storage)?;
     Ok(result)
+}
+
+/// Lança o que a partida rendeu a quem tinha `xp`, com um prêmio por nível alcançado.
+fn pay(tx: &Transaction<'_>, account: AccountId, xp: u64, gain: Reward, match_id: &str) -> Result<()> {
+    for (kind, amount) in [("xp", gain.xp), ("ip", gain.ip)] {
+        if amount > 0 {
+            post(tx, account, kind, amount as i64, "match", match_id)?;
+        }
+    }
+    for level in Progress::from_xp(xp).level + 1..=gain.level_up.unwrap_or(0) {
+        post(tx, account, "rp", RP_PER_LEVEL as i64, "level", &level.to_string())?;
+    }
+    Ok(())
 }
 
 /// Pontos, vitórias e derrotas em uma fila.
@@ -844,6 +850,23 @@ mod tests {
             .any(|f| f.file_name().to_string_lossy().contains("corrompido"));
         assert!(kept);
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn several_levels_at_once_pay_each_level() {
+        let s = Storage::in_memory().unwrap();
+        let ana = s.create_account("Ana", "ana", "h").unwrap().id;
+        {
+            let mut db = s.db();
+            let tx = db.transaction().unwrap();
+            pay(&tx, ana, 0, reward(0, true, 500), "m1").unwrap();
+            tx.commit().unwrap();
+        }
+        let wallet = s.wallet(ana).unwrap();
+        let levels: Vec<_> =
+            wallet.entries.iter().filter(|e| e.reason == "level").map(|e| e.reference.as_str()).collect();
+        assert_eq!((levels, wallet.rp), (vec!["4", "3", "2"], START_RP + 3 * RP_PER_LEVEL));
+        assert_eq!(s.progress(ana).unwrap().level, 4);
     }
 
     #[test]

@@ -113,3 +113,6 @@ desenvolvimento e a mesma origem dos arquivos; o release foi medido em seguida:
 
 As cenas somam 333 KB em WebP. Uma medição feita logo depois de compilar deu 1,5 s nas duas versões: o estado da máquina pesa mais
 do que a mudança, e só a comparação alternada vale.
+
+Specs 017 a 019, release (2026-12-26), nas mesmas condições: primeira tela 619 ms (mediana de 5), CPU parado 0,27%, memória 403 MB,
+JavaScript inicial 91,9 KB gzip, executável 11,4 MB. A diferença na primeira tela está dentro da variação da máquina.
