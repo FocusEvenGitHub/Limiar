@@ -6,7 +6,7 @@ import { Icon, type IconName } from '../icons'
 import { TeamChat } from '../social'
 import type { Page } from '../rail'
 import { champion, skinName, useLoad, useStore } from '../store'
-import { TimeBar } from '../timer'
+import { Percent, TimeBar } from '../timer'
 import { get } from '../transport'
 import type { Match, MatchResult } from '../types'
 import { Select } from './select'
@@ -58,6 +58,12 @@ function Home({ go }: { go: (page: Page) => void }) {
   )
 }
 
+const HINTS = [
+  'Os números do resultado são simulados: ninguém está jogando de verdade.',
+  'O fundo da Home é seu: escolha qualquer visual na Coleção.',
+  'A conversa da equipe termina junto com o carregamento.',
+]
+
 function Loading({ match }: { match: Match }) {
   const team = (ally: boolean) => (
     <ul className="team" aria-label={ally ? 'Seu time' : 'Adversários'}>
@@ -68,10 +74,13 @@ function Loading({ match }: { match: Match }) {
   )
   return (
     <section className="versus">
-      <TimeBar from={match.startedAt} to={match.endsAt} />
       <h1 tabIndex={-1} className="sr">Carregando partida</h1>
+      <div className="progress">
+        <TimeBar from={match.startedAt} to={match.endsAt} /><span><Percent from={match.startedAt} to={match.endsAt} /></span>
+      </div>
+      <p className="hint">{HINTS[match.startedAt % HINTS.length]}</p>
       <div className="side">{team(true)}<TeamChat id={match.chat} /></div>
-      <p className="muted versus-mode">{match.mode}</p>
+      <p className="versus-mode"><strong>VS</strong>{match.mode}</p>
       <div className="side">{team(false)}</div>
     </section>
   )
@@ -85,18 +94,17 @@ function PostGame({ result }: { result: MatchResult }) {
     <section className="post" data-win={result.win}>
       <header>
         <h1 tabIndex={-1}>{result.win ? 'Vitória' : 'Derrota'}</h1>
-        <p className="muted">{result.mode}, duração simulada de {Math.round(result.durationSecs / 60)} minutos</p>
+        <p><strong>{result.mode}</strong>Duração simulada de {Math.round(result.durationSecs / 60)} minutos</p>
       </header>
       {board ? <Scoreboard result={result} /> : (
         <ul className="team" aria-label="Seu time">
           {team.map(p => (
-            <Banner key={p.name} champion={p.champion} skin={p.skin} side="ally" me={p.me} title={skinName(p.champion, p.skin)} detail={p.name}>
+            <Banner key={p.name} champion={p.champion} skin={p.skin} side="ally" me={p.me} title={skinName(p.champion, p.skin)} detail={p.name} note={highlight(p, team)}>
               <span className="score">
                 <strong>{p.kills}/{p.deaths}/{p.assists}</strong>
                 <i style={{ '--part': p.damage / top } as React.CSSProperties} />
                 <small>{number.format(p.damage)} de dano</small>
               </span>
-              <em>{highlight(p, team)}</em>
             </Banner>
           ))}
         </ul>

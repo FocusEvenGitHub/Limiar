@@ -190,6 +190,11 @@ for (const [width, height] of [[1024, 640], [2560, 1440]] as const) {
     await click(page, 'Aceitar')
     await heading(page, 'Escolha um banimento')
     await choose(page, 'Ahri')
+    // A faixa do topo encosta na borda e termina antes do primeiro jogador.
+    const top = (await page.locator('.select-top').boundingBox())!
+    const first = (await page.getByRole('list', { name: 'Seu time', exact: true }).locator('li').first().boundingBox())!
+    expect(top.y).toBe(0)
+    expect(first.y).toBeGreaterThanOrEqual(top.y + top.height)
     await expect(page.getByRole('button', { name: 'Banir Ahri' })).toBeInViewport({ ratio: 1 })
     await expect(page.getByRole('list', { name: 'Adversários', exact: true }).locator('li').last()).toBeInViewport({ ratio: 1 })
     await expect(page.getByRole('list', { name: 'Seu time', exact: true }).locator('li').first()).toBeInViewport({ ratio: 1 })
