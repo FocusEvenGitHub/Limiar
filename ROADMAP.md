@@ -12,7 +12,8 @@ Critérios de aceitação: [spec da v0.1](docs/superpowers/specs/2026-12-25-v0.1
 O projeto é de **uso pessoal** (decisão de 2026-12-26). Distribuir a outros jogadores exige, antes, registrar o produto na Riot.
 
 - Testar instalação, fullscreen, alerta e medições em uma máquina Windows.
-- Apresentar as limitações da leitura local pela LCU e pedir a aprovação do Henry.
+- Medir com `scripts/measure.ps1`.
+- Aprovar ou recusar a [leitura local pela LCU](docs/API_CAPABILITIES.md#proposta-para-a-v03-leitura-local).
 - **Aceite:** medições do Windows em `PERFORMANCE.md`.
 
 ## v0.3 — Leitura (depende da v0.2 e de aprovação)

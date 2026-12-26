@@ -60,3 +60,21 @@ O projeto é de uso pessoal (decisão de 2026-12-26).
 
 Uso pessoal reduz a exposição, mas não é uma isenção: não encontramos exceção para ele nas regras da LCU, e o risco
 para a conta é de quem usa. Em caso de dúvida, consultar a Riot antes de habilitar ações.
+
+## Proposta para a v0.3: leitura local
+
+**Estado: aguardando aprovação do Henry. Nada implementado.**
+
+O cliente oficial aberto grava um arquivo local (lockfile) com porta e senha temporária. O app leria esse arquivo e faria
+consultas em `127.0.0.1`. Primeira etapa, só leitura: conexão, fase da partida, nome do invocador e ranking.
+
+Limitações:
+
+- **O cliente oficial precisa continuar aberto.** O Limiar seria outra tela para ele, não um substituto.
+- **A senha do lockfile dá acesso à sessão da conta.** Ficaria só na memória do Rust, sem log e sem chegar à interface.
+- **Sem suporte da Riot.** Endpoints podem mudar em qualquer atualização; a versão desconhecida bloquearia o recurso.
+- **Risco para a conta.** Não encontramos autorização nem exceção para uso pessoal. Não é possível garantir ausência de punição.
+- **Só dá para testar no Windows**, com o jogo instalado. O computador de desenvolvimento é Linux.
+- **Sem numeração de eventos garantida.** A perda de um evento só seria corrigida na próxima mudança ou reconexão.
+
+Ficaria de fora: qualquer escrita (lobby, fila, aceite, seleção, chat) e qualquer dado de jogadores ocultos.

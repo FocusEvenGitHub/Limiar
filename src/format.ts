@@ -19,15 +19,18 @@ const plain = (text: string) => text.normalize('NFD').replace(/[^a-zA-Z0-9]/g, '
 /** Ignora acentos, espaços e apóstrofos: "kaisa" encontra "Kai'Sa". */
 export const matches = (text: string, query: string) => plain(text).includes(plain(query))
 
-/** Destaques com números da própria partida. Não é nota nem estimativa de habilidade. */
-export function highlights(players: PlayerResult[]): Map<PlayerResult, string> {
-  const result = new Map<PlayerResult, string>()
-  const award = (label: string, score: (p: PlayerResult) => number) => {
-    const [best] = players.toSorted((a, b) => score(b) - score(a))
-    if (best) result.set(best, [result.get(best), label].filter(Boolean).join(' · '))
-  }
-  award('Mais dano', p => p.damage)
-  award('Mais assistências', p => p.assists)
-  award('Menos mortes', p => -p.deaths)
-  return result
+const AWARDS: [string, (p: PlayerResult) => number][] = [
+  ['Mais dano', p => p.damage],
+  ['Mais assistências', p => p.assists],
+  ['Menos mortes', p => -p.deaths],
+  ['Mais ouro', p => p.gold],
+  ['Mais tropas', p => p.cs],
+]
+
+/** Um destaque verdadeiro por jogador do time, com números da própria partida. Não é nota nem estimativa de habilidade. */
+export function highlight(player: PlayerResult, team: PlayerResult[]): string {
+  const award = AWARDS.find(([, score]) => team.every(other => score(player) >= score(other)))
+  if (award) return award[0]
+  const kills = team.reduce((sum, p) => sum + p.kills, 0)
+  return `Participou de ${Math.min(100, Math.round(((player.kills + player.assists) / Math.max(1, kills)) * 100))}% dos abates`
 }

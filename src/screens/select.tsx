@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { Art } from '../art'
+import { Banner } from '../banner'
 import { ROLE, matches } from '../format'
+import { TeamChat } from '../social'
 import { act, champion, useStore } from '../store'
 import { TimeBar, Timer } from '../timer'
 import type { ChampionSelect } from '../types'
@@ -18,13 +20,14 @@ export function Select({ select: s }: { select: ChampionSelect }) {
     : s.step === 'final' ? 'Últimos ajustes' : myTurn ? 'Sua vez de escolher' : locked ? 'Aguardando os outros' : 'Prepare sua escolha'
   return (
     <section className="select">
-      <Team select={s} from={0} label="Seu time" />
+      <Bans select={s} from={0} label="Banidos pelo seu time" />
+      <Bans select={s} from={5} label="Banidos pelos adversários" />
+      <div className="side"><Team select={s} from={0} label="Seu time" /><TeamChat id={s.chat} /></div>
       <div className="select-main">
         <header>
           <h1 tabIndex={-1} aria-live="polite">{title}</h1>
           <Timer until={s.endsAt} />
           <TimeBar from={s.startedAt} to={s.endsAt} />
-          <p className="bans">{s.bans.length ? <>Banidos: {s.bans.map(b => champion(b)?.name).join(', ')}</> : 'Os banimentos aparecem quando todos terminarem.'}</p>
         </header>
         <div className="subject">
           {(locked ?? hover) && <p><strong>{(locked ?? hover)!.name}</strong>{(locked ?? hover)!.title}</p>}
@@ -40,20 +43,38 @@ export function Select({ select: s }: { select: ChampionSelect }) {
           </button>
         )}
       </div>
-      <Team select={s} from={5} label="Adversários" />
+      <div className="side"><Team select={s} from={5} label="Adversários" /></div>
     </section>
+  )
+}
+
+function Bans({ select: s, from, label }: { select: ChampionSelect; from: number; label: string }) {
+  const bans = s.bans.slice(from, from + 5)
+  return (
+    <ul className="bans" data-side={from ? 'foe' : 'ally'} aria-label={label}>
+      {Array.from({ length: 5 }, (_, i) => {
+        // O próprio banimento aparece na hora; os demais, quando todos terminam.
+        const id = bans[i] ?? (from + i === s.me ? s.myBan : null)
+        const name = champion(id)?.name
+        return <li key={i} title={name}>{id && <><Art kind="tiles" id={id} /><span className="sr">{name}</span></>}</li>
+      })}
+    </ul>
   )
 }
 
 function Team({ select: s, from, label }: { select: ChampionSelect; from: number; label: string }) {
   return (
-    <ul className="team" aria-label={label} data-side={from ? 'foe' : 'ally'}>
-      {s.slots.slice(from, from + 5).map((slot, i) => (
-        <li key={i} data-active={s.active === from + i} data-me={s.me === from + i}>
-          {slot.champion && <Art kind="tiles" id={slot.champion} skin={slot.skin} />}
-          <span><strong>{champion(slot.champion)?.name ?? (s.active === from + i ? 'Escolhendo…' : ROLE[slot.role])}</strong><small>{slot.name}</small></span>
-        </li>
-      ))}
+    <ul className="team" aria-label={label}>
+      {s.slots.slice(from, from + 5).map((slot, i) => {
+        const cell = from + i
+        const active = s.active === cell
+        return (
+          <Banner
+            key={cell} side={from ? 'foe' : 'ally'} champion={slot.champion} skin={slot.skin} active={active} me={s.me === cell}
+            title={champion(slot.champion)?.name ?? (active ? 'Escolhendo…' : ROLE[slot.role])} detail={slot.name}
+          />
+        )
+      })}
     </ul>
   )
 }

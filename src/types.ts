@@ -16,15 +16,16 @@ export interface ChampionSelect {
   me: number
   turn: number
   active: number | null
-  bans: string[]
+  bans: (string | null)[]
   myBan: string | null
   hover: string | null
   spells: [string, string]
   runePage: string
   runePages: string[]
+  chat: string
 }
 export interface Player { name: string; champion: string; skin: number; ally: boolean; me: boolean }
-export interface Match { startedAt: number; endsAt: number | null; mode: string; players: Player[] }
+export interface Match { startedAt: number; endsAt: number | null; mode: string; chat: string; players: Player[] }
 export interface PlayerResult extends Player { kills: number; deaths: number; assists: number; damage: number; gold: number; cs: number }
 export interface MatchResult { id: string; playedAt: number; durationSecs: number; mode: string; win: boolean; players: PlayerResult[] }
 
@@ -47,7 +48,7 @@ export interface View {
   diagnostics: { applied: number; stale: number; unknown: number; resyncs: number }
 }
 
-export interface Settings { motion: 'system' | 'reduced' | 'full'; fullscreen: boolean; socialOpen: boolean; matchAlert: boolean }
+export interface Settings { motion: 'system' | 'reduced' | 'full'; fullscreen: boolean; socialOpen: boolean; matchAlert: boolean; backdrop: string }
 export interface Champion { id: string; name: string; title: string; tags: string[]; skins: { num: number; name: string }[] }
 export interface Catalog { version: string; champions: Champion[]; spells: { id: string; name: string }[] }
 export interface Profile { name: string; tag: string; level: number; queues: { queue: string; tier: string; points: number; wins: number; losses: number }[] }

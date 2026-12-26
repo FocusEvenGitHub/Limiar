@@ -1,29 +1,20 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { DemoPanel } from './demo'
+import { type Page, Rail } from './rail'
 import { Flow } from './screens/flow'
 import { Social } from './social'
 import { Stage } from './stage'
-import { clearError, reportReady, saveSettings, useStore } from './store'
-import type { Phase } from './types'
+import { clearError, reportReady, saveSettings, useLoad, useStore } from './store'
+import { get } from './transport'
 
-const PAGES = {
-  profile: { label: 'Perfil', Screen: lazy(() => import('./screens/profile')) },
-  collection: { label: 'Coleção', Screen: lazy(() => import('./screens/collection')) },
-  clash: { label: 'Clash', Screen: lazy(() => import('./screens/clash')) },
-  settings: { label: 'Ajustes', Screen: lazy(() => import('./screens/settings')) },
+const SCREENS = {
+  profile: lazy(() => import('./screens/profile')),
+  collection: lazy(() => import('./screens/collection')),
+  clash: lazy(() => import('./screens/clash')),
+  settings: lazy(() => import('./screens/settings')),
 }
-type Page = keyof typeof PAGES | null
-
-const PLAY: Record<Phase['name'], string> = {
-  home: 'Jogar',
-  lobby: 'Lobby',
-  matchmaking: 'Na fila',
-  readyCheck: 'Partida encontrada',
-  championSelect: 'Seleção',
-  loading: 'Carregando',
-  inGame: 'Em partida',
-  postGame: 'Resultado',
-}
+/** Fases que pedem a tela inteira. Lobby, fila e aceite acontecem na barra, sem interromper a navegação. */
+const IMMERSIVE = ['championSelect', 'loading', 'inGame', 'postGame']
 
 export function App() {
   const name = useStore(s => s.view?.phase.name)
@@ -33,14 +24,14 @@ export function App() {
   const [page, setPage] = useState<Page>(null)
   const main = useRef<HTMLElement>(null)
   const loaded = name !== undefined
+  const scene = name && IMMERSIVE.includes(name) ? name : 'home'
 
   useEffect(() => { document.documentElement.dataset.motion = settings.motion }, [settings.motion])
-  // Mudança de estado do jogo sempre traz o jogador de volta ao fluxo.
-  useEffect(() => { setPage(null) }, [name])
+  useEffect(() => { if (scene !== 'home') setPage(null) }, [scene])
   useEffect(() => { if (loaded) requestAnimationFrame(() => void reportReady()) }, [loaded])
   useEffect(() => {
     main.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true })
-  }, [name, page])
+  }, [scene, page])
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'F11') return
@@ -51,23 +42,21 @@ export function App() {
     return () => removeEventListener('keydown', onKey)
   }, [settings.fullscreen])
 
-  const Screen = page && PAGES[page].Screen
+  const Screen = page && SCREENS[page]
+  const found = name === 'readyCheck'
   return (
     <div className="app" data-phase={name ?? 'home'} data-page={page ?? 'flow'}>
       <Stage />
-      <nav aria-label="Principal">
-        <p className="brand">Limiar</p>
-        <button className="nav-play" aria-current={!page ? 'page' : undefined} onClick={() => setPage(null)}>{PLAY[name ?? 'home']}</button>
-        {(Object.keys(PAGES) as (keyof typeof PAGES)[]).map(key => (
-          <button key={key} aria-current={page === key ? 'page' : undefined} onClick={() => setPage(key)}>{PAGES[key].label}</button>
-        ))}
-        <p className="legal-short">Projeto não oficial, sem endosso da Riot Games.</p>
-      </nav>
-      <main ref={main} key={page ?? name}>
+      <main ref={main} key={page ?? scene} inert={found}>
         {!loaded ? !error && <p className="muted">Abrindo…</p> : Screen ? <Suspense fallback={null}><Screen /></Suspense> : <Flow />}
       </main>
-      {loaded && <Social />}
-      <DemoPanel />
+      {loaded && <Social key={`social-${scene}`} compact={!page && (scene === 'championSelect' || scene === 'loading')} />}
+      {found && <div className="veil" aria-hidden />}
+      {loaded && <Rail page={page} go={setPage} />}
+      <div className="corner">
+        <DemoPanel />
+        {loaded && (page || (scene !== 'championSelect' && scene !== 'loading')) && <ProfileChip current={page === 'profile'} onOpen={() => setPage('profile')} />}
+      </div>
       <div className="status" role="status">
         {connection === 'reconnecting' && <p>Conexão perdida. Reconectando; as ações voltam em instantes.</p>}
         {connection === 'incompatible' && <p>Versão do cliente não suportada. As ações estão bloqueadas.</p>}
@@ -76,5 +65,14 @@ export function App() {
         {error && <p>{error} <button onClick={clearError}>Fechar</button></p>}
       </div>
     </div>
+  )
+}
+
+function ProfileChip({ current, onOpen }: { current: boolean; onOpen: () => void }) {
+  const profile = useLoad(() => get('profile'))
+  return (
+    <button className="chip" aria-label="Perfil" aria-current={current ? 'page' : undefined} onClick={onOpen}>
+      <strong>{profile?.name}</strong><small>{profile?.queues[0]?.tier}</small>
+    </button>
   )
 }

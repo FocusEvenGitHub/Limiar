@@ -47,7 +47,11 @@ Nesse caso, a reconexão com snapshot continua válida, mas a detecção de lacu
 
 - `share()` preserva a identidade das partes iguais do `View`; cada componente só redesenha quando o trecho dele muda.
 - Perfil, Coleção, Clash e Ajustes são carregados sob demanda.
-- O fundo (`stage.tsx`) é permanente: duas folhas inclinadas abrem e fecham conforme a fase, só com `transform`.
+- **A barra avança** (`stage.tsx` e `rail.tsx`): fina na Home, abre para o time na seleção, avança no carregamento e cobre
+  a tela na partida. Só `transform`; as posições por fase são `--l` e `--r`, em `styles.css`. Motivo: [ADR 0006](adr/0006-barra-que-avanca.md).
+- **Um botão, um lugar** (`Dock`): jogar, procurar, aceitar e jogar de novo. Lobby, fila e aceite não trocam de tela.
+- **Zonas fixas:** navegação à esquerda, perfil no canto superior direito, social no inferior direito.
+- **`Banner`** é a mesma faixa de jogador na seleção, no carregamento e no resultado.
 
 ## Ponte de desenvolvimento
 
