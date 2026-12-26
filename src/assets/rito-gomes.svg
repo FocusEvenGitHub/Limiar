@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 64" role="img" aria-label="Rito Gomes, estúdio fictício">
+  <!-- Desenho original do Limiar: um RG com uma vela de ritual no lugar da foto. -->
+  <rect x="2" y="4" width="92" height="56" rx="7" fill="#f0e8dc" />
+  <path d="M9 4h78a7 7 0 0 1 7 7v4H2v-4a7 7 0 0 1 7-7z" fill="#ff6b4a" />
+  <rect x="10" y="21" width="28" height="32" rx="2" fill="#2d2437" />
+  <path d="M24 23.500c4.500 4.500 5 6.500 5 8.200a5 5 0 0 1-10 0c0-1.700.5-3.700 5-8.200z" fill="#f2c14e" />
+  <path d="M24 29.500c1.700 1.700 2 2.500 2 3.400a2 2 0 0 1-4 0c0-.9.3-1.700 2-3.400z" fill="#ff6b4a" />
+  <path d="M19.500 39h9v14h-9z" fill="#f0e8dc" />
+  <path d="M28.500 39v5.500a1.500 1.500 0 0 1-3 0V39z" fill="#b9adc3" />
+  <path d="M46 24h38M46 32h26" stroke="#2d2437" stroke-width="4" stroke-linecap="round" />
+  <path d="M69 53v-4a4 4 0 0 1 8 0v4M64 53v-4a9 9 0 0 1 18 0v4M59 53v-3M73 53v-3M87 53v-3" fill="none" stroke="#54325a" stroke-width="2" stroke-linecap="round" />
+  <path d="M46 48h6" stroke="#ff6b4a" stroke-width="4" stroke-linecap="round" />
+</svg>

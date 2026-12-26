@@ -4,20 +4,18 @@ Diário para retomar o trabalho. O plano está no [ROADMAP.md](ROADMAP.md) e o d
 
 ## Última atividade concluída
 
-Spec 013: estabilidade e medições. Com ela, todas as specs do roadmap viável estão implementadas.
+Spec 014: licença Apache-2.0, `NOTICE`, créditos e a identidade da Rito Gomes.
 
 ## Em execução
 
-Nada. A cópia de trabalho `.worktrees/core` está em `feat/013-stability`.
+Nada. A cópia de trabalho `.worktrees/core` está em `feat/014-license-and-rito-gomes`.
 
 ## Próximas tarefas
 
-1. Henry: revisar e integrar os PRs #3 a #10, nesta ordem.
-2. Henry: escolher a licença e testar em um PC com Windows.
+1. Henry: testar em um PC com Windows (várias janelas, aviso de segunda abertura e medições).
 
 ## Bloqueios
 
-- **Licença do repositório:** depende do Henry (sugestão: Apache-2.0, com `NOTICE` excluindo marcas e artes da Riot).
 - **PC com Windows:** só há a máquina virtual do CI.
 
 ## Testes
@@ -38,14 +36,9 @@ Nada. A cópia de trabalho `.worktrees/core` está em `feat/013-stability`.
 ## Commits e PRs
 
 - PR #1 (spec 002) e PR #2 (spec 003): integrados.
-- PR #3 (spec 004): pronto para revisão.
-- PR #4 (spec 005): empilhado sobre o PR #3.
-- PR #5 (spec 006): empilhado sobre o PR #4.
-- PR #6 (specs 007 e 008): empilhado sobre o PR #5.
-- PR #7 (spec 009): empilhado sobre o PR #6.
-- PR #8 (specs 010 e 011): empilhado sobre o PR #7.
-- PR #9 (spec 012): empilhado sobre o PR #8.
-- PR #10 (spec 013): empilhado sobre o PR #9.
+- PRs #3 a #10 (specs 004 a 013): aprovados pelo Henry. Do #4 em diante, cada um foi integrado no ramo do anterior, e não na `main`.
+- PR #11: leva as specs 005 a 013 para a `main`, sem código novo.
+- PR #12 (spec 014): licença, créditos e Rito Gomes.
 
 ## Decisões tomadas autonomamente
 

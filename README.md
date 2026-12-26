@@ -9,7 +9,7 @@ dinheiro real. A única rede usada é o Data Dragon, para imagens de campeões.
 **Hoje:** contas locais com senha própria, uma janela por conta. As contas do mesmo computador viram amigas, conversam, formam
 grupo e jogam a mesma partida, do convite ao resultado; participantes simulados completam os lugares. Jogar rende experiência,
 moedas fictícias e pontos de ranking, e as moedas compram campeões e visuais. Não há gameplay: o carregamento leva ao resultado.
-**A caminho:** licença e testes em um PC com Windows. A ordem está no [roadmap](ROADMAP.md).
+**A caminho:** testes em um PC com Windows. A ordem está no [roadmap](ROADMAP.md).
 
 ## Demonstração com duas contas
 
@@ -84,7 +84,25 @@ docker compose exec dev scripts/measure.sh               # RAM, CPU e inicializa
 [Arquitetura](docs/ARCHITECTURE.md) · [Regras da Riot](docs/API_CAPABILITIES.md) · [Segurança](docs/SECURITY.md) ·
 [Performance](docs/PERFORMANCE.md) · [Decisões](docs/adr/) · [Specs](specs/README.md) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
 
+## Rito Gomes
+
+<img src="src/assets/rito-gomes.svg" width="120" alt="Carteira de identidade com uma vela no lugar da foto">
+
+A temporada e a copa da demonstração são "da" Rito Gomes, um estúdio fictício e uma brincadeira com o nome da Riot Games. Ela não
+existe e não tem vínculo com a Riot. O símbolo é original: um RG com uma vela de ritual no lugar da foto.
+
+## Créditos e licença
+
+- Conceito visual inspirado no [redesign publicado pela Studio Fifty](https://www.youtube.com/watch?v=ujFNxy8Wc2o), que não participa
+  do projeto nem o endossa.
+- Código original sob a [Apache-2.0](LICENSE). Ela **não** cobre marcas, personagens, imagens e demais propriedades da Riot Games,
+  inclusive as artes nas capturas acima: veja o [NOTICE](NOTICE).
+- Fontes e bibliotecas mantêm as próprias licenças, em [licenses/](licenses/).
+
 ## Aviso legal
+
+O Limiar é um projeto educacional, independente e não oficial.
+
 
 Limiar is not endorsed by Riot Games and does not reflect the views or opinions of Riot Games or anyone officially
 involved in producing or managing Riot Games properties. Riot Games and all associated properties are trademarks or

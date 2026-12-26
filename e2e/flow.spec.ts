@@ -225,6 +225,7 @@ test('painel social vazio e páginas', async ({ page }) => {
   await expect(page.getByText('use o cliente oficial')).toBeVisible()
   await click(page, 'Ajustes')
   await expect(page.getByText('Limiar is not endorsed by Riot Games')).toBeVisible()
+  await expect(page.getByText('Código sob a licença Apache-2.0')).toBeVisible()
   await page.getByLabel('Animações').selectOption('reduced')
   await expect(page.locator('html')).toHaveAttribute('data-motion', 'reduced')
   expect(await page.locator('.leaf-left').evaluate(e => getComputedStyle(e).transitionDuration)).toBe('0s')
@@ -257,6 +258,7 @@ test('duas contas em duas janelas do mesmo mundo', async ({ page }) => {
   if (!process.env.SHOTS) await other.route('https://ddragon.leagueoflegends.com/**', route => route.abort())
   await other.goto(page.url())
   await expect(other.getByText('Não use a senha da sua conta Riot')).toBeVisible()
+  await expect(other.getByText('Estúdio fictício, sem vínculo com a Riot Games')).toBeVisible()
   await shot(other, '20-entrada')
   // A conta da primeira janela não abre na segunda.
   await signIn(other, 'visitante')
