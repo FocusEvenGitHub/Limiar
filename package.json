@@ -2,6 +2,10 @@
   "name": "limiar",
   "private": true,
   "version": "0.1.0",
+  "description": "Cliente desktop educacional, independente e não oficial, com partidas simuladas",
+  "license": "Apache-2.0",
+  "author": "FocusEven",
+  "repository": "github:FocusEvenGitHub/Limiar",
   "type": "module",
   "scripts": {
     "dev": "vite",

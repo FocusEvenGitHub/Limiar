@@ -3,6 +3,10 @@ name = "limiar-client"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Núcleo do Limiar: contas, regras e partidas simuladas"
 
 [features]
 # Servidor WebSocket local usado pelo navegador em desenvolvimento e pelo Playwright.

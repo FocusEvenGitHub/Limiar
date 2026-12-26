@@ -3,6 +3,10 @@ name = "limiar"
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Limiar: cliente desktop educacional e não oficial"
 
 [features]
 custom-protocol = ["tauri/custom-protocol"]
