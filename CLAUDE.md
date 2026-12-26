@@ -1,6 +1,7 @@
 # CLAUDE.md — Limiar
 
-Cliente desktop não oficial para LoL. Uso pessoal. Na v0.1 tudo é simulado.
+Projeto educacional e de portfólio: o conceito de cliente do Studio Fifty como aplicativo desktop funcional e independente.
+Contas, economia, social e regras são reais e persistentes; só a partida é simulada, sem gameplay. Andamento em `PROGRESS.md`.
 
 ## Stack (conferida)
 
@@ -32,9 +33,9 @@ Tudo no container `dev`; a lista completa está no README. Um teste só:
 
 ## Segurança
 
-- **Integração real só com aprovação do Henry**, depois dos portões em `docs/API_CAPABILITIES.md`.
+- **Sem integração com a Riot** (LCU, Riot API, RSO) e sem dinheiro real. Retomar exige decisão do Henry e ADR nova.
 - Nunca: ler memória, injetar, alterar arquivos do jogo, contornar o Vanguard, automatizar aceite, ban ou escolha.
-- Nunca registrar tokens em log nem guardar credenciais. Chat não vai para o disco.
+- Nunca pedir a senha da Riot. Da conta do Limiar, gravar só o hash; senha nunca em log, erro ou `View`.
 - Nunca ler ou imprimir `.env`. Schema só por migração nova em `storage.rs`. Commit e push só com pedido.
 
 ## Versão e documentação

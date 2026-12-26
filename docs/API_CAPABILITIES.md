@@ -1,6 +1,19 @@
-# Matriz de viabilidade das integrações
+# Regras da Riot e integrações descartadas
 
-Pesquisa feita em 2026-12-25. Reconferir antes de habilitar qualquer integração real.
+> **2026-12-26:** o objetivo definitivo do Limiar não inclui integração real. Este documento guarda a pesquisa que explica o
+> motivo e as regras que **continuam valendo** para um projeto independente.
+
+## O que ainda vale sem integração
+
+- **Semelhança e registro:** as regras "in style or function" e de registro falam de produtos para jogadores, não só de quem usa a API.
+  Ser educacional e não ter integração reduz a exposição, mas não encontramos uma isenção. O repositório é público.
+- **Marcas:** sem logotipos, emblemas, ícones ou molduras da Riot. RP e IP são nomes de moedas dela: as telas precisam dizer que os
+  saldos são fictícios.
+- **Artes:** as imagens do Data Dragon são baixadas durante o uso e não ficam no repositório; `catalog.json`, com nomes de campeões e
+  visuais, fica. O aviso legal precisa estar visível no app e no README.
+- **Não verificado:** a política geral da Riot para projetos de fãs não foi lida. Conferir antes de divulgar o projeto.
+
+Pesquisa feita em 2026-12-25.
 
 ## O que as fontes oficiais dizem
 
@@ -21,7 +34,7 @@ Pesquisa feita em 2026-12-25. Reconferir antes de habilitar qualquer integraçã
 Não encontramos regra que cite nominalmente clientes alternativos, lobby, fila, aceite, chat ou espólios.
 Ausência de regra **não** é autorização.
 
-## Matriz
+## Matriz (histórico)
 
 Viabilidade: **Oficial** (API suportada), **Só LCU** (tecnicamente conhecida, sem suporte e sem autorização confirmada),
 **Vedada** (contraria regra ou decisão do projeto).
@@ -65,32 +78,9 @@ Conferido em 2026-12-26 nos [Docs LoL](https://developer.riotgames.com/docs/lol)
 - **O que o RSO entrega:** identifica quem entrou. Não encontramos indicação de que permita comprar, entrar na fila ou abrir o jogo.
 - **Tela de login própria:** vedada pelo projeto, que não coleta credenciais da Riot.
 
-## Portões para sair da simulação
+## Integrações encerradas
 
-O projeto é de uso pessoal (decisão de 2026-12-26).
+A leitura local pela LCU, a Riot API, o RSO e as ações no cliente oficial saíram do roadmap por decisão do Henry em 2026-12-26.
+Nada disso foi implementado. Retomar qualquer uma exige nova decisão dele, nova pesquisa e uma ADR.
 
-1. Apresentar as limitações ao Henry e obter aprovação por integração.
-2. Começar por leitura; ações vêm depois e sempre partem de um clique do jogador.
-3. **Antes de distribuir a qualquer outra pessoa:** registrar o produto no Developer Portal, descrever os endpoints e
-   perguntar expressamente sobre a regra de semelhança "in style or function".
-
-Uso pessoal reduz a exposição, mas não é uma isenção: não encontramos exceção para ele nas regras da LCU, e o risco
-para a conta é de quem usa. Em caso de dúvida, consultar a Riot antes de habilitar ações.
-
-## Proposta para a v0.3: leitura local
-
-**Estado: adiada pelo Henry em 2026-12-26 ("ainda não"). Nada implementado.**
-
-O cliente oficial aberto grava um arquivo local (lockfile) com porta e senha temporária. O app leria esse arquivo e faria
-consultas em `127.0.0.1`. Primeira etapa, só leitura: conexão, fase da partida, nome do invocador e ranking.
-
-Limitações:
-
-- **O cliente oficial precisa continuar aberto.** O Limiar seria outra tela para ele, não um substituto.
-- **A senha do lockfile dá acesso à sessão da conta.** Ficaria só na memória do Rust, sem log e sem chegar à interface.
-- **Sem suporte da Riot.** Endpoints podem mudar em qualquer atualização; a versão desconhecida bloquearia o recurso.
-- **Risco para a conta.** Não encontramos autorização nem exceção para uso pessoal. Não é possível garantir ausência de punição.
-- **Só dá para testar no Windows**, com o jogo instalado. O computador de desenvolvimento é Linux.
-- **Sem numeração de eventos garantida.** A perda de um evento só seria corrigida na próxima mudança ou reconexão.
-
-Ficaria de fora: qualquer escrita (lobby, fila, aceite, seleção, chat) e qualquer dado de jogadores ocultos.
+O login do Limiar é próprio e local ([ADR 0009](adr/0009-login-com-senha-propria.md)). O app nunca pede nem recebe credenciais da Riot.
