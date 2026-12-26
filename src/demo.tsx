@@ -15,8 +15,7 @@ export function DemoPanel() {
     <details className="demo">
       <summary>Demonstração</summary>
       <div>
-        <p>Tudo aqui é simulado. Nada é enviado ao League of Legends.</p>
-        <h2>Provocar falhas</h2>
+        <p className="muted">Provoca falhas de conexão para mostrar como o Limiar se recupera. Tudo é simulado, e nada é enviado ao League of Legends.</p>
         {FAULTS.map(([fault, label]) => <button key={fault} onClick={() => void simulate(fault)}>{label}</button>)}
         {d && (
           <dl>

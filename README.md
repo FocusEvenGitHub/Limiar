@@ -30,10 +30,11 @@ moedas fictícias e pontos de ranking, e as moedas compram campeões e visuais. 
 | ![Loja com saldos e preços fictícios](docs/screenshots/loja.jpg) | ![Coleção de campeões](docs/screenshots/colecao.jpg) |
 | **Entrada** | **Perfil e extrato** |
 | ![Tela de entrada com nome e senha do Limiar](docs/screenshots/entrada.jpg) | ![Perfil com nível, histórico e extrato](docs/screenshots/perfil.jpg) |
-| **Análise, com perfil inventado** | |
-| ![Página de análise com ranking, evolução, campeões e itens](docs/screenshots/analise.jpg) | |
+| **Análise, com perfil inventado** | **Carregamento** |
+| ![Página de análise com ranking, evolução, campeões e itens](docs/screenshots/analise.jpg) | ![Carregamento no vale, com os dois times](docs/screenshots/carregamento.jpg) |
 
-Dados, saldos e jogadores são fictícios. As artes de campeões são da Riot Games, obtidas pelo Data Dragon.
+Dados, saldos e jogadores são fictícios. As artes de campeões são da Riot Games, obtidas pelo Data Dragon. As cenas da Home e do
+carregamento são originais do Limiar: código em `scripts/scenes.glsl`, renderizado por `scripts/scenes.sh`.
 
 ## Rodar
 
@@ -77,7 +78,7 @@ docker compose exec dev npx tauri build --target x86_64-pc-windows-gnu --bundles
 
 O instalador, sem assinatura, sai em `target/x86_64-pc-windows-gnu/release/bundle/nsis/`.
 
-O selo **Demonstração**, no canto superior direito, provoca quedas e eventos defeituosos.
+**Demonstração**, em Ajustes, provoca quedas e eventos defeituosos.
 
 ## Testes
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.2 (em andamento) — acabamento visual (spec 016)
+
+- Home com três cenas originais do Limiar. O card escolhido leva a cena ao fundo da tela, e o visual escolhido na Coleção continua valendo.
+- Carregamento em tela cheia, no vale entre os dois lados. As folhas fecham ao sair da seleção e abrem na cena.
+- Símbolo próprio para cada página de runas, emblema com a classe do campeão e elmo nos banimentos vazios.
+- A partida encontrada chega como um anel de luz que sai do botão. A troca de fundo é cruzada.
+- A busca da seleção é um ícone que abre o campo. A demonstração passou para Ajustes.
+
 ## v1.1 (em andamento) — Limiar Analytics (spec 015)
 
 - Página **Análise**: perfil por Riot ID e servidor, com ranking, histórico, maestria, KDA, vitórias, farm, itens, runas, evolução e

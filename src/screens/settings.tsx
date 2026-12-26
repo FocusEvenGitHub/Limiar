@@ -1,3 +1,4 @@
+import { DemoPanel } from '../demo'
 import { RitoGomes } from '../rito-gomes'
 import { saveSettings, useStore } from '../store'
 import { AccountSettings } from './account'
@@ -17,8 +18,12 @@ export default function Settings() {
             <option value="system">Seguir o sistema</option><option value="reduced">Reduzidas</option><option value="full">Completas</option>
           </select>
         </label>
+        <p>Fundo da Home: {settings.backdrop ? 'o visual que você escolheu na Coleção. ' : 'as cenas do Limiar. Na Coleção, dá para usar um visual.'}
+          {settings.backdrop && <button className="quiet" onClick={() => void saveSettings({ backdrop: '' })}>Usar as cenas do Limiar</button>}
+        </p>
       </div>
       <AccountSettings />
+      <DemoPanel />
       <h2>Sobre</h2>
       <p>Limiar é um projeto educacional, independente e não oficial. O conceito visual é inspirado no redesign publicado pela Studio Fifty.</p>
       <RitoGomes />

@@ -1,18 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { Art } from '../art'
 import { Banner } from '../banner'
-import { ROLE, matches } from '../format'
-import { Icon, type IconName } from '../icons'
+import { CLASSES, ROLE, RUNE, matches } from '../format'
+import { Icon } from '../icons'
 import { TeamChat } from '../social'
 import { act, champion, skinName, useLoad, useStore } from '../store'
 import { TimeBar, Timer } from '../timer'
 import { get } from '../transport'
 import type { ChampionSelect } from '../types'
-
-const TAGS: [string, string, IconName][] = [
-  ['Fighter', 'Lutador', 'fighter'], ['Tank', 'Tanque', 'tank'], ['Mage', 'Mago', 'mage'],
-  ['Assassin', 'Assassino', 'assassin'], ['Marksman', 'Atirador', 'bottom'], ['Support', 'Suporte', 'heart'],
-]
 
 export function Select({ select: s }: { select: ChampionSelect }) {
   const me = s.slots[s.me]!
@@ -67,7 +62,7 @@ function Bans({ select: s, from, label }: { select: ChampionSelect; from: number
         // O próprio banimento aparece na hora; os demais, quando todos terminam.
         const id = bans[i] ?? (from + i === s.me ? s.myBan : null)
         const name = champion(id)?.name
-        return <li key={i} title={name}>{id && <><Art kind="tiles" id={id} /><span className="sr">{name}</span></>}</li>
+        return <li key={i} title={name}>{id ? <><Art kind="tiles" id={id} /><span className="sr">{name}</span></> : <Icon name="helm" />}</li>
       })}
     </ul>
   )
@@ -101,9 +96,13 @@ function Picker({ select: s }: { select: ChampionSelect }) {
   const found = champions.filter(c => (s.step === 'ban' || owned?.champions.includes(c.id)) && (!tag || c.tags.includes(tag)) && matches(c.name, query))
   return (
     <div className="picker">
-      <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar campeão" aria-label="Buscar campeão" />
+      <label className="search" data-filled={query !== ''}>
+        <Icon name="search" />
+        <span aria-hidden>{CLASSES.find(([key]) => key === tag)?.[1] ?? 'Todos os campeões'}</span>
+        <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Buscar campeão" aria-label="Buscar campeão" />
+      </label>
       <div className="classes" role="group" aria-label="Filtrar por classe">
-        {TAGS.map(([key, label, icon]) => (
+        {CLASSES.map(([key, label, icon]) => (
           <button key={key} title={label} aria-label={label} aria-pressed={tag === key} onClick={() => setTag(tag === key ? '' : key)}><Icon name={icon} /></button>
         ))}
       </div>
@@ -152,6 +151,7 @@ function Loadout({ select: s }: { select: ChampionSelect }) {
         <button aria-label="Próximo visual" disabled={index === skins.length - 1} onClick={() => wear(skins[index + 1])}><Icon name="chevron" /></button>
       </div>
       <div className="loadout">
+        <span className="rune"><Icon name={RUNE[s.runePage] ?? 'conqueror'} /></span>
         <select aria-label="Página de runas" value={s.runePage} onChange={e => void act({ type: 'setRunes', page: e.target.value })}>
           {s.runePages.map(page => <option key={page} value={page}>Runas: {page}</option>)}
         </select>

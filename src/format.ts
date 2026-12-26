@@ -1,3 +1,4 @@
+import type { IconName } from './icons'
 import type { Mode, PlayerResult, Profile, Presence, Role } from './types'
 
 export const clock = (seconds: number) => {
@@ -38,3 +39,10 @@ export function highlight(player: PlayerResult, team: PlayerResult[]): string {
 /** Posição em uma fila ranqueada simulada. */
 export const standing = (queue?: Pick<Profile['queues'][number], 'tier' | 'points'>) =>
   queue?.tier ? `${queue.tier} · ${queue.points} ${queue.points === 1 ? 'ponto' : 'pontos'}` : 'Sem classificação'
+
+/** Símbolo próprio de cada página de runas da simulação. */
+export const RUNE: Record<string, IconName> = { Conquistador: 'conqueror', Eletrocutar: 'electrocute', 'Invocar Aery': 'aery', Guardião: 'guardian' }
+export const CLASSES: [tag: string, label: string, icon: IconName][] = [
+  ['Fighter', 'Lutador', 'fighter'], ['Tank', 'Tanque', 'tank'], ['Mage', 'Mago', 'mage'],
+  ['Assassin', 'Assassino', 'assassin'], ['Marksman', 'Atirador', 'bottom'], ['Support', 'Suporte', 'heart'],
+]

@@ -333,7 +333,7 @@ async fn two_accounts_are_isolated_and_each_has_one_window() {
     let mut settings = ana.get("settings").await;
     settings["backdrop"] = json!("Ahri:1");
     ana.ask(json!({ "type": "saveSettings", "settings": settings })).await.unwrap();
-    assert_eq!(bia.get("settings").await["backdrop"], "Kindred:0");
+    assert_eq!(bia.get("settings").await["backdrop"], "");
 
     // Fase, loja e conversa de uma não aparecem na outra.
     ana.send(Command::CreateLobby { mode: Mode::Aram }).await.unwrap();
