@@ -1,14 +1,16 @@
 // Espelho dos tipos de `crates/client`. Os testes de ponta a ponta usam o núcleo real e acusam divergências.
-export type Mode = 'draft' | 'rankedSolo' | 'rankedFlex' | 'aram'
+export type Mode = 'draft' | 'rankedSolo' | 'rankedFlex' | 'aram' | 'practice' | 'bots' | 'custom'
+export type Level = 'easy' | 'medium' | 'hard'
+export type LobbySeat = { kind: 'empty' } | { kind: 'person'; id: string } | { kind: 'bot'; level: Level }
 export type Role = 'top' | 'jungle' | 'mid' | 'bottom' | 'support' | 'fill'
 export type Presence = 'online' | 'inParty' | 'inGame' | 'offline'
 
 export interface Member { id: string; name: string; me: boolean; leader: boolean; roles: [Role, Role] }
-export interface Lobby { mode: Mode; modeLabel: string; limit: number; members: Member[]; invited: string[]; notice: string | null }
+export interface Lobby { mode: Mode; modeLabel: string; limit: number; members: Member[]; invited: string[]; level: Level | null; seats: LobbySeat[]; bans: boolean; notice: string | null }
 export interface Queue { modeLabel: string; startedAt: number; estimateSecs: number; members: Member[]; limit: number; notice: string | null }
 export interface ReadyCheck { modeLabel: string; startedAt: number; endsAt: number; accepted: boolean; ready: number }
 export interface Invite { party: string; from: string; modeLabel: string; endsAt: number }
-export interface Slot { name: string; role: Role; champion: string | null; hover: string | null; skin: number }
+export interface Slot { name: string; role: Role; champion: string | null; hover: string | null; skin: number; empty: boolean }
 export interface ChampionSelect {
   step: 'ban' | 'pick' | 'final'
   startedAt: number
@@ -18,6 +20,8 @@ export interface ChampionSelect {
   active: number | null
   bans: (string | null)[]
   myBan: string | null
+  banning: boolean
+  free: boolean
   spells: [string, string]
   runePage: string
   runePages: string[]
@@ -71,6 +75,10 @@ export type Command =
   | { type: 'invite'; friend: string }
   | { type: 'answerInvite'; party: string; accept: boolean }
   | { type: 'setRoles'; roles: [Role, Role] }
+  | { type: 'takeSeat'; seat: number }
+  | { type: 'setBot'; seat: number; level: Level | null }
+  | { type: 'setLevel'; level: Level }
+  | { type: 'setBans'; on: boolean }
   | { type: 'hover' | 'ban' | 'pick'; champion: string }
   | { type: 'setSpells'; spells: [string, string] }
   | { type: 'setRunes'; page: string }

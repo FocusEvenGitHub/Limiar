@@ -90,7 +90,11 @@ function Loading({ match }: { match: Match }) {
   )
 }
 
-function Rewards({ result: { reward: r, ranking } }: { result: MatchResult }) {
+const PRACTICE = 'Treino'
+
+function Rewards({ result }: { result: MatchResult }) {
+  const { reward: r, ranking } = result
+  if (r?.xp === 0) return <p className="rewards" role="status"><em>{result.mode === PRACTICE ? 'O treino não é gravado e não rende recompensa.' : 'Partidas personalizadas não rendem recompensa.'}</em></p>
   if (!r) return <p className="notice" role="status">Esta partida não pôde ser gravada: não rendeu IP nem experiência.</p>
   return (
     <p className="rewards" role="status">
@@ -108,8 +112,8 @@ function PostGame({ result }: { result: MatchResult }) {
   return (
     <section className="post" data-win={result.win}>
       <header>
-        <h1 tabIndex={-1}>{result.win ? 'Vitória' : 'Derrota'}</h1>
-        <p><strong>{result.mode}</strong>Duração simulada de {Math.round(result.durationSecs / 60)} minutos</p>
+        <h1 tabIndex={-1}>{result.mode === PRACTICE ? 'Treino concluído' : result.win ? 'Vitória' : 'Derrota'}</h1>
+        <p>{result.mode !== PRACTICE && <strong>{result.mode}</strong>}Duração simulada de {Math.round(result.durationSecs / 60)} minutos</p>
       </header>
       <Rewards result={result} />
       {board ? <Scoreboard result={result} /> : (

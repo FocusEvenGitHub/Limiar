@@ -1,8 +1,8 @@
 use limiar_client::{
     champion_select::{ChampionSelect, Step},
-    core::{AppError, Command, Connection, Fault, Phase},
+    core::{AppError, Command, Connection, Fault, MatchResult, Phase},
     gameflow::View,
-    matchmaking::{Lobby, Mode, ReadyCheck, Role},
+    matchmaking::{Level, Lobby, LobbySeat, Mode, ReadyCheck, Role},
     session::{Request, Session},
     social::{Presence, Relation},
     storage::Storage,
@@ -669,4 +669,117 @@ async fn ten_accounts_start_at_once_without_simulated_players() {
         let select = app.select(|_| true).await;
         assert!(select.slots.iter().all(|s| s.name.starts_with("Conta ")));
     }
+}
+
+/// Escolhe na própria vez e espera o resultado.
+async fn finish(app: &mut App, pick: &str) -> MatchResult {
+    app.until_my_pick().await;
+    app.send(Command::Pick { champion: champion(pick) }).await.unwrap();
+    let view = app.until(|v| matches!(v.phase, Phase::PostGame(_))).await;
+    let Phase::PostGame(result) = view.phase else { unreachable!() };
+    result
+}
+
+#[tokio::test(start_paused = true)]
+async fn practice_starts_at_once_with_any_champion_and_pays_nothing() {
+    let mut app = App::new().await;
+    let wallet = app.get("wallet").await;
+    app.send(Command::CreateLobby { mode: Mode::Practice }).await.unwrap();
+    app.send(Command::SetLevel { level: Level::Hard }).await.unwrap();
+    assert!(app.send(Command::SetBans { on: true }).await.is_err(), "só na personalizada");
+    let lobby = app.lobby(|l| l.level == Some(Level::Hard)).await;
+    assert_eq!((lobby.limit, lobby.seats.len()), (1, 0));
+    app.send(Command::StartQueue).await.unwrap();
+    let select = app.select(|_| true).await;
+    assert_eq!((select.step, select.banning, select.free), (Step::Pick, false, true));
+    let seated: Vec<_> = (0..10).filter(|i| !select.slots[*i].empty).collect();
+    assert_eq!(seated, [2, 7], "só quem joga e o adversário da mesma função");
+    let result = finish(&mut app, "Teemo").await;
+    assert_eq!((result.mode.as_str(), result.players.len()), ("Treino", 2));
+    let reward = result.reward.unwrap();
+    assert_eq!((reward.ip, reward.xp, reward.rp, reward.level_up), (0, 0, 0, None));
+    assert_eq!(app.get("wallet").await, wallet);
+    assert_eq!(app.get("history").await, json!([]));
+    assert_eq!(app.get("profile").await["xpInLevel"], 0);
+    app.send(Command::PlayAgain).await.unwrap();
+    assert_eq!(app.lobby(|_| true).await.level, Some(Level::Hard), "o grupo guarda o nível");
+}
+
+#[tokio::test(start_paused = true)]
+async fn bots_pay_half_and_do_not_rank() {
+    let mut app = App::new().await;
+    app.send(Command::CreateLobby { mode: Mode::Bots }).await.unwrap();
+    app.send(Command::StartQueue).await.unwrap();
+    let select = app.select(|_| true).await;
+    assert!(select.slots.iter().all(|s| !s.empty) && !select.free);
+    app.until_my_pick().await;
+    let error = app.send(Command::Pick { champion: champion("Teemo") }).await.unwrap_err();
+    assert!(error.contains("não tem este campeão"));
+    let result = finish(&mut app, "Ahri").await;
+    let reward = result.reward.unwrap();
+    assert_eq!((reward.ip, reward.xp), if result.win { (125, 100) } else { (75, 60) });
+    assert_eq!(result.ranking, None);
+    assert_eq!(app.get("history").await[0]["mode"], "Contra simulados");
+    assert_eq!(app.get("wallet").await["ip"], 1500 + reward.ip);
+}
+
+#[tokio::test(start_paused = true)]
+async fn custom_match_puts_accounts_on_opposite_teams() {
+    let world = world();
+    let mut ana = App::enter(&world, "signUp", "Ana").await;
+    let mut bia = App::enter(&world, "signUp", "Bia").await;
+    ana.befriend(&mut bia).await;
+    ana.send(Command::CreateLobby { mode: Mode::Custom }).await.unwrap();
+    let error = ana.send(Command::StartQueue).await.unwrap_err();
+    assert!(error.contains("Cada time precisa"), "{error}");
+    ana.join(&mut bia).await;
+    let person = |id| LobbySeat::Person { id };
+    let lobby = ana.lobby(|l| l.members.len() == 2).await;
+    assert_eq!((&lobby.seats[0], &lobby.seats[5]), (&person(ana.id()), &person(bia.id())), "um em cada time");
+    let bot = Command::SetBot { seat: 9, level: Some(Level::Easy) };
+    assert!(bia.send(bot.clone()).await.unwrap_err().contains("Só quem lidera"));
+    assert!(bia.send(Command::SetBans { on: false }).await.is_err());
+    ana.send(bot).await.unwrap();
+    for seat in [0, 9, 10] {
+        assert!(bia.send(Command::TakeSeat { seat }).await.is_err(), "lugar {seat} ocupado ou inexistente");
+    }
+    bia.send(Command::TakeSeat { seat: 7 }).await.unwrap();
+    let taken = Command::SetBot { seat: 7, level: Some(Level::Hard) };
+    assert!(ana.send(taken).await.unwrap_err().contains("ocupado"));
+    let lobby = ana.lobby(|l| l.seats[7] == person(bia.id())).await;
+    assert_eq!(
+        (&lobby.seats[5], &lobby.seats[9]),
+        (&LobbySeat::Empty, &LobbySeat::Bot { level: Level::Easy })
+    );
+    ana.send(Command::StartQueue).await.unwrap();
+    // Com banimentos; só os lugares ocupados banem.
+    assert_eq!(ana.select(|_| true).await.step, Step::Ban);
+    let select = ana.select(|s| s.step == Step::Pick).await;
+    assert_eq!(select.bans.iter().flatten().count(), 1, "só o simulado baniu");
+    ana.until_my_pick().await;
+    ana.send(Command::Pick { champion: champion("Ahri") }).await.unwrap();
+    let theirs = finish(&mut bia, "Jinx").await;
+    let Phase::PostGame(mine) = ana.until(|v| matches!(v.phase, Phase::PostGame(_))).await.phase else {
+        unreachable!()
+    };
+    assert_ne!(mine.win, theirs.win);
+    assert_eq!((mine.players.len(), theirs.players.iter().filter(|p| p.player.ally).count()), (3, 2));
+    assert_eq!(mine.reward.unwrap().ip, 0);
+    assert_eq!(bia.get("history").await.as_array().unwrap().len(), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn leaving_a_custom_select_returns_the_group_to_the_lobby() {
+    let world = world();
+    let mut ana = App::enter(&world, "signUp", "Ana").await;
+    let mut bia = App::enter(&world, "signUp", "Bia").await;
+    ana.befriend(&mut bia).await;
+    ana.send(Command::CreateLobby { mode: Mode::Custom }).await.unwrap();
+    ana.join(&mut bia).await;
+    ana.send(Command::SetBans { on: false }).await.unwrap();
+    ana.send(Command::StartQueue).await.unwrap();
+    assert_eq!(bia.select(|_| true).await.step, Step::Pick);
+    drop(bia);
+    let lobby = ana.lobby(|l| l.notice.is_some()).await;
+    assert_eq!((lobby.members.len(), &lobby.seats[5]), (1, &LobbySeat::Empty));
 }

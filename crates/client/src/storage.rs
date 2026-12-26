@@ -102,8 +102,7 @@ pub struct Settings {
     pub fullscreen: bool,
     pub social_open: bool,
     pub match_alert: bool,
-    /// Arte de fundo da Home, como "campeão:visual".
-    /// "Campeão:visual", ou vazio para as cenas do Limiar.
+    /// Fundo da Home: "campeão:visual", ou vazio para as cenas do Limiar.
     pub backdrop: String,
 }
 
@@ -546,9 +545,16 @@ fn finish_one(
         return serde_json::from_str(&json).map_err(AppError::storage);
     }
     let xp = balance(tx, account, "xp")?;
-    let gain = reward(xp, result.win);
-    post(tx, account, "xp", gain.xp as i64, "match", &result.id)?;
-    post(tx, account, "ip", gain.ip as i64, "match", &result.id)?;
+    let gain = reward(xp, result.win, mode.share());
+    if !mode.recorded() {
+        result.reward = Some(gain);
+        return Ok(result);
+    }
+    for (kind, amount) in [("xp", gain.xp), ("ip", gain.ip)] {
+        if amount > 0 {
+            post(tx, account, kind, amount as i64, "match", &result.id)?;
+        }
+    }
     for level in Progress::from_xp(xp).level + 1..=gain.level_up.unwrap_or(0) {
         post(tx, account, "rp", RP_PER_LEVEL as i64, "level", &level.to_string())?;
     }

@@ -41,9 +41,10 @@ impl Progress {
     }
 }
 
-/// O que uma partida rende a quem tinha `xp` antes dela.
-pub fn reward(xp: u64, win: bool) -> Reward {
+/// O que uma partida rende a quem tinha `xp` antes dela. `share` é a porcentagem que o modo paga.
+pub fn reward(xp: u64, win: bool, share: u64) -> Reward {
     let (ip, gained) = if win { (250, 200) } else { (150, 120) };
+    let (ip, gained) = (ip * share / 100, gained * share / 100);
     let (before, after) = (Progress::from_xp(xp).level, Progress::from_xp(xp + gained).level);
     Reward {
         ip,
@@ -104,8 +105,10 @@ mod tests {
 
     #[test]
     fn partida_rende_e_paga_o_nivel() {
-        assert_eq!(reward(0, true), Reward { ip: 250, rp: 100, xp: 200, level_up: Some(2) });
-        assert_eq!(reward(0, false), Reward { ip: 150, rp: 0, xp: 120, level_up: None });
-        assert_eq!(reward(449, false).level_up, Some(3));
+        assert_eq!(reward(0, true, 100), Reward { ip: 250, rp: 100, xp: 200, level_up: Some(2) });
+        assert_eq!(reward(0, false, 100), Reward { ip: 150, rp: 0, xp: 120, level_up: None });
+        assert_eq!(reward(449, false, 100).level_up, Some(3));
+        assert_eq!(reward(0, true, 50), Reward { ip: 125, rp: 0, xp: 100, level_up: None });
+        assert_eq!(reward(199, true, 0), Reward { ip: 0, rp: 0, xp: 0, level_up: None });
     }
 }

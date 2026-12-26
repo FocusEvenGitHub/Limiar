@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.2 (em andamento) — treino, simulados e personalizadas (spec 017)
+
+- **Treino:** um contra um, com todos os campeões liberados. Não rende nada e não entra no histórico.
+- **Contra simulados:** grupo de até cinco contra adversários fáceis, médios ou difíceis. Rende metade.
+- **Personalizada:** dez lugares, simulados à escolha, banimentos opcionais e amigos em times opostos. Não rende recompensa.
+- Os três começam direto, sem fila nem aceite.
+
 ## v1.2 (em andamento) — acabamento visual (spec 016)
 
 - Home com três cenas originais do Limiar. O card escolhido leva a cena ao fundo da tela, e o visual escolhido na Coleção continua valendo.

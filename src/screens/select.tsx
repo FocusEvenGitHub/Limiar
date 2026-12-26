@@ -22,7 +22,7 @@ export function Select({ select: s }: { select: ChampionSelect }) {
   return (
     <section className="select">
       <header className="select-top">
-        <Bans select={s} from={0} label="Banidos pelo seu time" />
+        {s.banning ? <Bans select={s} from={0} label="Banidos pelo seu time" /> : <span />}
         <div>
           <span>
             <h1 tabIndex={-1} aria-live="polite">{title}</h1>
@@ -31,7 +31,7 @@ export function Select({ select: s }: { select: ChampionSelect }) {
           {picking && <span className="turn" data-side={s.active! < 5 ? 'ally' : 'foe'}><Icon name="chevron" /></span>}
           <Timer until={s.endsAt} />
         </div>
-        <Bans select={s} from={5} label="Banidos pelos adversários" />
+        {s.banning ? <Bans select={s} from={5} label="Banidos pelos adversários" /> : <span />}
         <TimeBar from={s.startedAt} to={s.endsAt} />
       </header>
       <div className="side"><Team select={s} from={0} label="Seu time" /><TeamChat id={s.chat} /></div>
@@ -74,7 +74,7 @@ function Team({ select: s, from, label }: { select: ChampionSelect; from: number
       {s.slots.slice(from, from + 5).map((slot, i) => {
         const cell = from + i
         const active = s.active === cell
-        return (
+        return slot.empty ? <li key={cell} className="vacant" aria-hidden /> : (
           <Banner
             key={cell} side={from ? 'foe' : 'ally'} champion={slot.champion ?? (s.step === 'pick' ? slot.hover : null)} intent={!slot.champion} skin={slot.skin} active={active} me={s.me === cell}
             role={slot.role}
@@ -93,7 +93,7 @@ function Picker({ select: s }: { select: ChampionSelect }) {
   const [query, setQuery] = useState('')
   const [tag, setTag] = useState('')
   const taken = new Set([...s.bans, s.myBan, ...s.slots.map(slot => slot.champion)])
-  const found = champions.filter(c => (s.step === 'ban' || owned?.champions.includes(c.id)) && (!tag || c.tags.includes(tag)) && matches(c.name, query))
+  const found = champions.filter(c => (s.free || s.step === 'ban' || owned?.champions.includes(c.id)) && (!tag || c.tags.includes(tag)) && matches(c.name, query))
   return (
     <div className="picker">
       <label className="search" data-filled={query !== ''}>
@@ -115,7 +115,7 @@ function Picker({ select: s }: { select: ChampionSelect }) {
           </li>
         ))}
       </ul>
-      {!found.length && owned && <p className="muted">{s.step === 'ban' ? 'Nenhum campeão encontrado.' : 'Nenhum campeão seu com esse nome ou classe.'} Tente outra busca.</p>}
+      {!found.length && owned && <p className="muted">{s.free || s.step === 'ban' ? 'Nenhum campeão encontrado.' : 'Nenhum campeão seu com esse nome ou classe.'} Tente outra busca.</p>}
     </div>
   )
 }

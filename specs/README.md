@@ -23,3 +23,4 @@ Status: `Draft` → `Approved` → `In Progress` → `Implemented` → `Verified
 | [014](014-license-and-rito-gomes.md) | Licença, créditos e Rito Gomes | Implemented |
 | [015](015-limiar-analytics.md) | Limiar Analytics | In Progress |
 | [016](016-visual-finish.md) | Acabamento visual | Implemented |
+| [017](017-practice-bots-custom.md) | Treino, simulados e personalizadas | Implemented |

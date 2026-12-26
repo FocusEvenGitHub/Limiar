@@ -7,7 +7,7 @@ O Limiar é independente: não usa servidores da Riot, não abre o League of Leg
 dinheiro real. A única rede usada é o Data Dragon, para imagens de campeões.
 
 **Hoje:** contas locais com senha própria, uma janela por conta. As contas do mesmo computador viram amigas, conversam, formam
-grupo e jogam a mesma partida, do convite ao resultado; participantes simulados completam os lugares. Jogar rende experiência,
+grupo e jogam a mesma partida, do convite ao resultado; participantes simulados completam os lugares. Também há treino, partidas contra simulados e personalizadas. Jogar rende experiência,
 moedas fictícias e pontos de ranking, e as moedas compram campeões e visuais. Não há gameplay: o carregamento leva ao resultado.
 **A caminho:** testes em um PC com Windows. A ordem está no [roadmap](ROADMAP.md).
 
@@ -32,6 +32,8 @@ moedas fictícias e pontos de ranking, e as moedas compram campeões e visuais. 
 | ![Tela de entrada com nome e senha do Limiar](docs/screenshots/entrada.jpg) | ![Perfil com nível, histórico e extrato](docs/screenshots/perfil.jpg) |
 | **Análise, com perfil inventado** | **Carregamento** |
 | ![Página de análise com ranking, evolução, campeões e itens](docs/screenshots/analise.jpg) | ![Carregamento no vale, com os dois times](docs/screenshots/carregamento.jpg) |
+| **Partida personalizada** | |
+| ![Dez lugares, com simulados e níveis à escolha](docs/screenshots/personalizada.jpg) | |
 
 Dados, saldos e jogadores são fictícios. As artes de campeões são da Riot Games, obtidas pelo Data Dragon. As cenas da Home e do
 carregamento são originais do Limiar: código em `scripts/scenes.glsl`, renderizado por `scripts/scenes.sh`.

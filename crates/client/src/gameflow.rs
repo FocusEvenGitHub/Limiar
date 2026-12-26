@@ -134,7 +134,7 @@ fn can_follow(from: &Phase, to: &Phase) -> bool {
     matches!(
         (from, to),
         (Home, Home | Lobby(_))
-            | (Lobby(_), Lobby(_) | Home | Matchmaking(_) | ReadyCheck(_))
+            | (Lobby(_), Lobby(_) | Home | Matchmaking(_) | ReadyCheck(_) | ChampionSelect(_))
             | (Matchmaking(_), Matchmaking(_) | Lobby(_) | Home | ReadyCheck(_))
             | (ReadyCheck(_), ReadyCheck(_) | Matchmaking(_) | Lobby(_) | Home | ChampionSelect(_))
             | (ChampionSelect(_), ChampionSelect(_) | Matchmaking(_) | Lobby(_) | Home | Loading(_))

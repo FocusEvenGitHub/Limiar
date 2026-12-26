@@ -10,6 +10,9 @@ pub enum Mode {
     RankedSolo,
     RankedFlex,
     Aram,
+    Practice,
+    Bots,
+    Custom,
 }
 
 impl Mode {
@@ -19,6 +22,9 @@ impl Mode {
             Self::RankedSolo => "Ranqueada solo/duo",
             Self::RankedFlex => "Ranqueada flexível",
             Self::Aram => "ARAM",
+            Self::Practice => "Treino",
+            Self::Bots => "Contra simulados",
+            Self::Custom => "Personalizada",
         }
     }
     /// Chave do ranking no banco. `None` nos modos que não valem pontos.
@@ -26,11 +32,32 @@ impl Mode {
         match self {
             Self::RankedSolo => Some("rankedSolo"),
             Self::RankedFlex => Some("rankedFlex"),
-            Self::Draft | Self::Aram => None,
+            _ => None,
         }
     }
     pub fn party_limit(self) -> usize {
-        if self == Self::RankedSolo { 2 } else { PARTY_LIMIT }
+        match self {
+            Self::Practice => 1,
+            Self::RankedSolo => 2,
+            Self::Custom => 10,
+            _ => PARTY_LIMIT,
+        }
+    }
+    /// Começa sem fila nem aceite.
+    pub fn direct(self) -> bool {
+        matches!(self, Self::Practice | Self::Bots | Self::Custom)
+    }
+    /// Parte da recompensa de uma partida normal, em porcentagem.
+    pub fn share(self) -> u64 {
+        match self {
+            Self::Practice | Self::Custom => 0,
+            Self::Bots => 50,
+            _ => 100,
+        }
+    }
+    /// O treino não entra no histórico.
+    pub fn recorded(self) -> bool {
+        self != Self::Practice
     }
 }
 
@@ -43,6 +70,31 @@ pub enum Role {
     Bottom,
     Support,
     Fill,
+}
+
+/// Nível de um simulado. Só muda a chance de vitória do time.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Level {
+    Easy,
+    Medium,
+    Hard,
+}
+
+impl Level {
+    /// Uma pessoa vale o mesmo que `Medium`, seja quem for.
+    pub fn power(self) -> u32 {
+        2 + self as u32
+    }
+}
+
+/// Lugar de uma partida personalizada.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum LobbySeat {
+    Empty,
+    Person { id: String },
+    Bot { level: Level },
 }
 
 /// Na ordem dos lugares de cada time.
@@ -66,6 +118,12 @@ pub struct Lobby {
     pub members: Vec<Member>,
     /// Contas convidadas que ainda não responderam.
     pub invited: Vec<String>,
+    /// Nível dos adversários simulados, no treino e contra simulados.
+    pub level: Option<Level>,
+    /// Os dez lugares da personalizada; vazio nos outros modos. Os cinco primeiros são de um time.
+    pub seats: Vec<LobbySeat>,
+    /// Banimentos ligados na personalizada.
+    pub bans: bool,
     /// Por que o jogador voltou ao lobby, quando não foi ele que pediu.
     pub notice: Option<String>,
 }

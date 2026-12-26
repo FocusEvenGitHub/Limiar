@@ -233,7 +233,7 @@ impl World {
     /// Campeão e visual da escolha precisam estar na mochila da conta.
     fn check_owned(&self, play: &Play, me: AccountId, command: &Command) -> Result<()> {
         let item = match command {
-            Command::Pick { champion } => Some((champion.clone(), 0)),
+            Command::Pick { champion } if !play.free(me) => Some((champion.clone(), 0)),
             Command::SetSkin { skin } => play.champion(me).map(|champion| (champion, *skin)),
             _ => None,
         };
