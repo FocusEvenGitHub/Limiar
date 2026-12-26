@@ -9,6 +9,7 @@ do Studio Fifty. A primeira versão da interface foi feita a partir de miniatura
 - Modo, grupo, fila e aceite acontecem a partir da Home, sem telas próprias.
 - Zonas fixas para navegação, perfil e social, com a arte no restante. Coleção e espólios juntos.
 - Faixas com arte para os jogadores, conversa da equipe e amigos disponíveis até o carregamento.
+- Barra só com ícones, próprios, com o nome em uma dica.
 - No resultado, um destaque por aliado e "jogar de novo" no lugar de sempre.
 
 **O que não adotamos**
@@ -16,5 +17,5 @@ do Studio Fifty. A primeira versão da interface foi feita a partir de miniatura
 - Dourado, turquesa, molduras e logotipos: são elementos da Riot, que proíbe produtos parecidos com os dela "in style or function".
   Usamos a borda inclinada, brasa sobre ameixa e tipografia própria.
 - "MVP da equipe": exigiria uma nota de desempenho. Os destaques são só fatos da partida (mais dano, menos mortes).
-- Ícones sem texto na barra: rótulos escritos são mais claros.
+- Vitrine de visuais na Home: a Home mostra novidades, e campeões ficam na mochila (decisão do Henry).
 - Abrir o jogo sem carregar outro cliente: depende da Riot, não é possível por fora.

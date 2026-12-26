@@ -63,7 +63,7 @@ para a conta é de quem usa. Em caso de dúvida, consultar a Riot antes de habil
 
 ## Proposta para a v0.3: leitura local
 
-**Estado: aguardando aprovação do Henry. Nada implementado.**
+**Estado: adiada pelo Henry em 2026-12-26 ("ainda não"). Nada implementado.**
 
 O cliente oficial aberto grava um arquivo local (lockfile) com porta e senha temporária. O app leria esse arquivo e faria
 consultas em `127.0.0.1`. Primeira etapa, só leitura: conexão, fase da partida, nome do invocador e ranking.

@@ -2,21 +2,22 @@
 
 Cada versão só começa depois da aprovação da anterior.
 
-## v0.1 — Fluxo simulado (atual)
+## v0.1 — Fluxo simulado (concluída)
 
 Aplicativo desktop com o ciclo completo simulado, identidade visual e recuperação de falhas.
-Critérios de aceitação: [spec da v0.1](docs/superpowers/specs/2026-12-25-v0.1-design.md).
+Critérios de aceitação: [spec da v0.1](specs/001-simulated-flow.md).
 
-## v0.2 — Validação no Windows
+## v0.2 — Interface da referência e validação no Windows (atual)
 
 O projeto é de **uso pessoal** (decisão de 2026-12-26). Distribuir a outros jogadores exige, antes, registrar o produto na Riot.
 
-- Testar instalação, fullscreen, alerta e medições em uma máquina Windows.
-- Medir com `scripts/measure.ps1`.
-- Aprovar ou recusar a [leitura local pela LCU](docs/API_CAPABILITIES.md#proposta-para-a-v03-leitura-local).
+- [x] Barra que avança, Home com novidades e CI ([spec 002](specs/002-advancing-rail.md)).
+- [ ] Testar instalação, fullscreen, alerta e medições em uma máquina Windows.
 - **Aceite:** medições do Windows em `PERFORMANCE.md`.
 
-## v0.3 — Leitura (depende da v0.2 e de aprovação)
+## v0.3 — Leitura (adiada pelo Henry em 2026-12-26)
+
+Proposta e limitações em [API_CAPABILITIES.md](docs/API_CAPABILITIES.md#proposta-para-a-v03-leitura-local).
 
 - `LeagueProvider` atrás de feature flag: conexão, fase da partida e perfil, somente leitura.
 - **Aceite:** nenhum token em log; reinício do cliente oficial não corrompe o estado.

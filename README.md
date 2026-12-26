@@ -54,7 +54,7 @@ docker compose exec dev scripts/measure.sh               # RAM, CPU e inicializa
 ## Documentos
 
 [Arquitetura](docs/ARCHITECTURE.md) · [Viabilidade](docs/API_CAPABILITIES.md) · [Segurança](docs/SECURITY.md) ·
-[Performance](docs/PERFORMANCE.md) · [Decisões](docs/adr/) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
+[Performance](docs/PERFORMANCE.md) · [Decisões](docs/adr/) · [Specs](specs/README.md) · [Roadmap](ROADMAP.md) · [Changelog](CHANGELOG.md)
 
 ## Aviso legal
 
