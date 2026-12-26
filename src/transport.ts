@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
-import type { Capability, Catalog, Collection, Command, Fault, MatchResult, News, Profile, Settings, Tournament, View } from './types'
+import type { Capability, Catalog, Collection, Command, Fault, MatchResult, News, Profile, Settings, Store, Tournament, View } from './types'
 
 interface Replies {
   view: View
@@ -9,6 +9,7 @@ interface Replies {
   collection: Collection
   clash: Tournament[]
   news: News[]
+  store: Store
   capabilities: Capability[]
   history: MatchResult[]
   settings: Settings

@@ -52,7 +52,9 @@ export interface Settings { motion: 'system' | 'reduced' | 'full'; fullscreen: b
 export interface Champion { id: string; name: string; title: string; tags: string[]; skins: { num: number; name: string }[] }
 export interface Catalog { version: string; champions: Champion[]; spells: { id: string; name: string }[] }
 export interface Profile { name: string; tag: string; level: number; queues: { queue: string; tier: string; points: number; wins: number; losses: number }[] }
-export interface Collection { champions: string[]; loot: { name: string; kind: string; count: number }[] }
+export interface Collection { champions: string[]; skins: string[]; loot: { name: string; kind: string; count: number }[] }
+export interface Offer { champion: string; skin: number; essence: number | null; rp: number; owned: boolean }
+export interface Store { essence: number; rp: number; offers: Offer[] }
 export interface Tournament { name: string; day: string; startsAt: number }
 export interface News { kind: string; title: string; text: string; page: 'clash' | 'collection' | null }
 export interface Capability { name: string; status: 'simulated' | 'readOnlyDemo' | 'unsupported'; note: string }
@@ -66,6 +68,7 @@ export type Command =
   | { type: 'setSpells'; spells: [string, string] }
   | { type: 'setRunes'; page: string }
   | { type: 'setSkin'; skin: number }
+  | { type: 'buyDemo'; champion: string; skin: number; currency: 'essence' | 'rp' }
   | { type: 'sendMessage'; friend: string; text: string }
   | { type: 'leaveLobby' | 'startQueue' | 'cancelQueue' | 'acceptMatch' | 'declineMatch' | 'endDemoMatch' | 'returnHome' | 'playAgain' }
 

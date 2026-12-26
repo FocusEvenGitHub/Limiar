@@ -6,7 +6,7 @@ import { TimeBar, Timer } from './timer'
 import { get } from './transport'
 import type { Lobby, Phase, Role } from './types'
 
-export type Page = 'collection' | 'clash' | 'profile' | 'settings' | null
+export type Page = 'collection' | 'store' | 'clash' | 'profile' | 'settings' | null
 
 /**
  * A barra lateral, que acompanha o jogador da Home ao resultado.
@@ -34,7 +34,10 @@ export function Rail({ page, go }: { page: Page; go: (page: Page) => void }) {
         </div>
         <Dock phase={phase} open={open} toggle={() => setOpen(!open)} back={page ? () => go(null) : null} />
         <div>
-          {item('collection', 'bag', 'Coleção')}
+          <div>
+            {item('collection', 'bag', 'Coleção')}
+            {item('store', 'store', 'Loja')}
+          </div>
           {item('settings', 'gear', 'Ajustes')}
         </div>
       </nav>

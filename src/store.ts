@@ -70,13 +70,13 @@ export const reportReady = () => transport.ready().then(startupMs => set({ start
 
 export const skinName = (id: string, skin: number) => champion(id)?.skins.find(s => s.num === skin)?.name ?? champion(id)?.name ?? id
 
-/** Carrega dados de uma tela ao abri-la. */
-export function useLoad<T>(load: () => Promise<T>) {
+/** Carrega dados de uma tela ao abri-la e de novo quando `version` muda. */
+export function useLoad<T>(load: () => Promise<T>, version = 0) {
   const [data, setData] = useState<T | null>(null)
   useEffect(() => {
     let alive = true
     load().then(value => { if (alive) setData(value) }, fail)
     return () => { alive = false }
-  }, [])
+  }, [version])
   return data
 }

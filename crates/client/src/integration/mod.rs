@@ -10,6 +10,7 @@ use crate::{
     collection::{Collection, News, Profile, Tournament},
     core::{BoxFuture, Result, Signal, Snapshot},
     matchmaking::{Mode, Role},
+    store::{Currency, Store},
 };
 
 pub trait ClientProvider: Send + Sync {
@@ -21,6 +22,7 @@ pub trait ClientProvider: Send + Sync {
     fn collection(&self) -> BoxFuture<'_, Result<Collection>>;
     fn clash(&self) -> BoxFuture<'_, Result<Vec<Tournament>>>;
     fn news(&self) -> BoxFuture<'_, Result<Vec<News>>>;
+    fn store(&self) -> BoxFuture<'_, Result<Store>>;
     fn capabilities(&self) -> Vec<Capability>;
     /// Só o provider simulado provoca falhas.
     fn simulate(&self, _fault: Fault) -> Result<()> {
@@ -71,6 +73,12 @@ pub enum Command {
     EndDemoMatch,
     ReturnHome,
     PlayAgain,
+    /// Compra fictícia. Não existe API oficial de compra; nenhum provider real deve aceitá-la.
+    BuyDemo {
+        champion: String,
+        skin: u32,
+        currency: Currency,
+    },
     SendMessage {
         friend: String,
         text: String,
