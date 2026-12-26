@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
+import { emoteOf } from './emote'
 import { clock, highlight, matches, standout, summary } from './format'
+import { LANES, plays } from './roles'
 import { share } from './store'
 import type { MatchResult, PlayerResult, View } from './types'
 
@@ -61,4 +64,13 @@ test('resumo soma as partidas da conta, sem dividir por zero', () => {
   expect(s.cs).toBeCloseTo(160 / 60)
   expect(s.champions.map(c => [c.id, c.games, c.wins])).toEqual([['Ahri', 2, 1], ['Jinx', 1, 1]])
   expect(summary([])).toMatchObject({ games: 0, kda: 0, champions: [] })
+})
+
+test('todo campeão do catálogo tem uma ou mais funções', () => {
+  const { champions } = JSON.parse(readFileSync('crates/client/src/catalog.json', 'utf8')) as { champions: { id: string }[] }
+  expect(champions.filter(c => !LANES.some(role => plays(c.id, role))).map(c => c.id)).toEqual([])
+})
+
+test('só um atalho conhecido e sozinho vira emote', () => {
+  expect([':festa:', 'oi :festa:', ':nada:', 'festa', ':constructor:'].map(emoteOf)).toEqual(['festa', undefined, undefined, undefined, undefined])
 })

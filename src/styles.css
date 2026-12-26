@@ -213,13 +213,14 @@ main > section { animation: enter .45s var(--ease) both; }
 .app:has(.flyout) .home { opacity: .25; }
 
 /* Modos e grupo */
-.modes button { width: 100%; padding: .85rem 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; transition: padding .25s var(--ease), color .15s; }
-.modes strong { font-size: 1.15rem; font-weight: 650; }
+.modes button { width: 100%; padding: .85rem 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; transition: color .15s; }
+.modes strong { font-size: 1.15rem; font-weight: 650; transition: transform .25s var(--ease); }
 .last-mode { font-size: 1.15rem; font-weight: 650; color: var(--ember); }
 .last-mode small { display: block; color: var(--muted); font-weight: 400; }
 .last-mode:hover { color: var(--text); }
 .modes span { color: var(--muted); font-size: .9rem; text-align: end; }
-.modes button:hover { padding-left: .8rem; color: var(--ember); }
+.modes button:hover { color: var(--ember); }
+.modes button:hover strong { transform: translateX(.8rem); }
 .party li { display: flex; align-items: center; gap: .75rem; min-height: 2.6rem; border-top: 1px solid var(--line); font-size: 1.1rem; }
 .party .avatar { width: 1.9rem; height: 1.9rem; }
 .party small { color: var(--ember); }
@@ -307,26 +308,28 @@ main > section { animation: enter .45s var(--ease) both; }
 .ring { position: absolute; top: 13vh; left: 50%; translate: -50% 0; height: min(58vh, 40vw); fill: none; stroke: var(--text); pointer-events: none; animation: fade .6s both; }
 .ring circle:first-child { stroke-width: 4; stroke-dasharray: .8 2.4; opacity: .45; }
 .ring circle:last-child { stroke-width: 1; }
-.picker { flex: 1; min-height: 0; width: 100%; display: grid; grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr); gap: .5rem .8rem; background: color-mix(in srgb, var(--ink) 88%, transparent); border: 1px solid var(--line); padding: .9rem; }
+.picker { flex: 1; min-height: 0; width: 100%; display: grid; grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr) auto; gap: .5rem .8rem; background: color-mix(in srgb, var(--ink) 88%, transparent); border: 1px solid var(--line); padding: .9rem; }
 /* o ícone abre o campo sobre o nome do filtro: nada muda de lugar */
-.search { grid-column: 1 / -1; position: relative; height: 2.5rem; padding-left: .4rem; display: flex; align-items: center; gap: 1.6rem; cursor: text; border-bottom: 1px solid var(--line); }
+.search { grid-column: 1 / 3; position: relative; height: 2.5rem; padding-left: .4rem; display: flex; align-items: center; gap: 1.6rem; cursor: text; border-bottom: 1px solid var(--line); }
 .search .icon { width: 1.5rem; height: 1.5rem; z-index: 1; color: var(--edge); }
 .search span { font: 700 1rem/1 var(--display); text-transform: uppercase; }
 .search input { position: absolute; inset: 0; width: 100%; padding-left: 2.6rem; opacity: 0; cursor: pointer; }
 .search:is(:hover, :focus-within) .icon { color: var(--text); }
 .search:is(:focus-within, [data-filled=true]) input { opacity: 1; cursor: text; }
-.picker > .muted { grid-column: 2; }
+.picker > .muted, .picker .grid { grid-column: 2 / -1; }
 .classes { display: grid; align-content: start; gap: .3rem; border-right: 1px solid var(--line); padding-right: .6rem; }
+.lanes { display: flex; align-items: center; border-right: 0; border-bottom: 1px solid var(--line); padding: 0; }
 .classes button { padding: .4rem; color: var(--edge); border-radius: 4px; }
 .classes button:hover { color: var(--text); }
 .classes button[aria-pressed=true] { color: var(--ember-ink); background: var(--ember); }
 .classes .icon { width: 1.5rem; height: 1.5rem; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(4.6rem, 1fr)); align-content: start; gap: .6rem; overflow: auto; scrollbar-color: var(--line) transparent; padding: 3px; }
 .grid li { content-visibility: auto; contain-intrinsic-size: 5rem 6.4rem; }
-.grid button { width: 100%; font-size: .78rem; line-height: 1.25; text-align: center; }
+.grid button { position: relative; width: 100%; font-size: .78rem; line-height: 1.25; text-align: center; }
 .grid .art { aspect-ratio: 1; border: 1px solid var(--edge); margin-bottom: .25rem; }
 .grid button:hover:where(:not([aria-pressed=true])) .art { outline: 2px solid var(--muted); }
 .grid button[aria-pressed=true] .art { outline: 3px solid var(--ember); }
+.grid .avatar { position: absolute; z-index: 1; top: -2px; right: -2px; width: 1.6rem; height: 1.6rem; border: 2px solid var(--ember); border-radius: 50%; }
 .grid button:disabled { opacity: .3; }
 .skins { width: 100%; display: flex; align-items: center; gap: .6rem; }
 .skins > button { padding: .3rem; }
@@ -527,6 +530,15 @@ input[type=checkbox] { accent-color: var(--ember); width: 1.1em; height: 1.1em; 
 .chat li { background: var(--raised); border-radius: 6px; padding: .35rem .7rem; max-width: 85%; align-self: start; overflow-wrap: anywhere; }
 .chat [data-mine=true] { align-self: end; background: var(--line); }
 .chat .empty { background: none; color: var(--muted); padding: 0; }
+.chat li .emote { display: block; width: 3.4rem; height: 3.4rem; }
+.emotes { display: grid; grid-template-columns: repeat(6, 1fr); gap: .2rem; padding: .4rem 0; }
+.emotes button { padding: .2rem; border-radius: 6px; }
+.emotes button:hover { background: var(--raised); }
+.emotes .emote { display: block; width: 100%; max-width: 2.6rem; margin: auto; }
+.chat form .icon { width: 1.4rem; height: 1.4rem; }
+.pop { position: absolute; z-index: 3; inset: 0; display: grid; place-items: center; pointer-events: none; opacity: 0; animation: pop 4s var(--ease) both; }
+.pop .emote { width: 4.2rem; height: 4.2rem; }
+@keyframes pop { 0%, 100% { opacity: 0; transform: scale(.5); } 6% { opacity: 1; transform: scale(1.15); } 10%, 88% { opacity: 1; transform: none; } }
 .chat .end { padding: 0; height: 1px; }
 .chat form { display: flex; gap: .4rem; }
 .chat input { flex: 1; }
