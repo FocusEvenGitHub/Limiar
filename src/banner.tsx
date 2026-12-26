@@ -5,7 +5,7 @@ import { Icon } from './icons'
 import type { Role } from './types'
 
 /** Faixa de um jogador: a mesma peça na seleção, no carregamento e no resultado. */
-export function Banner({ champion, skin = 0, side, title, detail, active, me, role, spells, children }: {
+export function Banner({ champion, skin = 0, side, title, detail, active, me, role, spells, note, children }: {
   champion?: string | null
   skin?: number
   side: 'ally' | 'foe'
@@ -15,6 +15,7 @@ export function Banner({ champion, skin = 0, side, title, detail, active, me, ro
   me?: boolean
   role?: Role
   spells?: string[]
+  note?: string
   children?: ReactNode
 }) {
   return (
@@ -22,7 +23,7 @@ export function Banner({ champion, skin = 0, side, title, detail, active, me, ro
       <span className="banner-shape">{champion && <Art key={champion} kind="tiles" id={champion} skin={skin} />}</span>
       {spells && <span className="banner-spells">{spells.map(id => <Art key={id} kind="spell" id={id} />)}</span>}
       {children}
-      <span className="banner-text"><strong>{title}</strong><small>{detail}</small></span>
+      <span className="banner-text"><strong>{title}</strong><small>{detail}</small>{note && <em>{note}</em>}</span>
       {role && <span className="banner-role" title={ROLE[role]}><Icon name={role} /></span>}
     </li>
   )

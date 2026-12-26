@@ -10,7 +10,7 @@ Status: `Draft` → `Approved` → `In Progress` → `Implemented` → `Verified
 | [001](001-simulated-flow.md) | Fluxo completo simulado | Implemented |
 | [002](002-advancing-rail.md) | Barra que avança, Home com novidades e CI | Implemented |
 | [003](003-demo-store.md) | Loja de demonstração | Implemented |
-| [004](004-reference-fidelity.md) | Interface mais fiel à referência | In Progress |
+| [004](004-reference-fidelity.md) | Interface mais fiel à referência | In Review |
 | [005](005-independent-base.md) | Base independente, sem fase de jogo | Draft |
 | [006](006-local-accounts.md) | Contas locais e login do Limiar | Draft |
 | [007](007-progression-and-wallet.md) | Nível, carteira e recompensas | Draft |

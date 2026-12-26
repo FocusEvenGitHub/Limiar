@@ -108,18 +108,17 @@ function PostGame({ result }: { result: MatchResult }) {
     <section className="post" data-win={result.win}>
       <header>
         <h1 tabIndex={-1}>{result.win ? 'Vitória' : 'Derrota'}</h1>
-        <p className="muted">{result.mode}, {Math.round(result.durationSecs / 60)} minutos</p>
+        <p><strong>{result.mode}</strong>{Math.round(result.durationSecs / 60)} minutos</p>
       </header>
       {board ? <Scoreboard result={result} /> : (
         <ul className="team" aria-label="Seu time">
           {team.map(p => (
-            <Banner key={p.name} champion={p.champion} skin={p.skin} side="ally" me={p.me} title={skinName(p.champion, p.skin)} detail={p.name}>
+            <Banner key={p.name} champion={p.champion} skin={p.skin} side="ally" me={p.me} title={skinName(p.champion, p.skin)} detail={p.name} note={highlight(p, team)}>
               <span className="score">
                 <strong>{p.kills}/{p.deaths}/{p.assists}</strong>
                 <i style={{ '--part': p.damage / top } as React.CSSProperties} />
                 <small>{number.format(p.damage)} de dano</small>
               </span>
-              <em>{highlight(p, team)}</em>
             </Banner>
           ))}
         </ul>

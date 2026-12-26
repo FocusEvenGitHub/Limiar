@@ -103,7 +103,7 @@ function Dock({ phase, open, toggle, back }: { phase: Phase; open: boolean; togg
     )
     case 'readyCheck': return dock(main(phase.accepted ? 'Aceito' : 'Aceitar', () => void act({ type: 'acceptMatch' }), { disabled: phase.accepted }))
     case 'postGame': return dock(
-      main('De novo', () => void act({ type: 'playAgain' }), { 'aria-label': 'Jogar de novo' }),
+      main('Jogar de\u00a0novo', () => void act({ type: 'playAgain' })),
       null,
       <button aria-label="Voltar ao início" onClick={() => void act({ type: 'returnHome' })}>Sair</button>,
     )

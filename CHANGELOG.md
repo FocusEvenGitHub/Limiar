@@ -1,10 +1,11 @@
 # Changelog
 
-## v0.2 — interface mais fiel à referência (spec 004, em andamento)
+## v0.2 — interface mais fiel à referência (spec 004)
 
 - Barra reta e estreita, com o botão Jogar em losango, vagas do grupo, tempo de fila e saldos fictícios.
 - Home com cards de novidades; perfil com avatar, status e nível; amigos e conversa visíveis juntos.
 - Aceite em faixa horizontal, seleção com arte central e carrossel de visuais, carregamento com porcentagem e dica.
+- Resultado com faixa de título e destaque dentro da faixa do jogador; páginas com as mesmas molduras.
 - Avatares próprios e títulos em Cinzel (OFL), no lugar da Bricolage Grotesque.
 - `measure.sh` não deixa mais processos `dbus-daemon` para trás.
 

@@ -4,11 +4,10 @@ Diário para retomar o trabalho. O plano está no [ROADMAP.md](ROADMAP.md) e o d
 
 ## Última atividade concluída
 
-Spec 004, etapa 2: aceite, seleção e carregamento (D17 parcial: runa e feitiços no carregamento ficam para a spec 011).
+Spec 004 completa em três etapas, em revisão no PR #3 (D17 parcial: runa e feitiços no carregamento ficam para a spec 011).
 
 ## Em execução
 
-- Spec 004, etapa 3: resultado e demais páginas (branch `feat/004-reference-fidelity`).
 - Specs 005 e 006, núcleo em Rust (cópia em `.worktrees/core`, branch `feat/005-independent-base`).
 
 ## Próximas tarefas
@@ -26,11 +25,12 @@ Spec 004, etapa 2: aceite, seleção e carregamento (D17 parcial: runa e feitiç
 |---|---|---|---|
 | 2026-12-26, etapa 1 da 004 | 16 | 5 | 7 |
 | 2026-12-26, etapa 2 da 004 | 14 (só o núcleo; sem mudança em Rust) | 5 | 7 |
+| 2026-12-26, etapa 3 da 004 | sem mudança em Rust; não repetido | 5 | 7 |
 
 ## Commits e PRs
 
 - PR #1 (spec 002) e PR #2 (spec 003): integrados.
-- PR #3 (spec 004): rascunho.
+- PR #3 (spec 004): pronto para revisão.
 
 ## Decisões tomadas autonomamente
 
